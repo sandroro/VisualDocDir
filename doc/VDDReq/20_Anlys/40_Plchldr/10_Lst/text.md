@@ -1,0 +1,2 @@
+Über `data-dd-placeholder` werden Inhalte generiert: `subfragments` (geteilte Tabellen/Listen), `applicable-docs`, `referenced-docs`, `abbreviation-rows`, `definitions`, `glossary` und `relation-rows` (mit `data-dd-relation-source`, `-destination`, `-type`, `-direction`).
+Glossar und Abkürzungen stammen aus den Metadaten `glo:abbr`, `glo:term` und `glo:desc` (Namensraum am Artikel über `default.xml.attrs.do` deklariert).

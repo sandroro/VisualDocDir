@@ -1,0 +1,1 @@
+Der visuelle Editor soll von Kommentar zu Kommentar springen können (nächster/vorheriger, per Tastenkürzel und Werkzeugleiste) und alle Kommentare und Build-Annotationen eines Dokuments in der Navigationsleiste auflisten, filterbar nach Schweregrad (`log:severity`).

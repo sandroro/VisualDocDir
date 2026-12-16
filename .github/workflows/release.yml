@@ -1,0 +1,230 @@
+# Release (NFR-007): a tag v<version> builds the VSIX (servers for Windows
+# and Linux), the standalone package for Windows and the single language
+# servers, signs the Windows programs when a code-signing certificate is
+# stored as secret (WINDOWS_CERT_PFX, WINDOWS_CERT_PASSWORD) and publishes
+# everything with SHA-256 checksums as a GitHub release. Versions with a
+# pre-release part (26.0.0-beta.1) become pre-releases. The standalone app
+# for Linux (PLT-008) is a tar.gz with Tauri on WebKitGTK.
+#
+# Dry run: a push to a branch that changes this workflow or the package
+# scripts, or a manual start (workflow_dispatch), runs every build and the
+# release notes, keeps the files as artifact "release" and publishes nothing.
+# dd:urn:uuid:f70380de-c6bf-4139-a0f1-747c6440a2e0?rel=implement
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+    # Path filters only apply to branch pushes, never to tags.
+    branches: ['**']
+    paths:
+      - .github/workflows/release.yml
+      - tools/app-package/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  linux-server:
+    name: Language server for Linux (static, musl)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag matches the version
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "::error::Tag $GITHUB_REF_NAME does not match Cargo.toml version $version"; exit 1; }
+      - name: Rust with musl target
+        run: |
+          rustup toolchain install stable --profile minimal --target x86_64-unknown-linux-musl
+          rustup default stable
+          sudo apt-get update -q && sudo apt-get install -y -q musl-tools
+      - run: cargo build --release --locked -p vdd-lsp --target x86_64-unknown-linux-musl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vdd-lsp-linux
+          path: target/x86_64-unknown-linux-musl/release/vdd-lsp
+          retention-days: 3
+
+  linux-app:
+    name: Standalone app for Linux (Tauri, WebKitGTK)
+    needs: linux-server
+    # The oldest supported runner: the app then runs on distributions with
+    # glibc 2.35 and WebKitGTK 4.1 or newer.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust and WebKitGTK development files
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          sudo apt-get update -q
+          sudo apt-get install -y -q build-essential pkg-config libwebkit2gtk-4.1-dev
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: editors/web/package-lock.json
+      - run: (cd editors/web && npm ci)
+      - uses: actions/download-artifact@v4
+        with:
+          name: vdd-lsp-linux
+          path: lsp
+      - name: Package (static language server from the musl build)
+        run: |
+          chmod +x lsp/vdd-lsp
+          VDD_LSP=lsp/vdd-lsp bash tools/app-package/package-linux.sh
+      - name: Package contents and server start from the unpacked archive
+        run: |
+          set -e
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+          r="$RUNNER_TEMP/prefix"
+          mkdir -p "$r"
+          tar -xzf "dist/VisualDocDir-$version-linux-x64.tar.gz" -C "$r" --strip-components=1
+          for f in bin/visualdocdir bin/vdd-app bin/vdd-lsp bin/vdd share/visualdocdir/media/editor.js share/visualdocdir/media/editor.css \
+                   share/visualdocdir/vim/nvim/visualdocdir.lua share/applications/visualdocdir.desktop \
+                   share/icons/hicolor/256x256/apps/visualdocdir.png share/doc/visualdocdir/THIRD_PARTY_LICENSES.txt; do
+            test -e "$r/$f" || { echo "missing: $f"; exit 1; }
+          done
+          test -d "$r/share/visualdocdir/templates/Anforderungsspezifikation"
+          ldd "$r/bin/vdd-app" | grep -E 'webkit|gtk|soup' || true
+          "$r/bin/vdd-lsp" --version
+          "$r/bin/vdd" check "$r/share/visualdocdir/templates"
+          mkdir -p "$RUNNER_TEMP/coll"
+          "$r/bin/visualdocdir" "$RUNNER_TEMP/coll" --no-window --port 47392 --token ci --idle-exit 30 &
+          for i in $(seq 30); do curl -s -o /dev/null http://127.0.0.1:47392/ && break; sleep 1; done
+          code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:47392/?token=ci")
+          echo "start page: HTTP $code"
+          [ "$code" = 200 ] || [ "$code" = 303 ]
+          kill %1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-app
+          path: dist/VisualDocDir-*-linux-x64.tar.gz
+          retention-days: 7
+
+  windows:
+    name: VSIX and standalone package (Windows)
+    needs: linux-server
+    runs-on: windows-2022
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust (GNU toolchain)
+        run: |
+          rustup toolchain install stable-x86_64-pc-windows-gnu --profile minimal
+          rustup default stable-x86_64-pc-windows-gnu
+      - name: MinGW-w64 for the Tauri build
+        id: msys2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: false
+          install: mingw-w64-x86_64-gcc mingw-w64-x86_64-binutils
+      - run: echo "MINGW_BIN=${{ steps.msys2.outputs.msys2-location }}\mingw64\bin" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: editors/*/package-lock.json
+      - name: npm ci
+        run: |
+          (cd editors/web && npm ci)
+          (cd editors/vscode && npm ci)
+      - name: Standalone package (signed if the certificate is set)
+        env:
+          WINDOWS_CERT_PFX: ${{ secrets.WINDOWS_CERT_PFX }}
+          WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+          WINDOWS_TIMESTAMP_URL: ${{ vars.WINDOWS_TIMESTAMP_URL }}
+        run: sh tools/app-package/package.sh
+      - uses: actions/download-artifact@v4
+        with:
+          name: vdd-lsp-linux
+          path: editors/vscode/server
+      - name: VSIX with both language servers
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+          # The (signed) Windows server from the package.
+          cp "dist/VisualDocDir-$version-windows-x64/vdd-lsp.exe" editors/vscode/server/
+          (cd editors/vscode && npm run package)
+      - name: Collect release files
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+          mkdir release
+          cp "editors/vscode/visualdocdir-$version.vsix" release/
+          cp "dist/VisualDocDir-$version-windows-x64.zip" release/
+          cp "dist/VisualDocDir-$version-windows-x64/vdd-lsp.exe" "release/vdd-lsp-$version-windows-x64.exe"
+          cp editors/vscode/server/vdd-lsp "release/vdd-lsp-$version-linux-x64"
+          cp THIRD_PARTY_LICENSES.txt release/
+          ls -l release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: release/
+          retention-days: 7
+
+  publish:
+    name: GitHub release (dry run on branches)
+    needs: [windows, linux-app]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: release
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-app
+          path: release
+      - name: Checksums and release notes
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+          chmod +x "release/vdd-lsp-$version-linux-x64"
+          (cd release && sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          # The CHANGELOG section of this version.
+          awk -v v="$version" '/^## / { if (on) exit; on = index($0, "## " v " ") == 1; next } on' CHANGELOG.md > notes.md
+          test -s notes.md || { echo "::error::No CHANGELOG.md section for $version"; exit 1; }
+          printf '\n---\n\nPrüfsummen: `SHA256SUMS.txt` (`sha256sum -c SHA256SUMS.txt`).\n' >> notes.md
+      - name: Release files (dry run)
+        if: github.ref_type != 'tag'
+        run: |
+          ls -l release
+          echo '--- release notes'
+          cat notes.md
+      - name: Dry-run result
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: dry-run-release
+          path: |
+            release/
+            notes.md
+          retention-days: 7
+      - name: Publish
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          pre=
+          case "$version" in *-*) pre=--prerelease ;; esac
+          gh release create "$GITHUB_REF_NAME" release/* --verify-tag $pre \
+            --title "VisualDocDir $version" --notes-file notes.md

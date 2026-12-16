@@ -1,0 +1,1 @@
+<figcaption>Der visuelle Editor: ein Dokument als fortlaufender Text, gespeichert in den Fragmenten</figcaption>

@@ -1,0 +1,10 @@
+{
+  "name": "Testfall",
+  "description": "Testfall mit Vorbedingung, Schritten und erwartetem Ergebnis (Schema tc).",
+  "kind": "text",
+  "ask": [
+    "shortText",
+    "tc:level",
+    "tc:automation"
+  ]
+}

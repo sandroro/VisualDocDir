@@ -1,0 +1,25 @@
+<table>
+<caption>Von DocDir ausgewertete Dateien eines Fragment-Verzeichnisses</caption>
+<thead><tr><th>Datei</th><th>Bedeutung</th></tr></thead>
+<tbody>
+<tr><td><code>name.txt</code></td><td>URN des Items (Pflicht, außer bei Annotationen)</td></tr>
+<tr><td><code>meta.yaml</code> / <code>meta.json</code></td><td>Metadaten (date, author, type, shortName, shortText, view, language, classification, link sowie Namensräume kdm, glo, bib und eigene)</td></tr>
+<tr><td><code>alias.txt</code></td><td>Alias, überschreibt den Verzeichnisnamen</td></tr>
+<tr><td><code>type.txt</code></td><td>XHTML-Typ des Items: <code>article</code>, <code>figure</code>, <code>li</code> u. a.</td></tr>
+<tr><td><code>class.list</code></td><td>CSS-Klassen, z. B. <code>prelim</code>, <code>wide</code></td></tr>
+<tr><td><code>relations.list</code> / <code>relations.json</code></td><td>Relationen (eine DocDir-URI pro Zeile mit <code>rel=</code>)</td></tr>
+<tr><td><code>text.md</code></td><td>Pandoc-Markdown (Abschnitt, wenn es mit <code>#</code> beginnt)</td></tr>
+<tr><td><code>text.txt</code></td><td>XHTML-Inhalt (z. B. <code>figcaption</code>, Tabellen mit Platzhaltern)</td></tr>
+<tr><td><code>text.csv</code></td><td>CSV-Tabelle, optionale Beschriftung nach Leerzeile</td></tr>
+<tr><td><code>text.row.csv</code></td><td>Einzelne Tabellenzeile einer geteilten Tabelle</td></tr>
+<tr><td><code>text.item.md</code></td><td>Einzelnes Listenelement</td></tr>
+<tr><td><code>text.jira</code></td><td>Jira-Markup</td></tr>
+<tr><td><code>reference.txt</code></td><td>Einbindung eines anderen Fragments (<code>/fragment</code> oder <code>/subfragments</code>, optional <code>view=</code>)</td></tr>
+<tr><td><code>object.{plantuml,ditaa,dot,pikchr,svg,jpeg,png,pdf}</code></td><td>Objekt (Diagramme werden zu SVG gerendert)</td></tr>
+<tr><td><code>@name/</code>, <code>@@name/</code></td><td>Annotation zum Fragment bzw. Item, nicht im PDF gerendert</td></tr>
+<tr><td><code>.docdir.ignore</code></td><td>Unterverzeichnis wird nicht als Subfragment aufgenommen</td></tr>
+<tr><td><code>redo.target</code>, <code>*.do</code></td><td>Eigene Build-Regeln, z. B. <code>fragment.yaml</code> mit <code>tree2dir</code></td></tr>
+<tr><td><code>default.xml.attrs.do</code></td><td>Namensraum-Deklarationen (z. B. <code>xmlns:glo</code>) am Artikel</td></tr>
+<tr><td><code>*.meta.item.rnc</code></td><td>Projekteigene Metadaten-Schemata, im <code>default.nix</code> registriert</td></tr>
+</tbody>
+</table>

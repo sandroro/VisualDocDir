@@ -1,0 +1,1 @@
+Verzeichnisse müssen mit `git mv` umbenannt bzw. verschoben werden, sofern sie unter Versionskontrolle stehen, damit Git die Änderung als Umbenennung erfasst; nicht versionierte Verzeichnisse werden normal umbenannt.

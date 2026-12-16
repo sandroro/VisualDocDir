@@ -1,0 +1,1 @@
+Für Links mit `rev` muss angezeigt werden, ob das Ziel seit der Revision geändert wurde; die Revision muss auf den aktuellen Stand gesetzt werden können. Die Hash-Berechnung muss mit `docdir-hash` übereinstimmen.

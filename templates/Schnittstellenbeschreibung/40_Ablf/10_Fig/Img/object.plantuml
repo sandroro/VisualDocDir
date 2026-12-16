@@ -1,0 +1,4 @@
+@startuml
+Client -> Server: Anfrage
+Server --> Client: Antwort
+@enduml

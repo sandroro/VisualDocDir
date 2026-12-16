@@ -1,0 +1,118 @@
+[
+  {
+    "id": "10001",
+    "key": "DEMO-1",
+    "fields": {
+      "project": { "id": "10000", "key": "DEMO", "name": "Demo-Projekt" },
+      "summary": "Anmeldung mit Client-Zertifikat",
+      "description": "h2. Hintergrund\nDer Server verlangt ein *Client-Zertifikat*.\n\n* Zertifikat im PEM-Format\n* Schlüssel getrennt\n\nSiehe auch {{curl --cert}}.",
+      "reporter": { "name": "anna.beispiel", "displayName": "Anna Beispiel" },
+      "created": "2026-10-01T09:15:00.000+0200",
+      "issuetype": { "name": "Story" },
+      "status": { "name": "In Arbeit" },
+      "priority": { "name": "Hoch" },
+      "components": [{ "name": "Import" }, { "name": "Sicherheit" }],
+      "fixVersions": [{ "name": "0.10.0" }],
+      "customfield_10100": null,
+      "customfield_10101": [],
+      "comment": {
+        "total": 2,
+        "comments": [
+          {
+            "id": "20001",
+            "body": "Gilt das auch für den Proxy?",
+            "created": "2026-10-02T10:00:00.000+0200",
+            "updated": "2026-10-02T10:00:00.000+0200",
+            "author": { "name": "bert.muster" }
+          },
+          {
+            "id": "20002",
+            "body": "Ja, der Proxy wird über die _curlrc_ gesetzt.",
+            "created": "2026-10-03T11:30:00.000+0200",
+            "updated": "2026-10-03T11:45:00.000+0200",
+            "author": { "name": "anna.beispiel" }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "10002",
+    "key": "DEMO-2",
+    "fields": {
+      "project": { "id": "10000", "key": "DEMO", "name": "Demo-Projekt" },
+      "summary": "Fortschritt <während> des Imports anzeigen & protokollieren",
+      "description": "Die Seitenzahl soll angezeigt werden.",
+      "reporter": { "name": "bert.muster" },
+      "created": "2026-10-05T14:00:00.000+0200",
+      "issuetype": { "name": "Aufgabe" },
+      "status": { "name": "Offen" },
+      "priority": { "name": "Mittel" },
+      "components": [],
+      "fixVersions": [],
+      "comment": { "total": 0, "comments": [] }
+    }
+  },
+  {
+    "id": "10003",
+    "key": "DEMO-3",
+    "fields": {
+      "project": { "id": "10000", "key": "DEMO", "name": "Demo-Projekt" },
+      "summary": "Geheimnisse nie im Repository speichern",
+      "description": null,
+      "reporter": { "name": "anna.beispiel" },
+      "created": "2026-10-06T08:00:00.000+0200",
+      "issuetype": { "name": "Anforderung" },
+      "status": { "name": "Erledigt" },
+      "priority": { "name": "Hoch" },
+      "components": [{ "name": "Sicherheit" }],
+      "fixVersions": [{ "name": "0.10.0" }],
+      "comment": { "total": 0, "comments": [] }
+    }
+  },
+  {
+    "id": "10004",
+    "key": "DEMO-4",
+    "fields": {
+      "project": { "id": "10000", "key": "DEMO", "name": "Demo-Projekt" },
+      "summary": "Importierte Vorgänge schreibgeschützt anzeigen",
+      "description": "||Feld||Wert||\n|Status|schreibgeschützt|\n|Quelle|Link auf den Vorgang|",
+      "reporter": { "name": "bert.muster" },
+      "created": "2026-10-07T16:20:00.000+0200",
+      "issuetype": { "name": "Story" },
+      "status": { "name": "Offen" },
+      "priority": { "name": "Niedrig" },
+      "components": [{ "name": "Editor" }],
+      "fixVersions": [],
+      "comment": {
+        "total": 1,
+        "comments": [
+          {
+            "id": "20003",
+            "body": "Mit Link zurück nach Jira.",
+            "created": "2026-10-08T09:00:00.000+0200",
+            "updated": "2026-10-08T09:00:00.000+0200",
+            "author": { "name": "anna.beispiel" }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "20001",
+    "key": "OPS-1",
+    "fields": {
+      "project": { "id": "20000", "key": "OPS", "name": "Betrieb" },
+      "summary": "Offline-Image verteilen",
+      "description": "Nicht Teil der Demo-Abfrage.",
+      "reporter": { "name": "carla.test" },
+      "created": "2026-10-09T12:00:00.000+0200",
+      "issuetype": { "name": "Aufgabe" },
+      "status": { "name": "Offen" },
+      "priority": { "name": "Mittel" },
+      "components": [],
+      "fixVersions": [],
+      "comment": { "total": 0, "comments": [] }
+    }
+  }
+]

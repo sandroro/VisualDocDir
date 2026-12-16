@@ -1,0 +1,6 @@
+Der Editor zeigt ein Dokument (DocDir-Artikel) als fortlaufenden Text.
+Links neben jedem Element stehen seine Nummer (z. B. `3.2`), sein Alias und – falls vorhanden – die Zahl der eingehenden Links (`⇠ 3`).
+Ein Klick auf den Rand öffnet die Datei des Elements im Texteditor.
+
+Inhalte, die der Editor nicht als formatierten Text darstellen kann – Tabellen, Definitionslisten, HTML, DocDir-Platzhalter, Dateieinbindungen –, erscheinen als beschriftete Quelltextblöcke und können dort direkt bearbeitet werden.
+Bilder, Diagramm-Quelltexte, CSV-Tabellen und Referenzen werden angezeigt.

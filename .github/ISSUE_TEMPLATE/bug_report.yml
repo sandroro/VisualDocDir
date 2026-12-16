@@ -1,0 +1,57 @@
+name: Bug report / Fehler melden
+description: Something does not work as described. / Etwas funktioniert nicht wie beschrieben.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English or German. **Do not attach confidential documents** – a reduced DocDir tree is enough.
+        Security problems: please report privately (see SECURITY.md), not here.
+        *Englisch oder Deutsch. Bitte keine vertraulichen Dokumente anhängen; Sicherheitslücken vertraulich melden (SECURITY.md).*
+  - type: input
+    id: version
+    attributes:
+      label: VisualDocDir version
+      placeholder: 26.0.0-beta.1
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      multiple: true
+      options:
+        - VS Code extension
+        - Standalone app (Windows)
+        - Standalone app (Linux)
+        - Vim / Neovim
+        - Language server / CLI (vdd-lsp, vdd)
+        - DocDir build or import
+        - Nix package / flake
+        - Documentation
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: Windows 11, Ubuntu 24.04, NixOS …
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / Schritte
+      description: The smallest DocDir tree and the actions that show the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual behaviour / Erwartet und tatsächlich
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs, messages, screenshots
+      description: e.g. the "VisualDocDir" output channel in VS Code. Remove paths or names you do not want to publish.
+      render: text

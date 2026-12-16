@@ -1,0 +1,1 @@
+VisualDocDir kann als JetBrains-Plugin (RustRover und andere IntelliJ-basierte IDEs) mit LSP-Funktionen bereitgestellt werden und dabei den visuellen Editor über JCEF einbetten sowie DocDir-Links in Quellcode-Kommentaren wie in VS Code unterstützen (ungeplant, siehe Umsetzungsphasen).

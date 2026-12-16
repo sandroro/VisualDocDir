@@ -1,0 +1,1 @@
+Die folgenden Animationen zeigen die wichtigsten Funktionen an einem kleinen Beispiel: Anforderungen und Tests eines Bremsassistenten in einem Git-Repository. In der README und im Marketplace laufen sie als GIF; im DocDir-Export (HTML, PDF) erscheint jeweils das letzte Bild.

@@ -1,0 +1,11 @@
+{
+  "languageserver": {
+    "visualdocdir": {
+      "command": "vdd-lsp",
+      "rootPatterns": ["flake.nix", ".git"],
+      "filetypes": ["markdown", "yaml", "json", "text", "plantuml", "c", "cpp", "rust", "python", "java", "kotlin", "go", "cs", "swift", "scala", "javascript", "javascriptreact", "typescript", "typescriptreact", "vue", "nix", "sh", "bash", "lua", "ruby", "sql", "ps1", "jq", "xslt"],
+      "initializationOptions": { "structureCommands": true }
+    }
+  },
+  "inlayHint.enable": true
+}

@@ -1,0 +1,1 @@
+**👁** (Alt+P) zeigt das Dokument ohne DocDir-Build als Leseansicht: Nummerierung, Inhalts-, Abbildungs- und Tabellenverzeichnis, beschriftete Links und der erwartete Inhalt der Platzhalter. Ein View-Filter gilt auch hier. „Als HTML speichern…“ schreibt die Vorschau als eigenständige HTML-Datei. Verbindlich bleibt der DocDir-Export.

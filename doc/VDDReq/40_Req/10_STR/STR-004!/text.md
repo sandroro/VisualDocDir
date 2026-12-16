@@ -1,0 +1,1 @@
+Bilder müssen per Einfügen aus der Zwischenablage, Drag and Drop oder Dateiauswahl eingefügt werden können; VisualDocDir muss das Bild-Fragment (und bei Beschriftung das Figure-Fragment) selbstständig anlegen.

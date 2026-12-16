@@ -1,0 +1,1 @@
+Links müssen über eine Suche nach Anzeigename, Alias, Inhalt oder URN über alle Dokumente der Collection eingefügt werden können, inklusive Auswahl von Relationstyp, Record-Typ und optional `rev`/`view`.

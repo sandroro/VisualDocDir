@@ -1,0 +1,1 @@
+Je Importquelle müssen in den Optionen konfigurierbar sein: Server-URL (auch selbst betriebene Instanzen), Abfrage (JQL bzw. DOORS-Modul), Authentifizierung (Benutzer mit Passwort oder API-Token), Client-Zertifikat, eigene CA-Zertifikate und Proxy.

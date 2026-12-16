@@ -1,0 +1,5 @@
+type: testcase
+tc:status: draft
+tc:level: system
+tc:automation: manual
+tc:result: open

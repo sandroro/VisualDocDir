@@ -1,0 +1,1 @@
+VisualDocDir muss ohne Nix eine HTML-Vorschau eines Dokuments erzeugen, die Aufbau, Nummerierung, automatische Link-Labels, Abbildungs- und Tabellenverzeichnis sowie die generierten Platzhalter annähernd wie der DocDir-HTML-Export darstellt.

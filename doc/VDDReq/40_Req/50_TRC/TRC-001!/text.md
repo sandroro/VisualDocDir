@@ -1,0 +1,1 @@
+Ein einblendbares Diagramm muss die Relationen eines Fragments (ein- und ausgehend, konfigurierbare Tiefe, Filter nach Relationstyp) im UML-Stil darstellen; ein Klick auf einen Knoten springt zum Fragment.

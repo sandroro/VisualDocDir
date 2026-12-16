@@ -1,0 +1,1 @@
+VisualDocDir muss beim Anlegen eines Elements (Abschnitt, Text, Bild, Abbildung, Tabelle, Liste, Referenz) automatisch alle von DocDir benötigten Verzeichnisse und Dateien erzeugen, einschließlich `name.txt` mit neuer `urn:uuid` und `meta.yaml` mit `date`.

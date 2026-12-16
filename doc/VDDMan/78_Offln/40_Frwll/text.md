@@ -1,0 +1,1 @@
+# Firewall-Regeln unter Windows

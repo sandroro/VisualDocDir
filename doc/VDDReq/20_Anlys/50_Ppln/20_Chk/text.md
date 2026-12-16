@@ -1,0 +1,2 @@
+Geprüft werden u. a.: globale Eindeutigkeit der Namen, Eindeutigkeit der Aliase, Auflösbarkeit von Links und Referenzen, Revisionen gepinnter Links, Views (versteckt durch Elternfragment), Metadaten gegen RelaxNG-Schemata, erste Verwendung einer Abkürzung mit Langform sowie HTML-Validität (Tidy).
+Fehler werden als Annotationen mit `log:severity` an das betroffene Fragment gehängt und in HTML und CSV ausgewiesen.

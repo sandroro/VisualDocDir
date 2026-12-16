@@ -1,0 +1,5 @@
+date: 2026-12-04
+type: requirement
+shortText: Netz-Isolation unter Linux
+req:status: implemented
+req:priority: should

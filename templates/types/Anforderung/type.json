@@ -1,0 +1,10 @@
+{
+  "name": "Anforderung",
+  "description": "Anforderung mit Kurztitel, Priorität und Nachweis (Schema req).",
+  "kind": "text",
+  "ask": [
+    "shortText",
+    "req:priority",
+    "req:verification"
+  ]
+}

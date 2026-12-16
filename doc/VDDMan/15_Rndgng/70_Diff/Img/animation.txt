@@ -1,0 +1,1 @@
+editors/vscode/images/features/diff.gif

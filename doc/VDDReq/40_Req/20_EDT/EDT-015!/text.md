@@ -1,0 +1,1 @@
+Der Editor muss mit der eigenen Engine arbeiten und soll für ein Fragment oder Dokument zusätzlich die Darstellung der echten DocDir-Pipeline (HTML-Export) anzeigen können, sobald ein Build-Backend verfügbar ist.

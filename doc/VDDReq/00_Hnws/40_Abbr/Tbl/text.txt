@@ -1,0 +1,6 @@
+<table>
+  <thead>
+    <tr><th>Abkürzung</th><th>Begriff</th></tr>
+  </thead>
+  <tbody data-dd-placeholder="abbreviation-rows"/>
+</table>

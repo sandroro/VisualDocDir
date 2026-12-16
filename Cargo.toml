@@ -1,0 +1,17 @@
+[workspace]
+resolver = "2"
+members = ["crates/vdd-core", "crates/vdd-cli", "crates/vdd-lsp", "crates/vdd-app"]
+
+[workspace.package]
+version = "26.0.0-beta.1"
+edition = "2021"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/sandroro/VisualDocDir"
+rust-version = "1.82"
+
+[workspace.dependencies]
+rayon = "1"
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml = "0.9"

@@ -1,0 +1,1 @@
+VisualDocDir muss ein DocDir-Dokument nach Markdown (GitHub-Dialekt) exportieren können: Überschriftenebenen aus der Fragmenttiefe, Links innerhalb des Dokuments als Anker, Links in andere Dokumente als sprechende Namen, Datei-Einbindungen aufgelöst, CSV-Tabellen als Markdown-Tabellen.

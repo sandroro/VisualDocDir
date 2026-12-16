@@ -1,0 +1,33 @@
+| Aktion | Standard | Name in der Einstellung |
+| --- | --- | --- |
+| Rückgängig (Text, dann Struktur) | Strg+Z | `undo` |
+| Text wiederholen | Strg+Y | `redo` |
+| Fett | Strg+B | `mark.bold` |
+| Kursiv | Strg+I | `mark.italic` |
+| Code | Strg+\` | `mark.code` |
+| Durchgestrichen | Strg+Umschalt+X | `mark.strike` |
+| Link einfügen… | Strg+K | `link.insert` |
+| Text-Fragment danach einfügen | Strg+Enter | `insert.textAfter` |
+| Abschnitt danach einfügen | Strg+Umschalt+Enter | `insert.sectionAfter` |
+| Menü Einfügen | Alt+I | `insert.menu` |
+| Nach oben | Alt+↑ | `move.up` |
+| Nach unten | Alt+↓ | `move.down` |
+| Einrücken (in das vorige Fragment) | Alt+→ | `move.indent` |
+| Ausrücken | Alt+← | `move.outdent` |
+| Fragment duplizieren | Strg+D | `fragment.duplicate` |
+| Fragment-Menü | Alt+E | `fragment.menu` |
+| Meta und Relationen des Fragments… | Alt+M | `fragment.meta` |
+| Annotation (Kommentar) hinzufügen… | Alt+A | `fragment.annotate` |
+| Quelltext / visuell | Alt+U | `fragment.source` |
+| Nächster Kommentar | F8 | `comment.next` |
+| Vorheriger Kommentar | Umschalt+F8 | `comment.prev` |
+| Menü Kommentare | Alt+C | `comments.menu` |
+| Fragment löschen… (Navigationsleiste) | Entf | `fragment.delete` |
+| Navigationsleiste | Alt+N | `nav.toggle` |
+| In allen Dokumenten suchen | Strg+F | `search` |
+| Dokument-Menü | Alt+D | `document.menu` |
+| Menü Traceability | Alt+T | `trace.menu` |
+| Vorschau | Alt+P | `preview` |
+| DocDir-Build | Alt+B | `build.menu` |
+| DocDir-HTML-Ansicht an dieser Stelle | Alt+H | `docdir.view` |
+| Tastenkürzel | Alt+K | `keys.help` |

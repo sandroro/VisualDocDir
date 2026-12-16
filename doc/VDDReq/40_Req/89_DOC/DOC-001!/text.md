@@ -1,0 +1,1 @@
+Die Benutzerdokumentation von VisualDocDir muss als eigenes DocDir-Dokument (Artikel `VDDMan`) gepflegt werden; ihre Abschnitte verweisen über Relationen vom Typ `describe` auf die beschriebenen Anforderungen.

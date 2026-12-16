@@ -1,0 +1,5 @@
+type: requirement
+shortText: Erste Anforderung
+req:status: draft
+req:priority: must
+req:verification: test

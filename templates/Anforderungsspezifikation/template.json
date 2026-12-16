@@ -1,0 +1,7 @@
+{
+  "name": "Anforderungsspezifikation",
+  "description": "Stakeholder-Bedürfnisse, Anforderungen mit Status und Priorität, Trace-Tabelle.",
+  "schemas": [
+    "req"
+  ]
+}

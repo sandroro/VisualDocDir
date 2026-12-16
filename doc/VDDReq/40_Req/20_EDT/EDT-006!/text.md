@@ -1,0 +1,1 @@
+Markdown-, HTML- (mit Zeilen- und Spaltenverbund), CSV- und geteilte Tabellen müssen in einem Tabelleneditor bearbeitet werden können; eine Tabelle muss in eine geteilte Tabelle (nachverfolgbare Zeilen) umgewandelt werden können und umgekehrt.

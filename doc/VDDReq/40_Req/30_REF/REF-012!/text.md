@@ -1,0 +1,1 @@
+Die Zielsuche (REF-003), die Rückwärtsreferenzen (REF-006) und der Relationsgraph (TRC-001) müssen nach Elementart, Metadaten-Typ (z. B. `requirement`), Dokument, View und Relationstyp filterbar sein.

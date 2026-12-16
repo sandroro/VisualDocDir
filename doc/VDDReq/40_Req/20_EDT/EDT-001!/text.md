@@ -1,0 +1,1 @@
+Der Editor muss einen Artikel als fortlaufendes Dokument darstellen und bearbeitbar machen, mit Formatierungen wie in einer Textverarbeitung (Überschriften, Hervorhebungen, Listen, Tabellen, Bilder, Fußnoten, Code).

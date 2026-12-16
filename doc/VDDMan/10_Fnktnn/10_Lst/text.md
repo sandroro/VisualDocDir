@@ -1,0 +1,12 @@
+- **Visueller Editor**: ein Dokument als fortlaufender Text mit Nummerierung wie im DocDir-Export; Abschnitte, Texte und Bilder einfügen, verschieben und löschen, ohne Verzeichnisse von Hand anzulegen.
+- **Navigation und Werkzeugleiste**: Gliederung mit Sprung zu jedem Abschnitt, Suche über alle Dokumente, alle Befehle mit ihren Tastenkürzeln in einer Werkzeugleiste.
+- **Sprechende Namen statt UUIDs**: Links, Relationen und Referenzen werden mit dem Namen ihres Ziels angezeigt – im visuellen Editor und im Texteditor.
+- **Rückwärtsreferenzen**: für jedes Element sichtbar, wer darauf verweist.
+- **Traceability**: Relationsgraph, Trace-Matrix, Abdeckung und Auswirkungsanalyse über alle Dokumente; geänderte Ziele markiert und bestätigbar.
+- **Anlege-Dialog und Fragmenttypen**: Name, ID und Metadaten beim Anlegen eingeben; Standard wie das Nachbarelement, wahlweise ein frei konfigurierbarer Fragmenttyp aus `.vdd/types`, eingebundenen oder persönlichen Konfigurationsordnern.
+- **IDs tauschen mit Vorschau**: fortlaufende IDs zweier Nachbarn tauschen; vorher Links und Erwähnungen im Klartext zeigen, Erwähnungen einzeln mitändern.
+- **Löschen mit Linkbehandlung**: verweisende Links werden aktualisiert, entfernt oder bewusst gebrochen.
+- **DocDir-Prüfungen beim Tippen**: eindeutige Namen und Aliase, Inhalte, Links, Revisionen, Metadaten gegen die Schemata.
+- **Metadaten-Unterstützung**: Vervollständigung und Prüfung in `meta.yaml`, mitgelieferte Schemata für Anforderungen und Testfälle.
+- **Jira- und DOORS-Import**: Vorgänge selbst betriebener Jira-Instanzen und DOORS-Module über DocDir in die Collection holen; Zugangsdaten im Secret-Store, Ablage im Daten-Branch oder lokal, schreibgeschützte Anzeige mit Link zur Quelle.
+- **Offline-fähig**: keine Netzwerkzugriffe, Installation als VSIX-Datei.

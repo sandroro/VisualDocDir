@@ -1,0 +1,1 @@
+Für Vim und Neovim muss der Language Server mit Beispielkonfigurationen bereitgestellt werden; Struktur-Operationen müssen als Befehle (LSP-Code-Aktionen bzw. `workspace/executeCommand`) verfügbar sein.

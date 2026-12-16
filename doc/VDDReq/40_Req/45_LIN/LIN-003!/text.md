@@ -1,0 +1,1 @@
+Ist ein Link nicht auflösbar und sein Ziel im Abstammungsprotokoll verzeichnet (auch im Protokoll eingebundener Dokumente anderer Repositories), muss VisualDocDir eine Schnellkorrektur „Auf Nachfolger umhängen“ anbieten, bei mehreren Nachfolgern mit Auswahl.

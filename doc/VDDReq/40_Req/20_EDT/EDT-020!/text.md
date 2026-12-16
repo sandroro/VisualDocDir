@@ -1,0 +1,2 @@
+Menüs und Werkzeugleiste müssen übersichtlich bleiben: Das Menü eines Fragments enthält nur Aktionen, die dieses Fragment betreffen, gruppiert in Untermenüs; dokumentweite Aktionen (Meta des Dokuments, Views, Listenansicht, Namen, Vorlage, Vorschau, Build) stehen in einem eigenen Dokument-Menü.
+Die Bezeichnungen orientieren sich an DocDir (Fragment, Annotation, Meta, Objekt, Platzhalter, Relation).

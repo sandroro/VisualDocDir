@@ -1,0 +1,6 @@
+VisualDocDir selbst braucht kein Netz: Die VSIX-Datei enthält den Language Server, es gibt keine Telemetrie. Für DocDir-Builds im abgeschotteten Netz werden die Nix-Pakete einmal auf einem Rechner mit Netzzugang vorbereitet:
+
+- **Docker-Image:** `tools/offline/make-image.sh` erzeugt das Image `visualdocdir/docdir-nix:<DocDir-Commit>` mit Nix, DocDir und allen Abhängigkeiten (rund 6 GB) und speichert es als Datei. Im abgeschotteten Netz: `docker load -i <Datei>`, dann in den Einstellungen `visualdocdir.build.dockerImage` auf dieses Image, `visualdocdir.build.nixStoreVolume` auf einen neuen Namen (z. B. `vdd-nix-offline`) und `visualdocdir.build.offline` einschalten.
+- **Natives Nix:** `tools/offline/export-store.sh` erzeugt einen Binary-Cache (Verzeichnis) samt den Flake-Eingängen als Archive. Auf dem Zielrechner wird er einmal in den Nix-Store importiert (`nix copy --all --from file:///<Pfad> --no-check-sigs`); danach baut VisualDocDir mit `visualdocdir.build.offline` und den in `tools/offline/README.md` genannten `--override-input`-Argumenten in `visualdocdir.build.extraArgs`.
+
+Neue Collections erhalten eine `flake.lock` mit denselben DocDir- und nixpkgs-Ständen, mit denen VisualDocDir seine eigenen Dokumente baut; so passen ihre Builds zum vorbereiteten Image bzw. Cache.

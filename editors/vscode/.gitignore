@@ -1,0 +1,9 @@
+node_modules/
+media/editor.*
+out/
+server/
+*.vsix
+templates/
+LICENSE
+THIRD_PARTY_LICENSES.txt
+firewall/

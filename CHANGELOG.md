@@ -1,0 +1,332 @@
+# Changelog
+
+Alle Komponenten (Rust-Crates, VS-Code-Extension, Web-Editor) tragen dieselbe Version.
+
+## 26.0.0-beta.1 – 2026-12-16
+
+Erste öffentliche Beta: Open-Source-Unterlagen und Standalone-Anwendung für Linux im Release.
+
+- Veröffentlichung: englische `README.md` mit Überblick, Installation, Bauen und Haftungsausschluss (GPL-3.0-or-later ohne Gewährleistung), `CONTRIBUTING.md` (Mitarbeit, Prüfungen, Regeln, Lizenz von Beiträgen), `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1), `SECURITY.md` (vertrauliche Meldung über GitHub Private Vulnerability Reporting), Issue-Formulare und Pull-Request-Vorlage. Handbuch und Anforderungen bleiben deutsch; Beiträge auf Deutsch oder Englisch.
+- Standalone-Anwendung für Linux im Release (PLT-008, NFR-007): `VisualDocDir-<Version>-linux-x64.tar.gz` mit eigenem Fenster (Tauri mit WebKitGTK 4.1), `vdd-lsp`, `vdd`, Editor, Vorlagen, Vim-/Neovim-Konfigurationen und Desktop-Eintrag, aufgebaut wie ein Installationspräfix (`tar -xzf … -C ~/.local --strip-components=1`). Gebaut auf Ubuntu 22.04 (glibc 2.35); Skript `tools/app-package/package-linux.sh`.
+- Release-Probelauf (NFR-007): Ein Push auf einen Branch, der den Release-Workflow oder die Paketskripte ändert, und ein manueller Start bauen alle Pakete samt Prüfsummen und Release-Notizen als Artefakt, ohne etwas zu veröffentlichen. Die Version kommt aus `Cargo.toml`, nur ein Tag prüft sie gegen den Tag-Namen.
+- `THIRD_PARTY_LICENSES.txt` deckt jetzt auch die Linux-Anwendung mit Tauri ab (GTK-/WebKitGTK-Bindings, 316 statt 260 Komponenten).
+## 26.0.0-alpha.9 – 2026-12-16
+
+Rückfrage bei auslaufenden Sortierpräfixen.
+
+- Sortierpräfixe (STR-002): Kommt ein neues Fragment hinter den größten zweistelligen Präfix (`90_…`) – beim Einfügen, Teilen, Duplizieren oder Verschieben –, fragt der Editor einmal: **Alle umbenennen** gibt allen Fragmenten der Ebene eine führende Null (`010_` … `090_` per `git mv`, neu `100_…`), **95_… verwenden** nutzt den freien Platz ohne Umbenennung. *Merken, solange der Editor offen ist* spart die Frage bis zum Schließen. Ist gar kein Präfix mehr frei, werden die Umbenennungen jedes Mal bestätigt (bisher geschah das stillschweigend). Neuer Server-Request `vdd/planWidened`; Vim und Neovim nutzen weiter ohne Rückfrage den freien Platz.
+- Dialoge: Checkboxen stehen vor ihrem Text statt darüber (auch „Relation split-from anlegen“ beim Teilen).
+
+## 26.0.0-alpha.8 – 2026-12-16
+
+Sortierpräfixe hinter `90_`.
+
+- Sortierpräfixe (STR-002): Ein neues Fragment hinter dem letzten Element `90_…` – beim Teilen, Einfügen oder Verschieben – hieß bisher `100_…`. DocDir sortiert nach dem Byte-Wert des Namens, `100_` stand damit **vor** `10_` bis `90_`. Jetzt nutzt VisualDocDir zuerst den Platz bis `99_` (`95_`, `97_`, `98_`, `99_`); erst wenn er aufgebraucht ist, nummeriert es die Ebene mit dreistelligen Präfixen neu (`010_` …, per `git mv`; URNs und Links bleiben).
+
+## 26.0.0-alpha.7 – 2026-12-16
+
+Aufzählungen und Nummerierungen, ruhigeres Build-Log.
+
+- Aufzählungen und Nummerierungen (EDT-021): zwei neue Knöpfe **•≡** und **1.≡** in der Werkzeugleiste (Strg+Umschalt+8 / Strg+Umschalt+7). Gewählte Absätze eines Fragments werden zur Liste, in einer Liste der anderen Art wechselt die Art, ein zweiter Klick macht die gewählten Punkte wieder zu Absätzen; der Knopf zeigt, ob der Cursor in einer solchen Liste steht. „- “, „* “, „+ “ oder „1. “ am Absatzanfang tippen beginnt ebenfalls eine Liste. Dafür ist die Vorschau (👁) aus der Werkzeugleiste ins Menü *Dokument* gewandert (weiter Alt+P); die Leiste hat jetzt höchstens 17 Knöpfe.
+- Build-Meldungen: DocDirs Stufe `log-annotations` scheitert, wenn ein Dokument gar keine Build-Meldung hat. VisualDocDir baut sie nebenbei mit und schrieb dann einen roten Nix-Fehler („error: Cannot build … dd-log-annotations …“) ins Build-Log, obwohl das Dokument fehlerfrei gebaut war. Jetzt läuft dieser Nebenbuild still; das Log meldet „Keine Build-Meldungen: Das Dokument baut ohne Warnungen.“ Andere Fehler der Stufe erscheinen wie bisher.
+
+## 26.0.0-alpha.6 – 2026-12-16
+
+Kopierte Dokumente beim Bauen eintragen.
+
+- Nicht eingetragene Dokumente (STR-017): Ein von Hand in eine Collection kopiertes Dokument fehlt in deren `flake.nix`; der Build scheiterte bisher mit der unverständlichen Nix-Meldung „does not provide attribute 'packages.x86_64-linux.legacyPackages…'“. Jetzt prüft VisualDocDir das vor dem Build und bietet an, das Dokument einzutragen und danach zu bauen (Web-Editor in VS Code und Anwendung, VS-Code-Befehl „Bauen“). Eingetragen wird als Plan in die `flake.nix` – mit den Meta-Schemata, die seine Fragmente verwenden (eigene unter `schemas/` oder die mitgelieferten, die dann angelegt werden). Von Hand geschriebene Einträge, auch mehrzeilige und `inherit`, gelten als eingetragen. Zusätzlich meldet die Prüfung eine Warnung `document-unregistered` mit derselben Schnellkorrektur (auch in Vim/Neovim).
+- Cursor springt nicht mehr: Ein Klick auf **⋯** (oder ein anderes Bedienelement) am Rand eines Fragments setzte den Cursor an den Anfang des Fragments. „⋯ → Umwandeln → Hier teilen“ fand dadurch keine Teilungsstelle mehr („Den Cursor in den Absatz setzen …“), und auch vor „Mit nächstem zusammenführen“ ging die Cursorposition verloren. Klicks am Rand behalten jetzt Fokus und Cursor, wie die Werkzeugleiste.
+
+## 26.0.0-alpha.5 – 2026-12-16
+
+IDs tauschen mit Vorschau, ein gemeinsames Nix-Flake.
+
+- IDs tauschen (STR-016): Auf Ebenen mit fortlaufenden IDs (`SN-01!` …), die DocDir nach dem Namen sortiert, tauscht „nach oben/unten verschieben“ (Alt+↑/↓, „⋯ → Anordnen → ID mit vorheriger/nächster tauschen…“) die IDs der beiden Nachbarn. Vorher zeigt eine Vorschau die Links auf beide (sie bleiben gültig, weil sie über die URN auflösen) und jede Erwähnung der IDs im Klartext – in Texten, Metadaten und Quellcode mit DocDir-Links – mit Datei, Zeile und alt → neu; jede Erwähnung lässt sich abwählen, Referenzlabels bleiben. Der Tausch benennt über einen temporären Namen mit `git mv` um, wird in `.vdd/lineage.jsonl` protokolliert und lässt sich in einem Schritt rückgängig machen. Hat sich eine Datei seit der Vorschau geändert, wird der Tausch abgelehnt. In Vim/Neovim `:VddSwapUp`/`:VddSwapDown` (ohne Argument die Vorschau, `replace` oder `keep` tauscht) und die Code-Aktion „IDs von … tauschen (Vorschau)“.
+- Ein Flake für alles: Das Flake in `tools/nix` ist im Flake des Repositorys aufgegangen (flake-parts im Dendritic-Pattern, Module weiter in `tools/nix/modules`, die Dokumente in `docs.nix`). `nix build` baut die Linux-Anwendung, `nix build .#VDDReq-html` die Spezifikation, `nix develop` bzw. `direnv allow` öffnet die Dev-Shell; als Flake-Eingabe genügt die Repository-Adresse ohne `?dir=tools/nix`. Die Dokumente bauen weiter mit DocDirs eigenem nixpkgs, Anwendung und Dev-Shell mit nixos-26.11.
+- Lock neuer Collections: eigene Datei `crates/vdd-core/src/collection.flake.lock` mit nur DocDir und dessen nixpkgs; ein Test hält sie mit dem `flake.lock` des Repositorys gleich. Neue Collections erhalten unverändert dieselben Stände.
+- CI: Der Nix-Job wertet zusätzlich die Dokumente und die Dev-Shell aus.
+- Web-Editor-Tests: `npm test` baut das Editor-Bundle vorher selbst (die Tests liefen sonst gegen ein veraltetes Bundle); fehlt das Submodule `external/DocDir`, nennen die Korpus-Tests die Ursache.
+
+## 26.0.0-alpha.4 – 2026-12-16
+
+Anlege-Dialog mit Name und Metadaten, frei konfigurierbare Fragmenttypen und Konfigurationsordner.
+
+- Anlege-Dialog (STR-015): „Abschnitt danach“, „Text danach“, „Unterabschnitt darin“ und „Text darin“ (auch über die Tastenkürzel) fragen Name bzw. ID und Metadaten ab, bevor das Fragment entsteht. Standard bleibt „Wie Nachbarelement“ (Felder des vorherigen Elements, `type` übernommen, `req:status: draft`); wahlweise ein Fragmenttyp mit eigenen Feldern und Vorgaben. Auswahlfelder zeigen die Werte der Schemata, vergebene Namen werden abgelehnt. In Vim/Neovim `:VddNew Typ [Titel]` und Code-Aktionen „Neu nach …“.
+- Fragmenttypen (SCH-009): Ordner mit `type.json` (`name`, `description`, `kind`, `ask`), optional `meta.yaml` mit DocDir-Metadaten als Vorgabe, Inhalt und Unterfragmenten; `{{title}}`, `{{alias}}`, `{{date}}` werden ersetzt, jedes neue Fragment bekommt eine eigene URN. „⋯ → Anordnen → Als Fragmenttyp speichern…“ legt einen Typ in `.vdd/types` an. Mitgeliefert: Anforderung, Testfall, Kapitel mit Einleitung (`templates/types`). Das Metadaten-Formular nimmt Vorschläge und Schema für `type` aus den Typen und dem Arbeitsbereich statt aus einer festen Tabelle.
+- Konfigurationsordner (SCH-008): Vorlagen (`templates/`) und Typen (`types/`) kommen aus `.vdd/` im Repository-Root, aus den Ordnern in `.vdd/config.json` (`include`, relativ oder absolut, z. B. Netzlaufwerk), aus persönlichen Ordnern (`visualdocdir.configDirs`, `configDirs` der Standalone-Anwendung, `initializationOptions.configDirs`) und zuletzt aus den mitgelieferten; bei gleichem Namen gewinnt der erste. Nur lokale Pfade, keine URLs.
+- Neovim-Test: findet die Fragmente der Test-Collection nur noch über deren eigene URNs (neue Fragmente mit zufälliger URN konnten verwechselt werden).
+- Einstellungstabelle im Handbuch: `visualdocdir.offline` beschreibt die Import-Ausnahme aus 26.0.0-alpha.3.
+
+## 26.0.0-alpha.3 – 2026-12-16
+
+Standalone-Anwendung offline als Standard, Importe trotzdem möglich; `!` nur noch an IDs.
+
+- Offline-Modus der Standalone-Anwendung standardmäßig an (ENV-006): abschalten mit `"offline": false` oder für einen Start mit `--online`, `--offline` erzwingt ihn. Die Startseite nennt den Modus.
+- Importe auch im Offline-Modus (ENV-006): Ein Jira- oder DOORS-Import, den man selbst startet, führt genau diesen DocDir-Lauf mit Netz aus (Proxy-Einstellungen der Umgebung bleiben); das Import-Protokoll vermerkt die Ausnahme. In VS Code gilt dieselbe Regel für `visualdocdir.offline`. Alle anderen Programme, auch Builds, bleiben offline.
+- Netz-Isolation unter Linux mit Importen (ENV-007): Die isolierte Anwendung startet vor dem Wechsel in den Namespace einen Helfer, der draußen bleibt und nur Importe ausführt; ein Relay reicht ihm Ein- und Ausgabe, Umgebung und Arbeitsverzeichnis weiter, ein Abbruch beendet das Programm. Test `import_helper` (auch in der CI).
+- Fenster der Standalone-Anwendung (ENV-008): WebView2 (Tauri) startet jetzt mit denselben Schaltern wie das Edge-Fenster – keine Hintergrund-Netzdienste, Komponenten-Updates, Safe-Browsing-Listen, SmartScreen, Absturzberichte oder Übersetzung.
+- Netztest (ENV-008): `tools/net-test/run.sh` startet die Anwendung unter `strace`, öffnet Dokumente, Quelltext-Editor und Importseite in Chromium und schlägt bei jeder Verbindung außer zu `127.0.0.1` fehl; läuft in der CI.
+- `!` am Alias nur für IDs (STR-014): Das `!` bedeutet in DocDir „Alias gilt im ganzen Dokument“ und macht ihn zur Link-Beschriftung und zur Kennung am PDF-Rand. An Abschnitten ohne ID meldet die Prüfung einen Hinweis (`alias-scope-container`), die Schnellkorrektur entfernt das `!`. Die Container in VDDReq (`15_SN`, `20_Anlys`, `40_Req`, `40_SchmDef`, `60_Offn`) und in den Vorlagen (Bedürfnisse, Anforderungen, Schnittstellen, Testfälle) tragen kein `!` mehr; Links darauf zeigen wieder die Abschnittsnummer. Das Handbuch erklärt das `!`.
+
+## 26.0.0-alpha.2 – 2026-12-04
+
+Sicherheit für vertrauliche Dokumente: keine Daten ins Netz.
+
+- Netzzugriffe an einer Stelle (ENV-005): Alle externen Programme (Git, Docker, Nix, Browser, PowerShell) starten nur noch über `vdd_core::proc` bzw. `proc.ts` in der Extension; URLs werden nur dort geöffnet. Ein Test weist Programmstarts, Netzbibliotheken und `openExternal` an jeder anderen Stelle zurück.
+- Offline-Modus (ENV-006): Einstellung `visualdocdir.offline` (nur Benutzereinstellungen), in der Standalone-Anwendung `offline` bzw. `--offline`; `vdd` und `vdd-lsp` arbeiten immer offline. Importe, Git-Befehle mit entferntem Repository, `docker pull`/`build`, fremde Docker-Daemons und Netzwerkwerkzeuge werden abgelehnt; Container laufen mit `--network none --pull never`, Nix mit `--offline` ohne Substituter und entfernte Builder, Git nur mit lokalen Pfaden; Proxy-Variablen werden nicht weitergegeben; Weblinks werden nicht geöffnet, gebaute HTML-Seiten öffnen in der DocDir-Ansicht.
+- Netz-Isolation unter Linux (ENV-007): `vdd-lsp` läuft immer in einem eigenen Netzwerk-Namespace nur mit Loopback (ohne Root-Rechte); im Offline-Modus auch die Standalone-Anwendung samt Browserfenster und die Programme, die die Extension startet (`vdd-lsp --isolated`). VS Code, Neovim und Vim selbst bleiben unberührt. Ist die Isolation gesperrt (AppArmor), erscheint ein Hinweis.
+- Firewall-Regeln unter Windows (ENV-008): `vdd-firewall.ps1` (im Paket und in der VSIX) sperrt ausgehende Verbindungen nur für `VisualDocDir.exe`, `vdd-app.exe` und `vdd-lsp.exe`; in VS Code als Befehl „Netz für den Language Server sperren (Windows-Firewall)“. Andere Programme bleiben unberührt.
+- DocDir-Ansicht in VS Code und in der Standalone-Anwendung mit Content Security Policy: keine Skripte, Bilder, Schriften oder Verbindungen von fremden Servern.
+- Das Browserfenster der Standalone-Anwendung (Edge/Chromium) startet ohne Synchronisation, Übersetzung, Komponenten-Updates, Absturzberichte und andere Hintergrunddienste.
+- CI prüft die Isolation unter Linux und die Firewall-Regeln unter Windows.
+- Handbuch: Kapitel „Offline-Betrieb“ um Offline-Modus, Netz-Isolation und Firewall-Regeln erweitert.
+- Standalone-Anwendung für Linux (PLT-008): `nix build ./tools/nix` baut sie mit eigenem Programmfenster (Tauri mit WebKitGTK), Editor, Vorlagen, `vdd-lsp`, `vdd`, Vim-/Neovim-Konfigurationen und Desktop-Eintrag; `nix run ./tools/nix -- <Ordner>` startet sie. Die Variante `visualdocdir-browser` öffnet den Editor in Chromium/Edge. Für NixOS und Home Manager gibt es die Module `modules.nixos.visualdocdir` und `modules.homeManager.visualdocdir`. Das Flake `tools/nix` ist mit flake-parts im Dendritic-Pattern aufgebaut (eine Datei pro Feature unter `tools/nix/modules`, importiert mit import-tree). Im Offline-Modus ist das ganze Fenster samt WebKit-Prozessen vom Netz isoliert.
+- Links im Quellcode per Suche (TRC-006): Tippt man in einem Kommentar `dd:`, öffnet sich eine Freitextsuche über alle Fragmente (Name, Pfad, ID); die Auswahl fügt `dd:urn:uuid:…?rel=implement` ein.
+  - VS Code: Schnellauswahl, auch als Befehl „DocDir-Link einfügen (Suche)“; Einstellungen `visualdocdir.code.linkSearch` und `visualdocdir.code.linkRelation`. Jeder Eintrag zeigt Elementart und Textanfang, der markierte erscheint als Vorschau neben dem Editor und schließt danach wieder (`visualdocdir.code.linkPreview`). Die Vervollständigung bietet die Link-Ziele im Quellcode nicht mehr zusätzlich an, solange die Suche an ist.
+  - Neovim: über `vim.ui.select`, also z. B. Telescope; aus dem Normalmodus mit `:VddLink`; Optionen `link_picker` und `link_rel`. `code_filetypes` umfasst jetzt dieselben Sprachen, die der Server durchsucht (auch Kotlin, Swift, Scala, JSX/TSX, Vue, Nix, Shell, Lua, Ruby, SQL, PowerShell, jq, XSLT); ebenso die coc.nvim-Konfiguration für Vim.
+  - Vue-Dateien (`.vue`) werden standardmäßig nach Code-Links durchsucht, Kommentare im Template (`<!-- -->`) und im Skript zählen.
+  - Die Vervollständigung liefert zu jedem Ziel die Inhaltsdatei des Fragments mit (`data.file`), für Vorschauen in Editoren.
+- Entwicklung: Dev-Shell mit Rust (rustc, cargo, clippy, rust-analyzer) und Node.js 22 für Nix (`tools/nix`), automatisch mit direnv (`.envrc`, `direnv allow`). Sie hat ein eigenes Lock, damit sich das `flake.lock` neuer Collections nicht ändert.
+
+## 26.0.0-alpha.1 – 2026-12-03
+
+Erste Major-Version (Alpha): alle geplanten Phasen sind umgesetzt; JetBrains ist als ungeplante Funktion zurückgestellt.
+
+- Kommentare abarbeiten (EDT-018): Kommentarliste im Navigationsbereich mit Filter nach Schwere, nächster/vorheriger Kommentar mit F8/Umschalt+F8, Kommentarmenü (Alt+C) und Knopf 💬 in der Werkzeugleiste.
+- Strukturänderungen sind atomar (NFR-002): Ein Plan wird vor dem Ausführen gegen den aktuellen Stand geprüft (veraltete Pläne werden abgewiesen), Dateien werden über temporäre Dateien geschrieben, und bei einem Fehler wird der Ausgangszustand wiederhergestellt – in VS Code, in der Standalone-Anwendung und im Language Server.
+- Kompatibilität mit DocDir automatisch geprüft (NFR-003): Alle Vorlagen und DocDir-Beispiele werden mit allen Strukturoperationen bearbeitet und mit DocDir gebaut.
+- Behoben: Tabellenüberschriften in `text.csv` wurden nicht im DocDir-Format geschrieben (Leerzeile und einzelnes Feld statt einer Zeile leerer Felder und einer auf Spaltenbreite aufgefüllten Überschrift); DocDir brach den Build ab. Betroffen waren der Tabelleneditor, „Tabelle zusammenführen“ und die Vorlage *Schnittstellenbeschreibung*. Die alte Form wird weiterhin gelesen.
+- Linux (PLT-005): Die VSIX enthält den Language Server auch für Linux (statisch gelinkt); Tests, Clippy und der Neovim-Test laufen unter Linux (`tools/linux-test/run.sh`).
+- CI und Releases (NFR-007): GitHub Actions bauen und testen jede Änderung unter Linux und Windows; ein Versions-Tag erzeugt ein GitHub-Release mit VSIX, Windows-Paket, den Language Servern, Lizenzdatei und Prüfsummen. Die Windows-Programme werden mit Authenticode signiert, sobald ein Code-Signing-Zertifikat als Secret hinterlegt ist.
+- Lizenzen der Fremdkomponenten (NFR-006): `THIRD_PARTY_LICENSES.txt` (erzeugt von `tools/licenses/generate.mjs`) liegt der Extension und dem Paket bei, zusammen mit `LICENSE`.
+- Menüs aufgeräumt: Nicht verfügbare Einträge hinterlassen keine Leerzeilen mehr (Trennlinien nur noch zwischen Gruppen), es ist immer nur ein Eintrag hervorgehoben (die Maus nimmt den Tastaturfokus mit), Tastenkürzel stehen rechtsbündig vor dem Untermenü-Pfeil, Erläuterungen erscheinen als Tooltip statt in der Kürzelspalte.
+- Metadaten-Dialog neu gestaltet (EDT-009): lesbare Feldnamen und Werte statt Schema-Schlüsseln, Feldname links und Eingabe rechts, das Schema des Elementtyps zuerst und in Schema-Reihenfolge, selten genutzte DocDir-Felder über „+ Feld hinzufügen“, Schemata ohne Bezug zum Element (z. B. Glossar bei einer Anforderung) unter „Erweitert“, Umschalter für wenige kurze Werte (z. B. Priorität), Relationen mit Anzeigenamen und eingehenden Relationen, feste Kopf- und Fußzeile mit Strg+Enter zum Speichern.
+- Keine UUIDs mehr in der Oberfläche: Untertitel des Dokuments, Tooltip am Fragmentrand und Knoten im Relationsgraph zeigen nur noch Alias und Pfad.
+- Code-Links: Verschachtelte Git-Repositories werden wie Submodule nicht nach Links durchsucht.
+- Anforderungen: JetBrains in „Ungeplante Funktionen“ verschoben; das Abstammungsprotokoll (`.vdd/lineage.jsonl` je Repository) ist als offener Punkt erledigt.
+
+## 0.20.0 – 2026-12-03
+
+Phase 6: Vim und Neovim.
+
+- Strukturoperationen im Language Server für Editoren ohne visuellen Editor (PLT-003): Abschnitt oder Unterabschnitt einfügen, verschieben, ein- und ausrücken, `text.md` ab einer Zeile teilen, mit dem folgenden Fragment zusammenführen, löschen (zeigen Links darauf, wird entschieden: entfernen oder unaufgelöst lassen) und IDs erweitern – als Code-Aktionen und als Befehle (`workspace/executeCommand`). Der Server plant wie bisher und lässt die Änderung vom Editor ausführen (`workspace/applyEdit`), danach öffnet er das betroffene Fragment. Importierte Dokumente bleiben schreibgeschützt; Editoren ohne Dateioperationen erhalten eine klare Meldung.
+- Neovim-Konfiguration `editors/vim/nvim/visualdocdir.lua` (ab Neovim 0.10): startet den Server für Fragmente und Quellcode, Anzeigenamen als Inlay Hints, Befehle `:VddSection`, `:VddSubsection`, `:VddUp`, `:VddDown`, `:VddIndent`, `:VddOutdent`, `:VddSplit`, `:VddMerge`, `:VddDelete`, `:VddWidenIds`; geänderte Dateien werden gleich mit LF gespeichert. Geprüft mit Neovim 0.12 (`tools/vim-test/run.sh`).
+- Beispielkonfiguration für Vim mit coc.nvim (`editors/vim/vim/`).
+- Das Paket der Standalone-Anwendung enthält jetzt auch den Language Server `vdd-lsp.exe` und die Vim-/Neovim-Konfigurationen.
+- Handbuch: neues Kapitel „Vim und Neovim“.
+
+## 0.19.0 – 2026-12-03
+
+Phase 5: Standalone-Anwendung mit vollem Funktionsumfang, Quelltext-Editor, Rundgang zur Traceability im Quellcode.
+
+- Startseite der Standalone-Anwendung (PLT-006): neue Collections und neue Dokumente aus den mitgelieferten Vorlagen (Verzeichnisname wird aus dem Titel vorgeschlagen), „Durchsuchen…“ mit dem Ordnerdialog des Systems, Collections unter den zuletzt geöffneten Ordnern, verständliche Meldung bei fehlendem Ordner.
+- DocDir-Build in der Standalone-Anwendung (PLT-006): HTML, eine HTML-Seite, PDF, Gesamtpaket und Liste über Nix oder Docker, im Hintergrund mit Fortschritt; Meldungen erscheinen am Element, die vollständige Ausgabe auf der Seite „Build-Protokoll“ (mit Abbrechen); die DocDir-HTML-Ansicht öffnet in einem eigenen, abgeschotteten Fenster. Einstellungen unter `build` in `settings.json`.
+- Jira- und DOORS-Importe in der Standalone-Anwendung (PLT-006): eigene Seite zum Einrichten und Abrufen, Zugangsdaten im Schlüsselspeicher des Betriebssystems (Windows: DPAPI, Linux: Secret Service, macOS: Schlüsselbund), an die Werkzeuge nur als temporäre Dateien.
+- Fertiges Paket für Windows: `tools/app-package/package.sh` erzeugt `VisualDocDir-<Version>-windows-x64.zip` mit Programm, `WebView2Loader.dll`, Editor und Vorlagen.
+- Quelltext-Editor (PLT-007): Fragmentdateien und Quellcode mit Syntaxhervorhebung, Anzeigenamen hinter Links, Diagnosen, Vervollständigung (Platzhalter wie `implement` werden vorbelegt und markiert), Beschreibung des Ziels an der Schreibmarke und Sprung zum Ziel (F12, Strg+Klick); Reiter für die Dateien eines Fragments, Rückkehr in die visuelle Ansicht.
+- Rundgang in Bildern: neue Animation *Traceability im Quellcode* (DOC-005) – Code-Stellen am Element, Anzeigename im Quelltext, neue Verknüpfung per Vervollständigung.
+- Behoben (Extension und Standalone-Anwendung): Hatte eine Collection einen Import mit Daten-Branch, aber kein Git-Remote, scheiterte jeder Docker-Build und die DOORS-Umwandlung an der Windows-Pfadangabe `git+file://C:/…` in der `flake.nix`. Für den Container wird dieser Eingang jetzt durch den (ohnehin überschriebenen) lokalen Datenpfad ersetzt.
+- Behoben (Extension und Standalone-Anwendung): Der Build eines importierten Dokuments suchte das Flake-Attribut unter dem Alias der Anzeigekopie (z. B. `DEMO`) statt unter dem Namen des Imports (`Tickets`).
+- Die Startseite der Standalone-Anwendung zeigt auch importierte Dokumente (schreibgeschützt).
+- Behoben: Die Vervollständigung im Quelltext-Editor fügte Platzhalter wörtlich ein (`${1:implement}`) und filterte die Vorschläge nicht nach dem Getippten; Ligaturen (`->` als Pfeil) sind im Quelltext abgeschaltet.
+- Behoben: „Dokument öffnen“ in der Standalone-Anwendung meldete „nicht autorisiert“. Formulare wurden ohne Herkunftsangabe gesendet (`Referrer-Policy: no-referrer` führt zu `Origin: null`) und deshalb abgewiesen; jetzt gilt `same-origin`.
+
+## 0.18.0 – 2026-12-03
+
+Phase 5: Tauri-Fenster für die Standalone-Anwendung; neue Anforderungen eingeplant.
+
+- Die Standalone-Anwendung hat ein eigenes Programmfenster (Tauri mit WebView2, PLT-004): ein Fenster je Dokument, der Titel folgt dem Dokument, das Fenster navigiert nur innerhalb der Anwendung, fremde Links öffnen im Standardbrowser, die Anwendung endet mit dem letzten Fenster. Bauen mit `cargo build --release -p vdd-app --features tauri` (braucht MinGW-w64); ohne das Feature bleibt Edge/Chromium im App-Modus.
+- Behoben: Zwei gleichzeitig gestartete Instanzen sperrten sich gegenseitig aus („access denied“ beim Öffnen eines Dokuments), weil Cookies pro Rechner und nicht pro Port gelten. Das Cookie trägt jetzt den Port im Namen; eine abgelaufene Sitzung erklärt sich mit einer verständlichen Seite.
+- Neue Anforderungen: voller Funktionsumfang der Standalone-Anwendung mit neuen Collections und Dokumenten, Dateidialog, DocDir-Build, Importen und fertigem Paket (PLT-006), Quelltext-Editor (PLT-007), Rundgang zur Traceability im Quellcode (DOC-005).
+- Repository-URL in den Paketbeschreibungen; die VSIX behält relative Bildpfade, damit die GIFs offline sichtbar sind.
+
+## 0.17.0 – 2026-12-02
+
+Phase 5: Standalone-Anwendung; Feature-Dokumentation mit GIFs.
+
+- Standalone-Anwendung `vdd-app` (PLT-004): derselbe Editor ohne VS Code – Kern und Language Server im Programm, Fenster über Edge/Chromium im App-Modus. Startseite mit Dokumenten und zuletzt geöffneten Ordnern, Speichern, Strukturänderungen mit Rückgängig, `git mv`, Git-Status und Verlauf, Traceability, eigene Tastenkürzel in `settings.json`. Lokaler Server nur auf 127.0.0.1 mit Token, Cookie und Host-/Origin-Prüfung. Noch ohne DocDir-Build und Importe; die Tauri-Hülle folgt, sobald die Toolchain dafür bereitsteht.
+- Feature-Dokumentation mit GIFs (DOC-004): neues Handbuchkapitel *Rundgang in Bildern* mit sechs Animationen (Editor, Struktur, Link, Relationsgraph, Trace-Matrix, Diff). Die GIFs entstehen reproduzierbar und offline mit `node tools/feature-gifs/record.mjs` an einem Beispiel; DocDir zeigt das letzte Bild (`object.png`), README und Marketplace die Animation (`animation.txt`).
+- Behoben: Globale Tastenkürzel wie Strg+Eingabe (Text-Fragment danach) und Alt+↑/↓ (verschieben) wirkten im Text nicht, weil die Grund-Tastenbelegung des Editors sie vorher abfing.
+- Verschieben innerhalb einer nach Namen sortierten Ebene (z. B. Anforderungen `REQ-001!` …) meldet jetzt, dass die Reihenfolge aus den Namen folgt, statt scheinbar nichts zu tun.
+
+## 0.16.0 – 2026-12-02
+
+Phase 4 abgeschlossen: Relationen im Graph bearbeiten, Graph als PlantUML, Traceability-Diff.
+
+- Relationen im Graph bearbeiten (TRC-008): Element auf Element ziehen legt eine Relation an (Typ aus kurzem Menü), Pfeil auf ein anderes Element ziehen hängt sie um; Menü der Relation mit Springen, Bestätigen, Typ ändern, Ziel ändern und Entfernen; *Relation hinzufügen…* zu beliebigen Elementen.
+- Graph ins Dokument übernehmen (TRC-009): der gezeigte Ausschnitt als PlantUML-Objektdiagramm (`object.plantuml`) nach dem Element, wahlweise als Abbildung; *PlantUML kopieren*.
+- Traceability-Diff (TRC-010): neue, entfernte und zu prüfende Relationen gegenüber einem Branch, Tag oder Commit (Ziel geändert oder `rev=` veraltet); `vdd trace-diff <Stand> <Dokumente> [--fail-on-check]` für die CI. Der Stand wird über `git archive` gelesen, der Arbeitsbaum bleibt unberührt.
+- Neue Anforderung: Feature-Dokumentation mit GIFs (DOC-004).
+
+## 0.15.0 – 2026-12-02
+
+Phase 4: Traceability im Quellcode (TRC-006, VS Code).
+
+- DocDir-Links in Quellcode-Kommentaren (`// dd:urn:uuid:…?rel=implement`) mit Namen hinter dem Link, Tooltip, Sprung ins Dokument (F12), Vervollständigung nach `dd:` (setzt `?rel=implement`) und Warnung bei nicht auflösbarem Ziel. Nur Kommentare zählen, nicht Zeichenketten.
+- Rückwärtsreferenzen: Code-Stellen in *Alle Referenzen suchen* und am Fragment als `</> n` (Klick öffnet die Stelle).
+- Eigener Index der Code-Links, bei Dateiänderungen einzeln aktualisiert; Einstellungen `visualdocdir.code.links` und `visualdocdir.code.extensions`.
+- `vdd code-links <Verzeichnis> [<Dokumente>]` listet alle Code-Links und schlägt bei nicht auflösbaren fehl (CI).
+- Die Module von VisualDocDir verweisen selbst auf ihre Anforderungen; ein Test prüft, dass alle Verweise auflösen.
+
+## 0.14.0 – 2026-12-02
+
+Übersichtliche Menüs und anpassbare Tastenkürzel.
+
+- Menü des Fragments (⋯, Alt+E) gekürzt und gruppiert: Einfügen ▸, Anordnen ▸, Umwandeln ▸, Meta und Relationen, Annotation, Quelltext, Traceability ▸, Git ▸, Löschen (EDT-020). Bezeichnungen nach DocDir (Fragment, Annotation, Meta, `object.*`, Platzhalter).
+- Neues Menü *Dokument* (Alt+D) für dokumentweite Aktionen: Meta des Dokuments, Listenansicht, View-Filter, Namen vereinheitlichen, Als Vorlage speichern, Vorschau, DocDir-HTML-Ansicht, Build, Tastenkürzel.
+- Werkzeugleiste von 28 auf 15 Schaltflächen; Einfügen, Fragment, Dokument und Traceability als Menüs.
+- Tastenkürzel anpassbar (EDT-019): Einstellung `visualdocdir.editor.keybindings`, Übersicht mit Überschneidungen (Alt+K), Änderungen wirken sofort; neue Standardkürzel u. a. Alt+I (Einfügen), Alt+E (Fragment), Alt+M (Meta), Alt+A (Annotation), Alt+B (Build), Alt+H (DocDir-HTML-Ansicht). Alt+T öffnet jetzt wirklich das Traceability-Menü.
+- Korrektur: Beim Überfahren von Links im Editor gingen Links manchmal verloren (der Tooltip veränderte den editierbaren Text); der Tooltip liegt jetzt außerhalb.
+- Bestätigt mit DocDirs Pandoc: Referenzdefinitionen direkt nach einem Listenpunkt werden als Text gerendert (Prüfung `refdef-continues` aus 0.12.0). VDDReq und VDDMan nach der Umbenennung (0.13.0) mit DocDir gebaut.
+
+## 0.13.0 – 2026-12-02
+
+Einheitlicher Namensstil (STR-013).
+
+- Neue Elemente (Einfügen, Liste aufteilen) erhalten Verzeichnisnamen im Stil ihres Dokuments: DocDir-Kurzformen (`BgrffUndGrssn`) oder ganze Wörter; ohne erkennbaren Stil die Kurzformen. Bisher entstanden immer ganze Wörter.
+- Prüfung `alias-style`: abweichende Namen mit Vorschlag; Schnellkorrektur benennt mit `git mv` um.
+- *Namen vereinheitlichen…* im Menü am Dokumentanfang und `vdd restyle <Dokument> [--style short|words] [--apply]` stellen ein ganzes Dokument um.
+- VDDMan, VDDReq und die mitgelieferten Vorlagen auf DocDir-Kurzformen umgestellt (URNs und Links unverändert).
+
+## 0.12.0 – 2026-12-01
+
+Phase 4, erster Teil: Traceability.
+
+- Relationsgraph (TRC-001): Relationen eines Elements im UML-Stil, eingehend links, ausgehend rechts, Tiefe 1–6, Richtung, Filter; Klick springt zum Element, auch in andere Dokumente.
+- Trace-Matrix (TRC-002): Quell- und Zielbereich (Dokument, Typ), Relationen in beiden Richtungen, nicht abgedeckte Zeilen und Spalten hervorgehoben.
+- Verdächtige Relationen (TRC-003): `rev=` veraltet → ⚠ im Graph und in der Matrix; Klick bestätigt und setzt `rev=` auf die aktuelle Revision.
+- Auswirkungsanalyse (TRC-004) und Abdeckungsübersicht (TRC-005, z. B. Anforderungen ohne `verify`, verwaiste Elemente).
+- Relationszähler je Typ am Element (TRC-007); Klick öffnet den gefilterten Graphen.
+- Filter nach Relationstyp, Metadaten-Typ, Elementart, Dokument und View in Graph, Rückwärtsreferenzen und Zielsuche (REF-012).
+- Werkzeug ⇄ (Alt+T) und Elementmenü → Traceability.
+- Korrektur: Beim Einfügen eines Links am Ende einer Liste oder eines Absatzes fehlte die Leerzeile vor der Referenzdefinition; DocDir hätte den Link nicht aufgelöst. Neue Prüfung `refdef-continues` meldet solche Stellen.
+
+## 0.11.0 – 2026-11-25
+
+Phase 3, Abschluss: Anbindung des DOORS-Imports.
+
+- DOORS-Import einrichten (IMP-001, IMP-002, IMP-005, IMP-006): Eintrag `import.json` unter `imports/<Name>`, Flake-Input `doors-<Name>`, Dokument über DocDirs `import-doors` (`vddImport.doors` in `nix/vdd-import.nix`; deklariert die Namensräume `kdm` und eigener Attribute).
+- Import ausführen: Standard ist der Branch `data/doors-<Name>` von DocDirs Gather-Dienst (`git fetch`); optional `gather-doors` im Build-Backend mit Passwort aus dem Secret-Store (`dataserver`, `licenseserver`, `user`, `modules`).
+- Anzeige (IMP-004): DOORS-Objekte schreibgeschützt, Kurzname am Rand, „↗ DOORS“ öffnet den `doors://`-Link; HTML-Überschriften werden dargestellt.
+- `tools/doors-sample`: kleines Modul im Format von `gather-doors` zum Testen ohne DOORS.
+- Getestet über Docker: Abruf aus dem Daten-Branch, Umwandlung und HTML-Build mit DocDir; Jira-Import erneut gegen den Mock.
+- `AGENT.md` mit Regeln und Stolperfallen für Agenten, aufgeteilt nach Bereichen.
+
+## 0.10.0 – 2026-11-25
+
+Phase 3, dritter Teil: Jira-Import.
+
+- Jira-Import einrichten (IMP-002, IMP-005): Rahmen-Dokument unter `imports/<Name>`, Eintrag in der `flake.nix` der Collection (Flake-Input `jira-<Name>`, Dokument über `nix/vdd-import.nix` mit DocDirs Jira-Unterstützung), Verbindung in `visualdocdir.import.sources`. Ältere Collections werden beim ersten Import ergänzt.
+- Import ausführen (IMP-001): DocDirs `gather-jira` und `import-jira` laufen im Build-Backend; Fortschritt, Protokoll und benannte Fehlerursachen (Anmeldung, Zertifikat, Erreichbarkeit, JQL).
+- Zugangsdaten (IMP-002, IMP-003): Benutzer mit Passwort/API-Token oder persönliches Zugriffstoken, Client-Zertifikat mit Passphrase, eigene CA, Proxy. Geheimnisse nur im Secret-Store von VS Code; an DocDir nur als temporäre `netrc`/`.curlrc`, danach gelöscht.
+- Ablage (IMP-005): Daten-Branch `data/jira-<Name>` (DocDir-Workflow, Standard), lokales Verzeichnis oder Docker-Volume `vdd-import`; Builds übergeben die Daten mit `--override-input`.
+- Anzeige (IMP-004): importierte Vorgänge schreibgeschützt mit Schlüssel, Status und Link „↗ Jira“; Jira-Markup formatiert; Links aus eigenen Dokumenten auf Vorgänge werden aufgelöst.
+- `tools/jira-mock`: Jira-REST-API zum Testen ohne Jira (Paging, Basic, Bearer, HTTPS mit Client-Zertifikat).
+- Getestet gegen den Mock über Docker: Import mit allen Anmeldearten und Zertifikaten, Ablage im Branch, Build des Jira-Dokuments als HTML (auch nur aus dem Branch).
+
+## 0.9.0 – 2026-11-25
+
+Phase 3, zweiter Teil.
+
+- Offline-Betrieb (ENV-001 bis ENV-003): `tools/offline/make-image.sh` erzeugt ein Docker-Image mit Nix, DocDir und allen Abhängigkeiten für `docker load`; `tools/offline/export-store.sh` einen Binary-Cache für natives Nix; Einstellung `visualdocdir.build.offline`. Getestet: Build eines neuen Dokuments ohne Netz.
+- Neue Collections erhalten die `flake.lock` von VisualDocDir (gleiche DocDir- und nixpkgs-Stände).
+- `meta.json` im Metadaten-Formular bearbeitbar (Reihenfolge bleibt); Relationseditor für `relations.list`/`relations.json` (STR-005, REF-004).
+- YAML-Fragmente (`fragment.yaml`) werden wie normale Elemente geladen, angezeigt und verlinkt, schreibgeschützt (STR-009).
+- HTML-Tabellen mit Zeilen- und Spaltenverbund im Tabelleneditor (EDT-006).
+
+## 0.8.0 – 2026-11-25
+
+Phase 3, erster Teil.
+
+- Build-Meldungen am Element (CHK-002): Fehler aus dem Protokoll und DocDir-Build-Annotationen erscheinen in „Probleme“ und über dem Element im Editor; Schemafehler mit Datei und Zeile.
+- DocDir-Ansicht (EDT-015): der HTML-Export des letzten Builds neben dem Editor, an das aktuelle Element gescrollt (⧉ oder ⋯ → In DocDir-Ansicht zeigen).
+- Gerenderte Diagramme (EDT-008): neben dem Quelltext die Grafik aus dem letzten Build, mit Hinweis auf Änderungen seitdem.
+- Neue Ausgaben (PRV-002): Elementliste und Build-Annotationen als CSV/XLSX; die `flake.nix` (eigene und neue Collections) schaltet die DocDir-Stufen `list` und `log-annotations` zu.
+- Build-Meldungen kommen nicht mehr blockierend; „Probleme anzeigen“ im Fehlerfall.
+
+## 0.7.2 – 2026-11-25
+
+- Korrektur: „Dokument mit DocDir bauen“ aus dem Kontextmenü startete nicht (die markierten Dateien wurden als Format gedeutet).
+- Korrektur: Docker-Builds unter Windows scheiterten an `default.xml.attrs.do` (alle Dateien erschienen ausführbar); nur Skripte mit `#!` bleiben ausführbar.
+- Korrektur: Die Feldbeschreibungen in `req`/`tc`-Schemata waren kein gültiges RelaxNG (`##` vor `&`); DocDir lehnte sie ab.
+- Die Anforderungsspezifikation verweist nicht mehr auf die DocDir-Handbücher (DD, DDMan), sondern nennt, wo sie liegen und wie man sie baut; die `externalUrns` im Workspace entfallen.
+- Echte Builds von VDDMan und VDDReq (HTML) über Docker geprüft.
+
+## 0.7.1 – 2026-11-25
+
+- DocDir-Build: Statusleiste mit laufender Zeit und Ergebnis (✓ öffnet das Ergebnis, ✗ das Protokoll), Hinweise und pulsierender Knopf im Editor, Start-/Endzeit im Protokoll, Meldung mit Dauer.
+- Korrektur: Builds unter Windows scheiterten an CRLF-Zeilenenden im DocDir-Submodule (`$'\r': command not found`); die Build-Kopie wird jetzt auf LF umgestellt. DocDir kommt standardmäßig aus dem in `flake.lock` festgelegten Stand (derselbe Commit wie das Submodule); die Submodule-Variante ist eine Option für das abgeschottete Netz.
+- VS-Code-Kontextmenüs: alle Befehle gebündelt im Untermenü „VisualDocDir“; Knopf in der Editor-Titelleiste mit eigenem Icon.
+- Neues Icon (zugeschnitten).
+- Spezifikation: Navigation durch Kommentare vorgemerkt (SN-33, EDT-018).
+
+## 0.7.0 – 2026-11-25
+
+- Build-Knopf: **▶ Build** in der Werkzeugleiste, Befehl „Dokument mit DocDir bauen…“ und Ordner-Kontextmenü bauen HTML, HTML (eine Datei), PDF oder Volltext-XML über lokales Nix oder Nix im Docker-Container; Fortschritt, Protokoll, Abbruch und Öffnen des Ergebnisses (PRV-002, SN-32). Gebaut wird der Arbeitsstand inkl. nicht committeter Dateien; DocDir kommt aus dem Submodule.
+- Ein Build des Volltext-XML liefert die Revisionen für die `rev=`-Prüfung.
+- Kontextmenü: Untermenüs („Element einfügen“, „Umwandeln“, „Kopieren / verschieben“) klappen neben dem Eintrag auf, das Menü bleibt offen; Bedienung auch per Maus-Hover und Pfeiltasten.
+
+## 0.6.0 – 2026-11-25
+
+Abschluss von Phase 2 (visueller Editor in VS Code).
+
+- Elemente einfügen: Diagramme (PlantUML, Graphviz, ditaa, Pikchr) mit Quelltextbearbeitung im Editor, Tabellen mit Tabelleneditor, DocDir-Platzhalter (Abkürzungen, Glossar, Definitionen, anzuwendende/referenzierte Dokumente, Trace-Tabellen) mit voraussichtlichem Inhalt, Kommentare als Annotationen.
+- Tabellen- und Listenwandlung: Tabellen und Listen in nachverfolgbare Elemente teilen und zurückführen; Links folgen.
+- Text teilen und zusammenführen mit Abstammungsprotokoll (`.vdd/lineage.jsonl`), optionaler Relation `split-from` und Schnellkorrektur „Auf Nachfolger umhängen“.
+- Kopieren, Duplizieren und Verschieben – auch in andere Dokumente; Gliederung mit Drag and Drop (Strg = kopieren) und Tastatur; Gliederung optional mit allen Elementen.
+- Metadaten-Formular aus den Schemata inkl. `type.txt`/`class.list` und „Schema einbinden“; Listenansicht (z. B. Anforderungen mit Status und Priorität).
+- Views: Anzeige am Rand und Filter; Referenz-Fragmente zeigen den eingebundenen Inhalt.
+- Git: neue/geänderte Elemente markiert, Verlauf mit Abstammung, Vergleich mit Commits.
+- Vorschau ohne Nix (Alt+P) mit Verzeichnissen und Platzhaltern, Export als HTML.
+- Neue Dokumente aus Vorlagen (Anforderungs-, Schnittstellen-, Testspezifikation, Technische Notiz, leer), neue Collections mit gepflegter `flake.nix`, eigene Vorlagen speichern.
+- Schema-Dokumente `doc/VDDSchema*` aus den Schemadateien (`vdd schema-doc`), im Handbuch als Anhang verlinkt (neue Anforderung SCH-007).
+- Schnellkorrektur für doppelte Aliase (Umbenennen per `git mv`); Relationstypen-Auswahl aus DocDir- und Projekttypen.
+- VS-Code-Befehle und -Einstellungen auf Deutsch und Englisch.
+- Korrektur: Rückgängig stellt überschriebene und einzeln gelöschte Dateien wieder her.
+
+## 0.5.0 – 2026-11-24
+
+- Navigationsleiste im visuellen Editor: Gliederung mit Nummern, auf-/zuklappbar, Sprung per Klick, aktueller Abschnitt hervorgehoben; ein-/ausblenden mit Alt+N.
+- Suche über alle Dokumente in der Navigationsleiste (Strg+F) – dieselbe Suche wie bei Link- und Löschzielen; Treffer in anderen Dokumenten öffnen deren Editor an der Fundstelle.
+- Werkzeugleiste mit allen Befehlen; Tooltips nennen die Tastenkürzel, aktive Formatierungen sind hervorgehoben.
+- App-Icon (`assets/icon/`), als Icon der Extension und des Editor-Tabs.
+- Spezifikation: SN-30, EDT-016, EDT-017.
+
+## 0.4.0 – 2026-11-24
+
+- Strukturänderungen rückgängig machen: Strg+Z (nach der Text-Historie) oder „Rückgängig“ im Hinweis; stellt auch Gelöschtes und Umbenanntes wieder her.
+- Quelltext pro Element umschalten (⋯ → Quelltext bearbeiten / Visuell bearbeiten); bei HTML, CSV und Diagrammen öffnet sich die Quelldatei.
+- Link einfügen mit Strg+K: Zielsuche über alle Dokumente mit Filtern, optionaler Relationstyp, Referenzdefinition wird ergänzt.
+- Fortlaufende IDs: Einfügen wird bei erschöpfter Stellenzahl abgelehnt, „IDs erweitern“ benennt die Ebene mit `git mv` um; gemischte Stellenzahlen werden gemeldet.
+- Fehlermeldungen der Strukturoperationen auf Deutsch.
+
+## 0.3.0 – 2026-11-24
+
+- Visueller Editor: Klick auf `⇠ n` listet, wer auf ein Element verweist, und springt zur Quelle.
+- Umbenennen und Verschieben mit `git mv`, damit Git die Änderung als Umbenennung erfasst.
+- Benutzerhandbuch `doc/VDDMan` als DocDir-Dokument; `vdd export-md` exportiert DocDir-Dokumente nach Markdown, die README der Extension wird daraus erzeugt (Test prüft Aktualität).
+- Markdown-Export zeigt IDs (`STR-001`) mit Anker, Links innerhalb eines Dokuments werden zu Ankern.
+- Korrektur: Auf Ebenen mit gemischten Namen (`00_Intro` + `SN-01!` …) entscheidet die Mehrheit über das Namensschema neuer Elemente.
+
+## 0.2.0 – 2026-11-24
+
+### Visueller Editor (VS Code)
+- Artikel als fortlaufendes Dokument bearbeiten; Randmarken mit Nummer, Alias und eingehenden Links.
+- Sprechende Namen statt UUIDs für Links und Referenzdefinitionen; Strg+Klick folgt Links.
+- Unveränderte Inhalte werden byte-identisch zurückgeschrieben; nicht darstellbare Markdown-Konstrukte bleiben als Quelltextblöcke editierbar.
+- Strukturoperationen über das Fragment-Menü (⋯) und Tastenkürzel:
+  Abschnitt/Text/Unterabschnitt einfügen (Strg+Enter, Strg+Umschalt+Enter),
+  Bilder einfügen (Datei oder Zwischenablage, mit Beschriftung als Abbildung),
+  verschieben (Alt+↑/↓), ein-/ausrücken (Alt+→/←), löschen.
+- Löschen referenzierter Elemente mit Dialog: je Link Aktualisieren/Brechen/Entfernen, Zielsuche, Vorschau; gelöschte Verzeichnisse landen im Papierkorb; Eintrag im Abstammungsprotokoll `.vdd/lineage.jsonl`.
+- Neue Fragmente erhalten automatisch `name.txt`, `meta.yaml`, Verzeichnisnamen mit Sortierpräfix bzw. fortlaufender ID (z. B. `STR-011!`) und alle Dateien als UTF-8 mit LF.
+
+### Language Server
+- Pinned Revisions (`rev=`) gegen den letzten DocDir-Build, implizite Links über `shortName`, Submodule und zusätzliche Wurzeln zur Linkauflösung, Merge-Prüfung.
+- Anfragen für das Dokumentmodell und Strukturoperationen (`vdd/document`, `vdd/planInsert`, `vdd/planMove`, `vdd/deleteImpact`, `vdd/planDelete`, `vdd/searchFragments`).
+
+## 0.1.0 – 2026-11-24
+
+- Rust-Kern: verlustfreies WorkingDir-Modell, Index, DocDir-kompatible Prüfungen, Metadaten-Schemata (`req`, `tc`, DocDir).
+- Language Server: Diagnosen, Hover, Gehe zu, Rückwärtsreferenzen, Link-Vervollständigung, Inlay-Hints, Fragmentsuche mit Filtern, Schnellkorrekturen.
+- VS-Code-Extension als Client; Anforderungsspezifikation `doc/VDDReq` als DocDir-Dokument.

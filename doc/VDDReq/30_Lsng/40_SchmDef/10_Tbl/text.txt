@@ -1,0 +1,12 @@
+<table>
+<caption>Felder des Anforderungsschemas (Namensraum req)</caption>
+<thead><tr><th>Feld</th><th>Werte</th></tr></thead>
+<tbody>
+<tr><td><code>req:status</code></td><td>draft, proposed, approved, implemented, verified, rejected, obsolete</td></tr>
+<tr><td><code>req:priority</code></td><td>must, should, could, wont (entspricht muss, soll, kann, nicht)</td></tr>
+<tr><td><code>req:verification</code></td><td>inspection, analysis, demonstration, test</td></tr>
+<tr><td><code>req:category</code></td><td>functional, non-functional, interface, constraint</td></tr>
+<tr><td><code>req:rationale</code></td><td>Freitext</td></tr>
+<tr><td><code>req:release</code></td><td>Freitext (Zielversion)</td></tr>
+</tbody>
+</table>

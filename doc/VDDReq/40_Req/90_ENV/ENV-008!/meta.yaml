@@ -1,0 +1,5 @@
+date: 2026-12-04
+type: requirement
+shortText: Firewall-Regeln unter Windows
+req:status: implemented
+req:priority: should

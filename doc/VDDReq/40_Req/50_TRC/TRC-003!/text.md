@@ -1,0 +1,1 @@
+Ändert sich das Ziel einer Relation, soll die Relation als „zu prüfen“ markiert werden, bis ein Nutzer sie bestätigt; die Bestätigung setzt `rev` auf die aktuelle Revision des Ziels (DocDir-Mechanismus nach REF-008).

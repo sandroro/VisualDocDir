@@ -1,0 +1,12 @@
+- Rückgängig gilt für die letzten 50 Strukturänderungen eines geöffneten Editors; nach dem Schließen liegt Gelöschtes weiterhin im Papierkorb.
+- Im Lösch-Dialog gilt „Aktualisieren“ für alle Links mit demselben neuen Ziel.
+- Die Grafik eines Diagramms entsteht im DocDir-Build; bis zum nächsten Build zeigt der Editor die letzte gerenderte Fassung.
+- In HTML-Tabellen mit Zellverbund lassen sich Zeilen nur am Ende anfügen oder entfernen.
+- Elemente aus einer `fragment.yaml` werden in der YAML-Datei bearbeitet.
+- Die Vorschau ist eine Annäherung an den DocDir-HTML-Export.
+- Die Standalone-Anwendung gibt es als fertiges Paket bisher nur für Windows; unter Linux und macOS wird sie aus dem Quellbaum gebaut. Die Extension und der Language Server laufen unter Windows und Linux; macOS ist nicht getestet. Ihr Quelltext-Editor ist bewusst schlicht (kein Suchen und Ersetzen, keine Mehrfachauswahl).
+- Innerhalb einer nach Namen sortierten Ebene (Anforderungen mit ID wie `REQ-001!`) bestimmt der Name die Reihenfolge; Verschieben ist dort nur in einen anderen Abschnitt möglich.
+- Der DocDir-Build braucht beim ersten Lauf Netzzugang für Nix-Pakete, sofern sie nicht im Store-Volume oder einem Offline-Image liegen.
+- Der Jira-Import nutzt die REST-API v2 (`/rest/api/2/search`) über DocDirs `gather-jira`; Jira Cloud hat diese Suche abgekündigt, unterstützt sind selbst betriebene Instanzen.
+- Der DOORS-Import ist mit Beispieldaten im Format von `gather-doors` getestet, noch nicht mit einer echten Aufzeichnung. `gather-doors` direkt aus VisualDocDir braucht DocDirs DOORS-Client im Nix-Store.
+- In Vim und Neovim gibt es keinen visuellen Editor und kein Rückgängig über mehrere Dateien (dafür Git); Einfügen von Bildern, Tabellen und Diagrammen, Vorlagen, Build und Importe sind dort nicht als Befehle verfügbar.

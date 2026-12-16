@@ -1,0 +1,27 @@
+[package]
+name = "vdd-app"
+description = "Standalone application of VisualDocDir: the visual editor without an IDE"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "vdd-app"
+path = "src/main.rs"
+
+[features]
+# App window with Tauri (WebView2) instead of Edge/Chromium in app mode.
+# Needs a MinGW-w64 toolchain (dlltool, windres, gcc) on windows-gnu.
+tauri = ["dep:tauri", "dep:tauri-build"]
+
+[dependencies]
+vdd-core = { path = "../vdd-core" }
+vdd-lsp = { path = "../vdd-lsp" }
+serde.workspace = true
+serde_json.workspace = true
+tauri = { version = "2", optional = true }
+
+[build-dependencies]
+tauri-build = { version = "2", optional = true }

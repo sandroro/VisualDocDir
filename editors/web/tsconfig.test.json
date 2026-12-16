@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "target": "es2020",
+    "module": "commonjs",
+    "lib": ["es2020"],
+    "types": ["node"],
+    "strict": true,
+    "outDir": "out-test",
+    "skipLibCheck": true
+  },
+  "include": ["src/markdown.ts", "src/convert.ts", "src/schema.ts", "test"]
+}

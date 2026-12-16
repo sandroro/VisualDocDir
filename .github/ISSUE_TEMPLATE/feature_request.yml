@@ -1,0 +1,32 @@
+name: Feature request / Wunsch
+description: Propose a new feature or a change. / Neue Funktion oder Änderung vorschlagen.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English or German. Behaviour of VisualDocDir is specified in `doc/VDDReq`; if your idea changes a requirement, name it (e.g. STR-016).
+        *Englisch oder Deutsch.*
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / use case
+      description: What do you want to achieve, and what stands in the way today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal / Vorschlag
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives, DocDir features already covering it
+  - type: checkboxes
+    id: offline
+    attributes:
+      label: Air-gapped networks
+      options:
+        - label: The proposal works without internet access (no downloads or telemetry at runtime).

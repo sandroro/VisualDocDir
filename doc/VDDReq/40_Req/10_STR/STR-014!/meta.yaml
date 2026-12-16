@@ -1,0 +1,5 @@
+date: 2026-12-16
+type: requirement
+shortText: Alias-Gültigkeit „!“ nur für IDs
+req:status: implemented
+req:priority: should

@@ -1,0 +1,1 @@
+Im visuellen Editor muss die Anzeige der eingehenden Links eines Fragments eine Liste der verweisenden Quellen (Name, Linkart, Relationstyp, Alias-Pfad) öffnen; ein Klick springt zur Quelle, im selben Dokument durch Scrollen, sonst durch Öffnen der Quelldatei an der Stelle des Links.

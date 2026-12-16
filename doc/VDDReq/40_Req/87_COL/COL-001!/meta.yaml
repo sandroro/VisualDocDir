@@ -1,0 +1,6 @@
+date: 2026-11-24
+type: requirement
+shortText: Git-basierte Zusammenarbeit
+req:status: implemented
+req:priority: must
+req:category: constraint

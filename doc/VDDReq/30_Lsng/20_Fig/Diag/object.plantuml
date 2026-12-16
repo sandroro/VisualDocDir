@@ -1,0 +1,27 @@
+@startuml
+skinparam componentStyle rectangle
+package "Editoren" {
+  [VS Code Extension] as VSC
+  [JetBrains Plugin] as JB
+  [Vim/Neovim (LSP-Client)] as VIM
+  [Standalone (Tauri)] as SA
+}
+[vdd-editor\n(Webview, TypeScript)] as ED
+[vdd-lsp] as LSP
+[vdd-core\n(Rust)] as CORE
+database "WorkingDir\n(Git)" as WD
+[Build-Backend\nNix | Docker] as BB
+[DocDir\n(Submodule)] as DD
+VSC --> ED
+JB --> ED
+SA --> ED
+VSC --> LSP
+JB --> LSP
+VIM --> LSP
+SA --> CORE
+ED --> LSP
+LSP --> CORE
+CORE --> WD
+CORE --> BB
+BB --> DD
+@enduml

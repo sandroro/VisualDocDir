@@ -1,0 +1,3 @@
+Die WorkingDir wird mit `redo` zu XML übersetzt (Markdown über Pandoc mit `markdown_strict` und den Erweiterungen strikeout, definition_lists, table_captions, pipe_tables, backtick_code_blocks, fenced_code_attributes, footnotes, multiline_tables, grid_tables, intraword_underscores, markdown_in_html_blocks, fancy_lists sowie HTML Tidy) und in einen inhaltsadressierten Speicher übernommen.
+XSLT-Stufen (prep1 bis prep4) ergänzen Relationen, Labels, Indizes und generierte Inhalte; Exporter erzeugen HTML (Single-/Multi-Page), PDF (ConTeXt) sowie CSV-, XLSX-, GEXF- und weitere Listen.
+Die Pipeline ist in Nix beschrieben und nur für `x86_64-linux` verfügbar (nixpkgs 22.11).

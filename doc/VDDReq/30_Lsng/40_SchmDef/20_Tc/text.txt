@@ -1,0 +1,10 @@
+<table>
+<caption>Felder des Testfallschemas (Namensraum tc)</caption>
+<thead><tr><th>Feld</th><th>Werte</th></tr></thead>
+<tbody>
+<tr><td><code>tc:status</code></td><td>draft, approved, obsolete</td></tr>
+<tr><td><code>tc:level</code></td><td>unit, integration, system, acceptance</td></tr>
+<tr><td><code>tc:automation</code></td><td>manual, automated</td></tr>
+<tr><td><code>tc:result</code></td><td>open, passed, failed, blocked</td></tr>
+</tbody>
+</table>

@@ -1,0 +1,7 @@
+# DocDir (Linux toolchain) requires LF line endings in the working tree,
+# independent of core.autocrlf on Windows.
+* text=auto eol=lf
+*.png binary
+*.jpeg binary
+*.jpg binary
+*.pdf binary

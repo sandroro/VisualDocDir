@@ -1,0 +1,20 @@
+Die Extension wird als VSIX-Datei ausgeliefert und enthält den Language Server `vdd-lsp` für Windows und Linux; weitere Software ist für das Bearbeiten nicht nötig.
+
+```
+code --install-extension visualdocdir-<version>.vsix
+```
+
+Zum Bauen der DocDir-Ausgaben (PDF, HTML) wird wie bisher Nix benötigt, unter Windows über Docker oder WSL.
+
+Jede Version steht unter **GitHub Releases** des Projekts zum Download bereit:
+
+| Datei | Inhalt |
+| --- | --- |
+| `visualdocdir-<Version>.vsix` | VS-Code-Extension (Windows und Linux) |
+| `VisualDocDir-<Version>-windows-x64.zip` | Standalone-Anwendung für Windows, mit Language Server und Vim-/Neovim-Konfigurationen |
+| `VisualDocDir-<Version>-linux-x64.tar.gz` | Standalone-Anwendung für Linux (x86_64, WebKitGTK 4.1), mit Language Server, `vdd` und Vim-/Neovim-Konfigurationen |
+| `vdd-lsp-<Version>-windows-x64.exe`, `vdd-lsp-<Version>-linux-x64` | Language Server einzeln, z. B. für Vim und Neovim |
+| `THIRD_PARTY_LICENSES.txt` | Lizenzen der mitgelieferten Fremdkomponenten |
+| `SHA256SUMS.txt` | SHA-256-Prüfsummen aller Dateien |
+
+Vor der Weitergabe ins abgeschottete Netz lassen sich die Dateien mit `sha256sum -c SHA256SUMS.txt` (unter Windows `Get-FileHash`) prüfen. Die Windows-Programme sind mit Authenticode signiert, sofern für das Release ein Code-Signing-Zertifikat hinterlegt war; die Signatur zeigt Windows in den Dateieigenschaften. Versionen mit Vorabkennung (z. B. `26.0.0-beta.1`) sind als Vorabversion gekennzeichnet.

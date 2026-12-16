@@ -1,0 +1,1 @@
+<figcaption>Struktur bearbeiten: Fragment einfügen (Strg+Eingabe) und verschieben (Alt+↑)</figcaption>

@@ -1,0 +1,1 @@
+VisualDocDir muss neue Artikel aus Vorlagen anlegen und eine Collection (mehrere Dokumente mit gemeinsamer Referenzauflösung) einschließlich der Nix-Build-Dateien (`flake.nix`, `default.nix`) erzeugen und pflegen können.

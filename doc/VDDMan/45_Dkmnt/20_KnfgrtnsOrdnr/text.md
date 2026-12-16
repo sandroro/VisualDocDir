@@ -1,0 +1,1 @@
+# Konfigurationsordner und Fragmenttypen

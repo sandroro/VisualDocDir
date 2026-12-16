@@ -1,0 +1,6 @@
+type: testcase
+shortText: Erster Testfall
+tc:status: draft
+tc:level: system
+tc:automation: manual
+tc:result: open

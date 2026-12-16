@@ -1,0 +1,558 @@
+{
+  "name": "visualdocdir",
+  "displayName": "VisualDocDir",
+  "description": "%ext.description%",
+  "version": "26.0.0-beta.1",
+  "publisher": "visualdocdir",
+  "license": "GPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sandroro/VisualDocDir.git"
+  },
+  "icon": "images/icon.png",
+  "galleryBanner": {
+    "color": "#0b1d40",
+    "theme": "dark"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Linters"
+  ],
+  "activationEvents": [
+    "workspaceContains:**/name.txt"
+  ],
+  "main": "./out/extension.js",
+  "l10n": "./l10n",
+  "contributes": {
+    "commands": [
+      {
+        "command": "visualdocdir.openEditor",
+        "title": "%cmd.openEditor%",
+        "category": "VisualDocDir",
+        "icon": {
+          "light": "images/icon-32.png",
+          "dark": "images/icon-32.png"
+        }
+      },
+      {
+        "command": "visualdocdir.firewall",
+        "title": "%cmd.firewall%",
+        "category": "VisualDocDir",
+        "enablement": "isWindows"
+      },
+      {
+        "command": "visualdocdir.newDocument",
+        "title": "%cmd.newDocument%",
+        "category": "VisualDocDir"
+      },
+      {
+        "command": "visualdocdir.newCollection",
+        "title": "%cmd.newCollection%",
+        "category": "VisualDocDir"
+      },
+      {
+        "command": "visualdocdir.build",
+        "title": "%cmd.build%",
+        "category": "VisualDocDir",
+        "icon": "$(play)"
+      },
+      {
+        "command": "visualdocdir.restartServer",
+        "title": "%cmd.restartServer%",
+        "category": "VisualDocDir"
+      },
+      {
+        "command": "visualdocdir.renameFragment",
+        "title": "%cmd.renameFragment%",
+        "category": "VisualDocDir"
+      },
+      {
+        "command": "visualdocdir.import.add",
+        "title": "%cmd.import.add%",
+        "category": "VisualDocDir"
+      },
+      {
+        "command": "visualdocdir.import.run",
+        "title": "%cmd.import.run%",
+        "category": "VisualDocDir"
+      },
+      {
+        "command": "visualdocdir.import.setCredentials",
+        "title": "%cmd.import.setCredentials%",
+        "category": "VisualDocDir"
+      },
+      {
+        "command": "visualdocdir.import.forgetCredentials",
+        "title": "%cmd.import.forgetCredentials%",
+        "category": "VisualDocDir"
+      },
+      {
+        "command": "visualdocdir.import.showLog",
+        "title": "%cmd.import.showLog%",
+        "category": "VisualDocDir"
+      },
+      {
+        "command": "visualdocdir.insertCodeLink",
+        "title": "%cmd.insertCodeLink%",
+        "category": "VisualDocDir"
+      }
+    ],
+    "configuration": {
+      "title": "VisualDocDir",
+      "properties": {
+        "visualdocdir.server.path": {
+          "type": "string",
+          "default": "",
+          "description": "%cfg.serverPath%"
+        },
+        "visualdocdir.externalUrns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "%cfg.externalUrns%"
+        },
+        "visualdocdir.additionalRoots": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "%cfg.additionalRoots%"
+        },
+        "visualdocdir.configDirs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "%cfg.configDirs%"
+        },
+        "visualdocdir.revisionFiles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "%cfg.revisionFiles%"
+        },
+        "visualdocdir.build.backend": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "nix",
+            "docker"
+          ],
+          "default": "auto",
+          "description": "%cfg.build.backend%"
+        },
+        "visualdocdir.build.dockerImage": {
+          "type": "string",
+          "default": "nixos/nix",
+          "description": "%cfg.build.dockerImage%"
+        },
+        "visualdocdir.build.nixStoreVolume": {
+          "type": "string",
+          "default": "vdd-nix",
+          "description": "%cfg.build.nixStoreVolume%"
+        },
+        "visualdocdir.build.attribute": {
+          "type": "string",
+          "default": "legacyPackages.x86_64-linux.doc.{alias}.{format}",
+          "description": "%cfg.build.attribute%"
+        },
+        "visualdocdir.build.useDocDirSubmodule": {
+          "type": "boolean",
+          "default": false,
+          "description": "%cfg.build.useDocDirSubmodule%"
+        },
+        "visualdocdir.build.extraArgs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "%cfg.build.extraArgs%"
+        },
+        "visualdocdir.build.collectAnnotations": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.build.collectAnnotations%"
+        },
+        "visualdocdir.build.offline": {
+          "type": "boolean",
+          "default": false,
+          "description": "%cfg.build.offline%"
+        },
+        "visualdocdir.offline": {
+          "type": "boolean",
+          "default": false,
+          "scope": "application",
+          "markdownDescription": "%cfg.offline%"
+        },
+        "visualdocdir.import.sources": {
+          "type": "array",
+          "default": [],
+          "scope": "resource",
+          "markdownDescription": "%cfg.import.sources%",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "kind"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][\\w-]*$",
+                "description": "%cfg.import.name%"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "jira",
+                  "doors"
+                ],
+                "description": "%cfg.import.kind%"
+              },
+              "url": {
+                "type": "string",
+                "format": "uri",
+                "description": "%cfg.import.url%"
+              },
+              "jql": {
+                "type": "string",
+                "description": "%cfg.import.jql%"
+              },
+              "auth": {
+                "type": "string",
+                "enum": [
+                  "password",
+                  "token",
+                  "none"
+                ],
+                "enumDescriptions": [
+                  "%cfg.import.auth.password%",
+                  "%cfg.import.auth.token%",
+                  "%cfg.import.auth.none%"
+                ],
+                "description": "%cfg.import.auth%",
+                "default": "none"
+              },
+              "user": {
+                "type": "string",
+                "description": "%cfg.import.user%"
+              },
+              "caFile": {
+                "type": "string",
+                "description": "%cfg.import.caFile%"
+              },
+              "clientCert": {
+                "type": "string",
+                "description": "%cfg.import.clientCert%"
+              },
+              "clientKey": {
+                "type": "string",
+                "description": "%cfg.import.clientKey%"
+              },
+              "proxy": {
+                "type": "string",
+                "description": "%cfg.import.proxy%"
+              },
+              "noProxy": {
+                "type": "string",
+                "description": "%cfg.import.noProxy%"
+              },
+              "remote": {
+                "type": "string",
+                "description": "%cfg.import.remote%"
+              },
+              "dataserver": {
+                "type": "string",
+                "description": "%cfg.import.dataserver%"
+              },
+              "licenseserver": {
+                "type": "string",
+                "description": "%cfg.import.licenseserver%"
+              },
+              "modules": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[0-9a-fA-F]+,/[^,]+,[^,]+$"
+                },
+                "description": "%cfg.import.modules%"
+              }
+            }
+          }
+        },
+        "visualdocdir.editor.keybindings": {
+          "type": "object",
+          "default": {},
+          "markdownDescription": "%cfg.editor.keybindings%",
+          "additionalProperties": false,
+          "properties": {
+            "undo": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.undo%"
+            },
+            "redo": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.redo%"
+            },
+            "mark.bold": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.mark.bold%"
+            },
+            "mark.italic": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.mark.italic%"
+            },
+            "mark.code": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.mark.code%"
+            },
+            "mark.strike": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.mark.strike%"
+            },
+            "list.bullet": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.list.bullet%"
+            },
+            "list.ordered": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.list.ordered%"
+            },
+            "link.insert": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.link.insert%"
+            },
+            "insert.textAfter": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.insert.textAfter%"
+            },
+            "insert.sectionAfter": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.insert.sectionAfter%"
+            },
+            "insert.menu": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.insert.menu%"
+            },
+            "move.up": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.move.up%"
+            },
+            "move.down": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.move.down%"
+            },
+            "move.indent": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.move.indent%"
+            },
+            "move.outdent": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.move.outdent%"
+            },
+            "fragment.duplicate": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.fragment.duplicate%"
+            },
+            "fragment.menu": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.fragment.menu%"
+            },
+            "fragment.meta": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.fragment.meta%"
+            },
+            "fragment.annotate": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.fragment.annotate%"
+            },
+            "fragment.source": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.fragment.source%"
+            },
+            "comment.next": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.comment.next%"
+            },
+            "comment.prev": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.comment.prev%"
+            },
+            "comments.menu": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.comments.menu%"
+            },
+            "fragment.delete": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.fragment.delete%"
+            },
+            "nav.toggle": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.nav.toggle%"
+            },
+            "search": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.search%"
+            },
+            "document.menu": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.document.menu%"
+            },
+            "trace.menu": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.trace.menu%"
+            },
+            "preview": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.preview%"
+            },
+            "build.menu": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.build.menu%"
+            },
+            "docdir.view": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.docdir.view%"
+            },
+            "keys.help": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.keys.help%"
+            }
+          }
+        },
+        "visualdocdir.code.links": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "%cfg.code.links%"
+        },
+        "visualdocdir.code.extensions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\w+$"
+          },
+          "default": [],
+          "markdownDescription": "%cfg.code.extensions%"
+        },
+        "visualdocdir.code.linkSearch": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "%cfg.code.linkSearch%"
+        },
+        "visualdocdir.code.linkPreview": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "%cfg.code.linkPreview%"
+        },
+        "visualdocdir.code.linkRelation": {
+          "type": "string",
+          "default": "implement",
+          "pattern": "^[\\w-]*$",
+          "markdownDescription": "%cfg.code.linkRelation%"
+        }
+      }
+    },
+    "menus": {
+      "explorer/context": [
+        {
+          "submenu": "visualdocdir.menu",
+          "group": "navigation@90"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "visualdocdir.openEditor",
+          "when": "resourceFilename =~ /^(text\\.(md|txt|csv|row\\.csv|item\\.md|jira)|reference\\.txt|relations\\.(list|json)|name\\.txt|meta\\.(yaml|json))$/",
+          "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "visualdocdir.renameFragment",
+          "when": "false"
+        },
+        {
+          "command": "visualdocdir.insertCodeLink",
+          "when": "editorIsOpen && !editorReadonly"
+        }
+      ],
+      "editor/context": [
+        {
+          "submenu": "visualdocdir.menu",
+          "when": "resourceFilename =~ /^(text\\.(md|txt|csv|row\\.csv|item\\.md|jira)|reference\\.txt|relations\\.(list|json)|name\\.txt|meta\\.(yaml|json))$/",
+          "group": "navigation@90"
+        }
+      ],
+      "visualdocdir.menu": [
+        {
+          "command": "visualdocdir.openEditor",
+          "when": "explorerResourceIsFolder || resourceFilename =~ /^(text\\.(md|txt|csv|row\\.csv|item\\.md|jira)|reference\\.txt|relations\\.(list|json)|name\\.txt|meta\\.(yaml|json))$/",
+          "group": "1_open@1"
+        },
+        {
+          "command": "visualdocdir.build",
+          "group": "2_build@1"
+        },
+        {
+          "command": "visualdocdir.newDocument",
+          "when": "explorerResourceIsFolder",
+          "group": "3_new@1"
+        },
+        {
+          "command": "visualdocdir.newCollection",
+          "when": "explorerResourceIsFolder",
+          "group": "3_new@2"
+        },
+        {
+          "command": "visualdocdir.import.run",
+          "group": "4_import@1"
+        },
+        {
+          "command": "visualdocdir.import.add",
+          "when": "explorerResourceIsFolder",
+          "group": "4_import@2"
+        }
+      ]
+    },
+    "submenus": [
+      {
+        "id": "visualdocdir.menu",
+        "label": "VisualDocDir",
+        "icon": {
+          "light": "images/icon-32.png",
+          "dark": "images/icon-32.png"
+        }
+      }
+    ]
+  },
+  "scripts": {
+    "compile": "tsc -p .",
+    "watch": "tsc -watch -p .",
+    "package": "vsce package --no-rewrite-relative-links --skip-license",
+    "build:editor": "npm --prefix ../web run build",
+    "vscode:prepublish": "npm run build:editor && npm run build:templates && npm run build:legal && npm run compile",
+    "build:templates": "node -e \"const fs=require('fs');fs.rmSync('templates',{recursive:true,force:true});fs.cpSync('../../templates','templates',{recursive:true})\"",
+    "build:legal": "node -e \"const fs=require('fs');for(const f of ['LICENSE','THIRD_PARTY_LICENSES.txt'])fs.copyFileSync('../../'+f,f);fs.mkdirSync('firewall',{recursive:true});fs.copyFileSync('../../tools/firewall/vdd-firewall.ps1','firewall/vdd-firewall.ps1')\"",
+    "test": "tsc -p . && node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "~1.85.0",
+    "@vscode/vsce": "^3.0.0",
+    "typescript": "^5.4.0"
+  }
+}

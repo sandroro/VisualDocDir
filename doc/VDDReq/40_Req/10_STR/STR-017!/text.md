@@ -1,0 +1,3 @@
+VisualDocDir muss Dokumente erkennen, die in einer Collection liegen, aber nicht in deren `flake.nix` eingetragen sind – etwa weil sie von Hand hineinkopiert wurden. Von Hand geschriebene Einträge, auch mehrzeilige und `inherit`, gelten als eingetragen.
+Vor einem Build muss VisualDocDir das prüfen und, statt den Build mit der Nix-Meldung „does not provide attribute“ scheitern zu lassen, anbieten, das Dokument einzutragen und danach zu bauen. Eingetragen wird als Plan in die `flake.nix`, zusammen mit den Meta-Schemata, die seine Fragmente verwenden (eigene Schemata der Collection oder die mitgelieferten, die dann unter `schemas/` angelegt werden).
+Die Prüfung meldet ein solches Dokument zusätzlich als Warnung (`document-unregistered`) mit derselben Schnellkorrektur.

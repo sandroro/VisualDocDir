@@ -1,0 +1,1 @@
+Platzhalter (Abkürzungen, Glossar, Definitionen, anzuwendende/referenzierte Dokumente, Trace-Tabellen) müssen über einen Einfügen-Dialog eingefügt und im Editor mit ihrem voraussichtlichen Inhalt angezeigt werden.

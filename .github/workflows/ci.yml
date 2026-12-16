@@ -1,0 +1,256 @@
+# CI build (NFR-007): tests on Linux and Windows for every push and pull
+# request; the DocDir build test (NFR-003) for pull requests and main.
+# dd:urn:uuid:f70380de-c6bf-4139-a0f1-747c6440a2e0?rel=implement
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  linux:
+    name: Linux (tests, clippy, Neovim, licenses)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Git identity for test repositories
+        run: |
+          git config --global user.name "VisualDocDir CI"
+          git config --global user.email ci@visualdocdir.invalid
+      - name: Rust
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy
+          rustup default stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: editors/*/package-lock.json
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: linux-cargo-${{ hashFiles('Cargo.lock') }}
+          restore-keys: linux-cargo-
+      - name: Fetch crates (all platforms, for the license check)
+        run: cargo fetch --locked
+      - name: npm ci
+        run: |
+          (cd editors/web && npm ci)
+          (cd editors/vscode && npm ci)
+      - name: cargo test
+        run: cargo test --workspace --locked --no-fail-fast
+      - name: cargo clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Check requirements and manual
+        run: |
+          cargo run -q --locked -p vdd-cli -- check doc 2>&1 | tee check.log
+          grep -q ' 0 errors, 0 warnings' check.log
+      - name: Web editor (build, tests)
+        working-directory: editors/web
+        run: npm run build && npm test
+      - name: VS Code extension tests
+        working-directory: editors/vscode
+        run: npm test
+      - name: THIRD_PARTY_LICENSES.txt up to date
+        run: node tools/licenses/generate.mjs --check
+      - name: Neovim test (PLT-003)
+        run: |
+          curl -fsSL -o nvim.tar.gz https://github.com/neovim/neovim/releases/download/stable/nvim-linux-x86_64.tar.gz
+          tar -xzf nvim.tar.gz
+          cargo build -q --locked -p vdd-lsp
+          sh tools/vim-test/run.sh "$PWD/nvim-linux-x86_64/bin/nvim" "$PWD/target/debug/vdd-lsp"
+      - name: Network isolation (ENV-007)
+        run: |
+          # Ubuntu 24.04 restricts user namespaces (AppArmor): first the refusal, then with namespaces allowed.
+          ./target/debug/vdd-lsp --check-isolation || echo "restricted as expected on this runner"
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          ./target/debug/vdd-lsp --check-isolation
+          out=$(./target/debug/vdd-lsp --isolated sh -c 'tail -n +3 /proc/self/net/dev | cut -d: -f1 | tr -d " "; curl -s -m 5 -o /dev/null https://example.org && echo NET || echo NONET; git ls-remote https://github.com/git/git 2>&1 | head -n 1')
+          echo "$out"
+          [ "$(echo "$out" | head -n 1)" = lo ]
+          echo "$out" | grep -qx NONET
+          echo "$out" | grep -q "transport 'https' not allowed"
+          # Imports run outside the namespace through the helper (ENV-006).
+          cargo test -q --locked -p vdd-core --test import_helper
+      - name: No connections but 127.0.0.1 (ENV-008)
+        run: |
+          sudo apt-get install -y strace
+          cargo build -q --locked -p vdd-app
+          BROWSER=$(command -v google-chrome || command -v chromium) sh tools/net-test/run.sh
+
+  docdir-build:
+    name: DocDir build of generated documents (NFR-003)
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Git identity for test repositories
+        run: |
+          git config --global user.name "VisualDocDir CI"
+          git config --global user.email ci@visualdocdir.invalid
+      - name: Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: docdir-cargo-${{ hashFiles('Cargo.lock') }}
+          restore-keys: docdir-cargo-
+      - name: Templates and DocDir examples, edited and built with DocDir (Docker, nixos/nix)
+        run: VDD_DOCDIR_BUILD=1 cargo test --locked -p vdd-core --test docdir_build -- --nocapture
+
+  nix:
+    name: Linux package with Nix (PLT-008)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+      - name: Flake outputs evaluate (documents with DocDir's nixpkgs, dev shell)
+        run: |
+          nix eval --raw .#legacyPackages.x86_64-linux.doc.VDDReq.html.drvPath
+          nix eval --raw .#devShells.x86_64-linux.default.drvPath
+      - name: nix build (Tauri and browser variant)
+        run: nix build -L .#visualdocdir .#visualdocdir-browser
+      - name: Package contents and server start
+        run: |
+          set -e
+          r=$(readlink -f result)
+          for f in bin/visualdocdir bin/vdd-app bin/vdd-lsp bin/vdd share/visualdocdir/media/editor.js share/visualdocdir/media/editor.css \
+                   share/visualdocdir/vim/nvim/visualdocdir.lua share/applications/visualdocdir.desktop share/icons/hicolor/256x256/apps/visualdocdir.png; do
+            test -e "$r/$f" || { echo "missing: $f"; exit 1; }
+          done
+          test -d "$r/share/visualdocdir/templates/Anforderungsspezifikation"
+          "$r/bin/vdd-lsp" --version
+          mkdir -p "$RUNNER_TEMP/coll"
+          "$r/bin/visualdocdir" "$RUNNER_TEMP/coll" --no-window --port 47391 --token ci --idle-exit 30 &
+          for i in $(seq 30); do curl -s -o /dev/null http://127.0.0.1:47391/ && break; sleep 1; done
+          code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:47391/?token=ci")
+          echo "start page: HTTP $code"
+          [ "$code" = 200 ] || [ "$code" = 303 ]
+          kill %1
+
+  windows:
+    name: Windows (tests, VSIX, standalone package)
+    runs-on: windows-2022
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Git identity for test repositories
+        run: |
+          git config --global user.name "VisualDocDir CI"
+          git config --global user.email ci@visualdocdir.invalid
+      - name: Rust (GNU toolchain)
+        run: |
+          rustup toolchain install stable-x86_64-pc-windows-gnu --profile minimal
+          rustup default stable-x86_64-pc-windows-gnu
+      - name: MinGW-w64 for the Tauri build
+        id: msys2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: false
+          install: mingw-w64-x86_64-gcc mingw-w64-x86_64-binutils
+      - run: echo "MINGW_BIN=${{ steps.msys2.outputs.msys2-location }}\mingw64\bin" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: editors/*/package-lock.json
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: windows-cargo-${{ hashFiles('Cargo.lock') }}
+          restore-keys: windows-cargo-
+      - name: npm ci
+        run: |
+          (cd editors/web && npm ci)
+          (cd editors/vscode && npm ci)
+      - name: cargo test
+        run: cargo test --workspace --locked --no-fail-fast
+      - name: Web editor (build, tests)
+        working-directory: editors/web
+        run: npm run build && npm test
+      - name: VS Code extension tests
+        working-directory: editors/vscode
+        run: npm test
+      - name: Standalone package
+        run: sh tools/app-package/package.sh
+      - name: Firewall rules only for VisualDocDir programs (ENV-008)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pkg = (Get-ChildItem dist -Directory | Select-Object -First 1).FullName
+          $fw = Join-Path $pkg 'vdd-firewall.ps1'
+          # A copy of curl stands in for a VisualDocDir program that tries to connect.
+          $probe = Join-Path $env:RUNNER_TEMP 'vdd-probe.exe'
+          Copy-Item "$env:SystemRoot\System32\curl.exe" $probe
+          $off = @(Get-NetFirewallProfile | Where-Object { -not $_.Enabled } | ForEach-Object Name)
+          if ($off) { Set-NetFirewallProfile -Name $off -Enabled True }
+          try {
+            powershell -NoProfile -ExecutionPolicy Bypass -File $fw -NoElevate
+            if ($LASTEXITCODE) { throw "vdd-firewall.ps1 failed" }
+            powershell -NoProfile -ExecutionPolicy Bypass -File $fw -NoElevate -Program $probe
+            $rules = powershell -NoProfile -ExecutionPolicy Bypass -File $fw -List
+            $rules
+            foreach ($exe in 'VisualDocDir.exe', 'vdd-lsp.exe', 'vdd-probe.exe') {
+              if (-not ($rules -match [regex]::Escape($exe))) { throw "no rule for $exe" }
+            }
+            & $probe -s -m 15 -o NUL https://example.org
+            if ($LASTEXITCODE -eq 0) { throw 'blocked program reached the network' }
+            & curl.exe -s -m 15 -o NUL https://example.org
+            if ($LASTEXITCODE -ne 0) { throw "other programs must keep their network (curl exit $LASTEXITCODE)" }
+            "blocked program: no network; curl.exe: network as before"
+          } finally {
+            powershell -NoProfile -ExecutionPolicy Bypass -File $fw -NoElevate -Remove
+            if ($off) { Set-NetFirewallProfile -Name $off -Enabled False }
+          }
+          $left = powershell -NoProfile -ExecutionPolicy Bypass -File $fw -List
+          if ($left) { throw "rules left: $left" }
+      - name: VSIX (Windows server only; the release adds the Linux server)
+        run: |
+          mkdir -p editors/vscode/server
+          cp target/release/vdd-lsp.exe editors/vscode/server/
+          (cd editors/vscode && npm run package)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: visualdocdir-ci-${{ github.sha }}
+          retention-days: 7
+          path: |
+            editors/vscode/*.vsix
+            dist/*.zip

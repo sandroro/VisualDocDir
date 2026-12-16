@@ -1,0 +1,5 @@
+Feld,Typ,Beschreibung
+id,UUID,Eindeutige Kennung
+zeit,ISO 8601,Zeitstempel
+,,
+Felder der Nachricht,,

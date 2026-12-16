@@ -1,0 +1,7 @@
+{
+  "name": "Testspezifikation",
+  "description": "Testumgebung und Testfälle mit Stufe, Automatisierung und Ergebnis.",
+  "schemas": [
+    "tc"
+  ]
+}
