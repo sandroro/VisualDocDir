@@ -17,4 +17,4 @@ Jede Version steht unter **GitHub Releases** des Projekts zum Download bereit:
 | `THIRD_PARTY_LICENSES.txt` | Lizenzen der mitgelieferten Fremdkomponenten |
 | `SHA256SUMS.txt` | SHA-256-Prüfsummen aller Dateien |
 
-Vor der Weitergabe ins abgeschottete Netz lassen sich die Dateien mit `sha256sum -c SHA256SUMS.txt` (unter Windows `Get-FileHash`) prüfen. Die Windows-Programme sind mit Authenticode signiert, sofern für das Release ein Code-Signing-Zertifikat hinterlegt war; die Signatur zeigt Windows in den Dateieigenschaften. Versionen mit Vorabkennung (z. B. `26.0.0-beta.1`) sind als Vorabversion gekennzeichnet.
+Vor der Weitergabe ins abgeschottete Netz lassen sich die Dateien mit `sha256sum -c SHA256SUMS.txt` (unter Windows `Get-FileHash`) prüfen. Die Windows-Programme sind mit Authenticode signiert, sofern für das Release ein Code-Signing-Zertifikat hinterlegt war; die Signatur zeigt Windows in den Dateieigenschaften. Versionen mit ungerader zweiter Zahl (z. B. `26.1.0`) sind Vorabversionen (Beta), solche mit gerader (z. B. `26.2.0`) stabile Versionen – dasselbe Schema wie im VS Code Marketplace.

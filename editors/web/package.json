@@ -1,7 +1,7 @@
 {
   "name": "@visualdocdir/editor",
   "private": true,
-  "version": "26.0.0-beta.1",
+  "version": "26.1.0",
   "license": "GPL-3.0-or-later",
   "repository": {
     "type": "git",

@@ -2,9 +2,11 @@
 
 Alle Komponenten (Rust-Crates, VS-Code-Extension, Web-Editor) tragen dieselbe Version.
 
-## 26.0.0-beta.1 – 2026-12-16
+## 26.1.0 – 2026-12-16
 
 Erste öffentliche Beta: Open-Source-Unterlagen und Standalone-Anwendung für Linux im Release.
+
+- Versionsschema wie im VS Code Marketplace: `Major.Minor.Patch` ohne Zusatz; ungerade Minor-Nummer = Vorabversion (Beta, `26.1.x`), gerade = stabile Version (`26.2.0`). Das Release markiert Vorabversionen danach.
 
 - Veröffentlichung: englische `README.md` mit Überblick, Installation, Bauen und Haftungsausschluss (GPL-3.0-or-later ohne Gewährleistung), `CONTRIBUTING.md` (Mitarbeit, Prüfungen, Regeln, Lizenz von Beiträgen), `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1), `SECURITY.md` (vertrauliche Meldung über GitHub Private Vulnerability Reporting), Issue-Formulare und Pull-Request-Vorlage. Handbuch und Anforderungen bleiben deutsch; Beiträge auf Deutsch oder Englisch.
 - Standalone-Anwendung für Linux im Release (PLT-008, NFR-007): `VisualDocDir-<Version>-linux-x64.tar.gz` mit eigenem Fenster (Tauri mit WebKitGTK 4.1), `vdd-lsp`, `vdd`, Editor, Vorlagen, Vim-/Neovim-Konfigurationen und Desktop-Eintrag, aufgebaut wie ein Installationspräfix (`tar -xzf … -C ~/.local --strip-components=1`). Gebaut auf Ubuntu 22.04 (glibc 2.35); Skript `tools/app-package/package-linux.sh`.

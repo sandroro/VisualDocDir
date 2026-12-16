@@ -42,7 +42,9 @@ external/DocDir   DocDir as git submodule (same commit as flake.lock and DOCDIR_
 - **Every delivery bumps the version** in `Cargo.toml`, both `package.json`
   and both `package-lock.json` (lines 3 and 9), adds a `CHANGELOG.md` entry
   (German) and a VSIX `editors/vscode/visualdocdir-<version>.vsix`. Scheme
-  since 26.0.0: `<major>.<minor>.<patch>[-alpha.N]`; a tag `v<version>` on
+  since 26.1.0: `<major>.<minor>.<patch>` as the VS Code Marketplace wants
+  it – an **odd minor is a pre-release** (26.1.x beta), an even minor a
+  stable release (26.2.0); no `-alpha.N`/`-beta.N` suffixes. A tag `v<version>` on
   `main` publishes the release (the workflow takes the notes from the
   CHANGELOG section `## <version> – …` and refuses a tag ≠ Cargo version).
 - **Requirements first.** New behaviour gets or updates a requirement in
