@@ -6,8 +6,9 @@ or execute untrusted content are especially welcome.
 
 ## Supported versions
 
-Security fixes go into the latest release. During the beta phase
-(`26.0.0-beta.N`) only the newest beta is supported.
+Security fixes go into the latest release. Versions with an odd minor
+number (`26.1.x`) are pre-releases (beta); during the beta phase only the
+newest one is supported.
 
 ## Reporting a vulnerability
 

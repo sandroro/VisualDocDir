@@ -2,8 +2,9 @@
 # and Linux), the standalone package for Windows and the single language
 # servers, signs the Windows programs when a code-signing certificate is
 # stored as secret (WINDOWS_CERT_PFX, WINDOWS_CERT_PASSWORD) and publishes
-# everything with SHA-256 checksums as a GitHub release. Versions with a
-# pre-release part (26.0.0-beta.1) become pre-releases. The standalone app
+# everything with SHA-256 checksums as a GitHub release. Versions with an
+# odd minor number (26.1.0) or a pre-release part become pre-releases – the
+# scheme of the VS Code Marketplace, which accepts only major.minor.patch. The standalone app
 # for Linux (PLT-008) is a tar.gz with Tauri on WebKitGTK.
 #
 # Dry run: a push to a branch that changes this workflow or the package
@@ -225,6 +226,8 @@ jobs:
         run: |
           version=${GITHUB_REF_NAME#v}
           pre=
+          minor=$(echo "$version" | cut -d. -f2)
           case "$version" in *-*) pre=--prerelease ;; esac
+          if [ $((minor % 2)) -eq 1 ]; then pre=--prerelease; fi
           gh release create "$GITHUB_REF_NAME" release/* --verify-tag $pre \
             --title "VisualDocDir $version" --notes-file notes.md

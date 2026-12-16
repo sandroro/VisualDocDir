@@ -183,8 +183,8 @@ Applies to builds (`editors/vscode/src/build.ts`), imports (`importer.ts`,
 - `.github/workflows/release.yml` on tag `v*`: musl server (Linux) → Windows
   package and VSIX with both servers, Linux app tar.gz (`package-linux.sh`
   on ubuntu-22.04, smoke test of the unpacked archive) → `gh release create`
-  with `SHA256SUMS.txt`, notes from the CHANGELOG, `--prerelease` for `-x`
-  versions. **Dry run**: a branch push that changes the workflow or
+  with `SHA256SUMS.txt`, notes from the CHANGELOG, `--prerelease` for odd minor
+  versions (26.1.x). **Dry run**: a branch push that changes the workflow or
   `tools/app-package/**`, or `workflow_dispatch` (only once the workflow is
   on `main`), builds everything and uploads `dry-run-release` without
   publishing; the version comes from `Cargo.toml`. Run it before every
