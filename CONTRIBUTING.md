@@ -106,7 +106,8 @@ Windows (Git Bash, GNU toolchain): the same steps with
    pull request template.
 
 Maintainers bump the version and publish releases (tag `v<version>` on
-`main`, see [tools/AGENT.md](tools/AGENT.md)); contributors do not need to.
+`main`, or a manual start of the Release workflow on `main` with *publish*
+checked, which creates the tag; see [tools/AGENT.md](tools/AGENT.md)); contributors do not need to.
 
 ## License of contributions
 

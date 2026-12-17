@@ -188,7 +188,10 @@ Applies to builds (`editors/vscode/src/build.ts`), imports (`importer.ts`,
   `tools/app-package/**`, or `workflow_dispatch` (only once the workflow is
   on `main`), builds everything and uploads `dry-run-release` without
   publishing; the version comes from `Cargo.toml`. Run it before every
-  first tag of a changed release process.
+  first tag of a changed release process. **Publish without local git**:
+  `workflow_dispatch` on `main` with input `publish` creates the tag
+  `v<Cargo version>` on the built commit (refused if it exists) and the
+  release – a tag created by the workflow token starts no second run.
 - Signing: `tools/release/sign.ps1` (Authenticode via
   `Set-AuthenticodeSignature`) loads the PFX from the secrets
   `WINDOWS_CERT_PFX` (base64) / `WINDOWS_CERT_PASSWORD` in memory only;
