@@ -41,6 +41,9 @@ fn run(mut cmd: Cmd, input: &str) -> Option<String> {
 fn powershell(script: &str) -> Cmd {
     let mut c = proc::local("powershell.exe");
     c.args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script]);
+    // Started from PowerShell 7, Windows PowerShell 5.1 would inherit its
+    // module path and fail to load ConvertTo-SecureString.
+    c.env_remove("PSModulePath");
     c
 }
 
