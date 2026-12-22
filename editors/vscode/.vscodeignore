@@ -1,5 +1,6 @@
 .vscode/**
 src/**
+media/source.js
 tsconfig.json
 **/*.map
 node_modules/.bin/**

@@ -23,6 +23,8 @@ export interface Ctx extends Context {
   refreshMarkers(): void;
   /** Shows the DocDir HTML export at a fragment (EDT-015). */
   showDocDir(urn: string | null): void;
+  /** Opens an element of another document (`urn:…`) or a web address. */
+  openLink(target: string): void;
 }
 
 // ------------------------------------------------------------------ state
@@ -594,9 +596,15 @@ export function showPreview(ctx: Ctx): void {
   const m = ctx.model();
   const hidden = (i: number) => hiddenByView(m, i);
   document.querySelector('.vdd-preview')?.remove();
+  // Only the preview scrolls: the editor behind it would show its own scrollbars.
+  document.documentElement.classList.add('vdd-preview-open');
+  const closePreview = () => {
+    overlay.remove();
+    document.documentElement.classList.remove('vdd-preview-open');
+  };
   const overlay = h('div', { class: 'vdd-preview' });
   const close = h('button', {}, t('Close preview', 'Vorschau schließen'));
-  close.addEventListener('click', () => overlay.remove());
+  close.addEventListener('click', closePreview);
   const save = h('button', {}, t('Save as HTML…', 'Als HTML speichern…'));
   save.addEventListener('click', async () => {
     const html = exportHtml(m, { t, hidden, imageSrc: (f) => (f.objectPath ? `file:///${f.objectPath.replace(/\\/g, '/').replace(/^\//, '')}` : null) });
@@ -612,7 +620,24 @@ export function showPreview(ctx: Ctx): void {
   );
   overlay.append(bar, renderPreview(m, { t, hidden, imageSrc: (f) => f.objectUri ?? null }));
   overlay.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') overlay.remove();
+    if (e.key === 'Escape') closePreview();
+  });
+  // Links scroll within the preview; other targets are opened by the host.
+  overlay.addEventListener('click', (e) => {
+    const a = (e.target as Element).closest('a');
+    if (!a) return;
+    e.preventDefault();
+    // VS Code's webview would open the link itself, past the offline mode.
+    e.stopPropagation();
+    const href = a.getAttribute('href') ?? '';
+    const urn = a.getAttribute('data-urn');
+    if (href.startsWith('#')) {
+      const target = document.getElementById(href.slice(1));
+      target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      target?.classList.add('vdd-flash');
+      setTimeout(() => target?.classList.remove('vdd-flash'), 1200);
+    } else if (urn) ctx.openLink(urn);
+    else if (/^(https?|doors):/i.test(href)) ctx.openLink(href);
   });
   overlay.tabIndex = -1;
   document.body.append(overlay);

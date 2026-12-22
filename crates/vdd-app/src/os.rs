@@ -29,6 +29,8 @@ pub fn pick_folder(title: &str, start: &Path) -> Option<PathBuf> {
             if ($d.ShowDialog($o) -eq [System.Windows.Forms.DialogResult]::OK) { $d.SelectedPath }";
         let mut c = proc::local("powershell.exe");
         c.args(["-NoProfile", "-NonInteractive", "-STA", "-ExecutionPolicy", "Bypass", "-Command", SCRIPT]).hidden();
+        // As in secrets.rs: no module path of PowerShell 7 for Windows PowerShell.
+        c.env_remove("PSModulePath");
         c
     } else if cfg!(target_os = "macos") {
         let mut c = proc::local("osascript");

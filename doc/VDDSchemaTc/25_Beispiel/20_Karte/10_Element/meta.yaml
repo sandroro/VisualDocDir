@@ -1,0 +1,6 @@
+type: testcase
+shortText: Bremsung bei 50 km/h
+tc:status: approved
+tc:level: system
+tc:automation: automated
+tc:result: passed

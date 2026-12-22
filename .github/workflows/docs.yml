@@ -1,0 +1,53 @@
+# The documents of doc/ as PDF and HTML (DOC-006), built with the action of
+# DocDir in its Docker image from docdir.toml. The result is the artifact
+# "documents" of the run.
+# dd:urn:uuid:c87dffe1-3c10-43f2-adaf-0ecbac38a50a?rel=implement
+name: Documents
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop, 'release/**']
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  documents:
+    name: Documents (DocDir action)
+    permissions:
+      contents: read # checkout
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build docdir.toml
+        id: docdir
+        uses: ./.github/actions/docdir # zizmor: ignore[self-repository] the pinned DocDir of this commit
+        with:
+          out: dist/docs
+          args: -- --print-build-logs
+      - name: Every document has its PDF and HTML
+        env:
+          OUT: ${{ steps.docdir.outputs.out }}
+        run: |
+          for dir in doc/*/; do
+            name=$(basename "$dir")
+            # the manual is built with its appendices
+            [ "$name" != VDDMan ] || name=VDDHandbuch
+            for f in "$OUT/$name/pdf/$name.pdf" "$OUT/$name/html/$name.html"; do
+              test -s "$f" || { echo "::error::missing: $f (documents are listed in docdir.toml)"; exit 1; }
+            done
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: documents
+          path: ${{ steps.docdir.outputs.out }}
+          retention-days: 30

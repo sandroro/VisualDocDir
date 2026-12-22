@@ -1,0 +1,47 @@
+# Updates of the pinned actions and of the dependencies as pull requests to
+# develop (NFR-008). New releases wait a week: compromised ones are usually
+# withdrawn by then. After updates of crates or packages regenerate
+# THIRD_PARTY_LICENSES.txt (node tools/licenses/generate.mjs), the CI checks it.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    # raised by docdir-update.yml together with the submodule, the locks and the schemas
+    ignore:
+      - dependency-name: sandroro/DocDir
+    groups:
+      actions:
+        patterns: ['*']
+    commit-message:
+      prefix: ci
+
+  - package-ecosystem: cargo
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      cargo:
+        patterns: ['*']
+    commit-message:
+      prefix: cargo
+
+  - package-ecosystem: npm
+    directories: [/editors/web, /editors/vscode]
+    target-branch: develop
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      npm:
+        patterns: ['*']
+    commit-message:
+      prefix: npm

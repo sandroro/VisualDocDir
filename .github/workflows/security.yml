@@ -1,0 +1,49 @@
+# Security checks (NFR-008): workflows, credentials in the history and known
+# vulnerabilities of the dependencies. Runs weekly as well, new advisories
+# also affect unchanged dependencies. Accepted findings are listed with a
+# reason in osv-scanner.toml. Same checks locally: tools/security/check.sh
+# dd:urn:uuid:206ee932-6a6f-4960-898d-d7af73d7af49?rel=implement
+name: Security
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  schedule:
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: security-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  sources:
+    name: Workflows and credentials
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read # checkout
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the whole history
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - run: tools/security/check.sh workflows
+      - run: tools/security/check.sh secrets
+
+  dependencies:
+    name: Known vulnerabilities
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read # checkout
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - run: tools/security/check.sh dependencies

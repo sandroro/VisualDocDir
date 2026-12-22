@@ -1,0 +1,2 @@
+- Es gibt keinen visuellen Editor und kein Rückgängig über mehrere Dateien (dafür Git).
+- Einfügen von Bildern, Tabellen und Diagrammen, Vorlagen, Build und Importe sind nicht als Befehle verfügbar.

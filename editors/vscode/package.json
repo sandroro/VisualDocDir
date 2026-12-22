@@ -553,7 +553,13 @@
   "devDependencies": {
     "@types/node": "^20.0.0",
     "@types/vscode": "~1.85.0",
-    "@vscode/vsce": "^3.0.0",
+    "@vscode/vsce": "^4.1.1",
+    "ovsx": "^1.5.0",
     "typescript": "^5.4.0"
+  },
+  "overrides": {
+    "@vscode/vsce": {
+      "minimatch": "11.0.13"
+    }
   }
 }

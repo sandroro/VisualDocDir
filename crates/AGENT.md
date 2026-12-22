@@ -96,7 +96,7 @@ editors), `vdd-app` (standalone app, PLT-004). See the root [AGENT.md](../AGENT.
   background `Jobs` polled by the page every 1.5 s via `{type:'poll'}`),
   `buildlog.rs`, `importer.rs` (port of `importer.ts`), `secrets.rs` (OS
   secret store: Windows DPAPI via PowerShell over stdin/stdout, Linux
-  `secret-tool`, macOS `security`), `source.rs` + `source.js` (source
+  `secret-tool`, macOS `security`), `source.rs` (source
   editor, PLT-007), `os.rs` (folder dialog, browser). Changes to build or
   import logic belong in **both** ports (Rust and `editors/vscode/src`).
 - Headers: `Referrer-Policy: same-origin`, never `no-referrer` – with it
@@ -152,6 +152,6 @@ editors), `vdd-app` (standalone app, PLT-004). See the root [AGENT.md](../AGENT.
   that writes content files.
 - Code that only compiles on one OS (`#[cfg(windows)]`) must keep Linux
   clippy clean: `tools/linux-test/run.sh` and the CI run it.
-- `tests/readme.rs` fails if `editors/vscode/README.md` or the schema docs
+- `tests/readme.rs` fails if a README generated from a manual or the schema docs
   are outdated – regenerate (see doc/AGENT.md), don't edit them.
 - Clippy must be clean including tests (`--all-targets`).

@@ -1,10 +1,12 @@
-VisualDocDir liefert folgende Schemata mit; jedes ist in einem eigenen Dokument beschrieben:
+VisualDocDir liefert folgende Schemata mit; jedes ist in einem eigenen Dokument beschrieben, das im PDF des Handbuchs als Anhang folgt:
 
 - [][SchemaReq]
 - [][SchemaTc]
 - [][SchemaGlo]
 - [][SchemaBib]
 - [][SchemaKdm]
+
+Jedes Dokument zeigt Felder, zulässige Werte, den Quelltext und ein Beispiel-Element in drei Darstellungen: Karte, Tabelle und Kompakt. In Dokumenten mit den Vorlagen aus `tools/docdir` wählt die Klasse `vdd-card`, `vdd-table` oder `vdd-compact` in der `class.list` eines Elements die Darstellung seiner Metadaten.
 
 Die Dokumente werden mit `vdd schema-doc doc` aus den Schemadateien erzeugt.
 

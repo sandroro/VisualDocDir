@@ -543,7 +543,7 @@ fn run(jobs: &Jobs, key: &str, cfg: &BuildSettings, src: &ImportSource, frame: &
     let prepared = (|| -> Result<(), String> {
         fs::create_dir_all(&flake_dir).map_err(|e| e.to_string())?;
         fs::create_dir_all(&secret_dir).map_err(|e| e.to_string())?;
-        fs::write(flake_dir.join("flake.nix"), tool_flake(&docdir_url(&flake_text).unwrap_or_else(|| "github:HENSOLDT-MDS-Division/DocDir".into()))).map_err(|e| e.to_string())?;
+        fs::write(flake_dir.join("flake.nix"), tool_flake(&docdir_url(&flake_text).unwrap_or_else(|| "github:sandroro/DocDir".into()))).map_err(|e| e.to_string())?;
         if root.join("flake.lock").is_file() {
             fs::copy(root.join("flake.lock"), flake_dir.join("flake.lock")).map_err(|e| e.to_string())?;
         }

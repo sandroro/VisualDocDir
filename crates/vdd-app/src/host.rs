@@ -692,7 +692,12 @@ impl Host {
                 let url = msg["url"].as_str().unwrap_or("");
                 let lower = url.to_ascii_lowercase();
                 if lower.starts_with("http://") || lower.starts_with("https://") || lower.starts_with("doors://") {
-                    (self.open_external)(url);
+                    if vdd_core::proc::offline() {
+                        // Not opened (ENV-006): the editor shows the address instead.
+                        out.push(json!({ "type": "offlineLink", "url": url }));
+                    } else {
+                        (self.open_external)(url);
+                    }
                 }
             }
             "customizeKeys" => {

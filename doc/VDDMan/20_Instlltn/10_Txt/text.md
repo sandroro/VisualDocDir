@@ -13,10 +13,9 @@ Jede Version steht unter **GitHub Releases** des Projekts zum Download bereit:
 | Datei | Inhalt |
 | --- | --- |
 | `visualdocdir-<Version>.vsix` | VS-Code-Extension (Windows und Linux) |
-| `VisualDocDir-<Version>-windows-x64.zip` | Standalone-Anwendung für Windows, mit Language Server und Vim-/Neovim-Konfigurationen |
-| `VisualDocDir-<Version>-linux-x64.tar.gz` | Standalone-Anwendung für Linux (x86_64, WebKitGTK 4.1), mit Language Server, `vdd` und Vim-/Neovim-Konfigurationen |
-| `vdd-lsp-<Version>-windows-x64.exe`, `vdd-lsp-<Version>-linux-x64` | Language Server einzeln, z. B. für Vim und Neovim |
 | `THIRD_PARTY_LICENSES.txt` | Lizenzen der mitgelieferten Fremdkomponenten |
 | `SHA256SUMS.txt` | SHA-256-Prüfsummen aller Dateien |
 
-Vor der Weitergabe ins abgeschottete Netz lassen sich die Dateien mit `sha256sum -c SHA256SUMS.txt` (unter Windows `Get-FileHash`) prüfen. Die Windows-Programme sind mit Authenticode signiert, sofern für das Release ein Code-Signing-Zertifikat hinterlegt war; die Signatur zeigt Windows in den Dateieigenschaften. Versionen mit ungerader zweiter Zahl (z. B. `26.1.0`) sind Vorabversionen (Beta), solche mit gerader (z. B. `26.2.0`) stabile Versionen – dasselbe Schema wie im VS Code Marketplace.
+Ohne VS Code gibt es denselben visuellen Editor als Standalone-Anwendung, und der Language Server lässt sich in Vim und Neovim nutzen. Beide haben ein eigenes Handbuch: `VDDManApp` (`crates/vdd-app/README.md`) und `VDDManVim` (`editors/vim/README.md`).
+
+Vor der Weitergabe ins abgeschottete Netz lassen sich die Dateien mit `sha256sum -c SHA256SUMS.txt` (unter Windows `Get-FileHash`) prüfen. Der Language Server für Windows ist mit Authenticode signiert, sofern für das Release ein Code-Signing-Zertifikat hinterlegt war; die Signatur zeigt Windows in den Dateieigenschaften. Versionen mit ungerader zweiter Zahl (z. B. `26.1.0`) sind Vorabversionen (Beta), solche mit gerader (z. B. `26.2.0`) stabile Versionen – dasselbe Schema wie im VS Code Marketplace.

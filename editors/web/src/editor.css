@@ -54,7 +54,9 @@ body {
 
 .vdd-fragment {
   display: grid;
-  grid-template-columns: var(--vdd-margin) 1fr;
+  /* minmax(0, …): long lines scroll in their block instead of widening the page
+     (the toolbar would leave the window on horizontal scrolling). */
+  grid-template-columns: var(--vdd-margin) minmax(0, 1fr);
   border-left: 2px solid transparent;
   transition: background 0.3s;
 }
@@ -98,6 +100,10 @@ body {
 
 .vdd-incoming {
   color: var(--vdd-accent);
+}
+
+.vdd-content {
+  overflow-wrap: anywhere;
 }
 
 .vdd-content > :first-child {
@@ -233,6 +239,11 @@ body {
 
 .vdd-foreign {
   margin: 0.4rem 0 0.8rem;
+  overflow-x: auto;
+}
+
+.vdd-raw-preview {
+  overflow-x: auto;
 }
 
 .vdd-foreign img {
@@ -610,7 +621,7 @@ button.vdd-incoming:hover {
   border-right: 1px solid var(--vdd-border);
   font-family: var(--vscode-font-family, sans-serif);
   font-size: 0.82rem;
-  z-index: 30;
+  z-index: 25;
 }
 
 body.vdd-nav-open .vdd-nav { display: flex; }
@@ -921,11 +932,14 @@ textarea.vdd-diagram-source {
 .vdd-nav-all { font-weight: normal; text-transform: none; letter-spacing: 0; cursor: pointer; }
 .vdd-nav-help { font-size: 0.68rem; color: var(--vdd-muted); margin-top: 0.4rem; }
 
+.vdd-offline-link { width: 100%; box-sizing: border-box; }
+
 /* Preview (PRV-001) */
+html.vdd-preview-open, html.vdd-preview-open body { overflow: hidden; }
 .vdd-preview {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  z-index: 28; /* above the navigation, below menus and dialogs */
   overflow: auto;
   background: var(--vdd-bg);
   outline: none;
@@ -943,7 +957,12 @@ textarea.vdd-diagram-source {
 }
 .vdd-preview-bar button { margin-left: auto; }
 .vdd-preview-bar button + button { margin-left: 0; }
-.vdd-preview-doc { max-width: 52rem; margin: 1.5rem auto 4rem; }
+.vdd-preview-doc { max-width: 52rem; margin: 1.5rem auto 4rem; padding: 0 1rem; overflow-wrap: anywhere; }
+.vdd-preview-doc a[href] { color: var(--vdd-accent); text-decoration: underline; text-underline-offset: 0.15em; cursor: pointer; border-radius: 2px; }
+.vdd-preview-doc a[href]:hover, .vdd-preview-doc a[href]:focus-visible { background: var(--vdd-active-bg); }
+.vdd-preview-doc pre { overflow-x: auto; background: var(--vdd-raw-bg); padding: 0.6rem; }
+.vdd-preview-doc blockquote { border-left: 3px solid var(--vdd-border); margin: 0.6rem 0; padding-left: 0.8rem; }
+.vdd-preview-fragment { scroll-margin-top: 3.2rem; overflow-x: auto; }
 .vdd-preview-doc table { border-collapse: collapse; margin: 0.6rem 0; }
 .vdd-preview-doc th, .vdd-preview-doc td { border: 1px solid var(--vdd-border); padding: 0.2rem 0.5rem; }
 .vdd-preview-doc caption, .vdd-preview-doc figcaption { font-style: italic; caption-side: bottom; }

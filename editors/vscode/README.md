@@ -1,6 +1,6 @@
 <!-- Generated from the DocDir document doc/VDDMan by `vdd export-md` – edit the document, not this file. -->
 
-# VisualDocDir
+# VisualDocDir für VS Code
 
 ## Vorwort
 
@@ -51,13 +51,9 @@ Die folgenden Animationen zeigen die wichtigsten Funktionen an einem kleinen Bei
 
 *Abbildung 5: Trace-Matrix: Anforderungen gegen Testfälle, Lücken rot markiert*
 
-![Traceability im Quellcode: dd:-Link im Kommentar mit Vervollständigung, Anzeigename und Code-Stelle am Element (Standalone-Anwendung)](images/features/code.gif)
-
-*Abbildung 6: Traceability im Quellcode: dd:-Link im Kommentar mit Vervollständigung, Anzeigename und Code-Stelle am Element (Standalone-Anwendung)*
-
 ![Traceability-Diff gegenüber Version 1.0](images/features/diff.gif)
 
-*Abbildung 7: Traceability-Diff gegenüber Version 1.0*
+*Abbildung 6: Traceability-Diff gegenüber Version 1.0*
 
 ## Installation
 
@@ -76,79 +72,12 @@ Jede Version steht unter **GitHub Releases** des Projekts zum Download bereit:
 | Datei | Inhalt |
 | --- | --- |
 | `visualdocdir-<Version>.vsix` | VS-Code-Extension (Windows und Linux) |
-| `VisualDocDir-<Version>-windows-x64.zip` | Standalone-Anwendung für Windows, mit Language Server und Vim-/Neovim-Konfigurationen |
-| `VisualDocDir-<Version>-linux-x64.tar.gz` | Standalone-Anwendung für Linux (x86_64, WebKitGTK 4.1), mit Language Server, `vdd` und Vim-/Neovim-Konfigurationen |
-| `vdd-lsp-<Version>-windows-x64.exe`, `vdd-lsp-<Version>-linux-x64` | Language Server einzeln, z. B. für Vim und Neovim |
 | `THIRD_PARTY_LICENSES.txt` | Lizenzen der mitgelieferten Fremdkomponenten |
 | `SHA256SUMS.txt` | SHA-256-Prüfsummen aller Dateien |
 
-Vor der Weitergabe ins abgeschottete Netz lassen sich die Dateien mit `sha256sum -c SHA256SUMS.txt` (unter Windows `Get-FileHash`) prüfen. Die Windows-Programme sind mit Authenticode signiert, sofern für das Release ein Code-Signing-Zertifikat hinterlegt war; die Signatur zeigt Windows in den Dateieigenschaften. Versionen mit ungerader zweiter Zahl (z. B. `26.1.0`) sind Vorabversionen (Beta), solche mit gerader (z. B. `26.2.0`) stabile Versionen – dasselbe Schema wie im VS Code Marketplace.
+Ohne VS Code gibt es denselben visuellen Editor als Standalone-Anwendung, und der Language Server lässt sich in Vim und Neovim nutzen. Beide haben ein eigenes Handbuch: `VDDManApp` (`crates/vdd-app/README.md`) und `VDDManVim` (`editors/vim/README.md`).
 
-## Standalone-Anwendung
-
-Ohne VS Code bietet die Standalone-Anwendung `vdd-app` denselben visuellen Editor: Kern und Language Server laufen im Programm selbst. Das Fenster ist ein eigenes Programmfenster (Tauri mit WebView2); Ausgaben ohne Tauri öffnen den Editor in Microsoft Edge oder Chromium im App-Modus mit eigenem Profil – ohne Adressleiste und getrennt vom eigenen Browser.
-
-Installation: Das fertige Paket `VisualDocDir-<Version>-windows-x64.zip` entpacken und `VisualDocDir.exe` starten. Neben dem Programm liegen `WebView2Loader.dll`, der Ordner `media` (Editor) und `templates` (Vorlagen); im Quellbaum findet die Anwendung beides unter `editors/vscode`. Das Paket entsteht mit `tools/app-package/package.sh`. Zur Laufzeit wird nichts heruntergeladen; nötig sind nur die WebView2-Laufzeit (Teil von Windows 10/11) und für Build und Importe Docker oder Nix.
-
-**Linux.** Jedes Release enthält `VisualDocDir-<Version>-linux-x64.tar.gz`, aufgebaut wie ein Installationspräfix (`bin/`, `share/`): `tar -xzf VisualDocDir-<Version>-linux-x64.tar.gz -C ~/.local --strip-components=1` installiert es für den eigenen Benutzer, danach startet `visualdocdir <Ordner>` oder der Desktop-Eintrag die Anwendung. Sie benötigt WebKitGTK 4.1 (Debian/Ubuntu: `libwebkit2gtk-4.1-0`, Fedora: `webkit2gtk4.1`) und läuft auf Distributionen mit glibc 2.35 oder neuer. Alternativ baut Nix die Anwendung aus dem Quellbaum: `nix build` (im Repository) erzeugt `result/bin/visualdocdir` mit eigenem Programmfenster (Tauri mit WebKitGTK), dazu den Language Server `vdd-lsp`, das Kommandozeilenwerkzeug `vdd`, Editor, Vorlagen, die Vim-/Neovim-Konfigurationen (`share/visualdocdir/vim`) und einen Desktop-Eintrag. `nix run . -- <Ordner>` startet sie direkt; dauerhaft installieren lässt sie sich mit `nix profile install .` oder in einer NixOS- bzw. Home-Manager-Konfiguration über das Flake des Repositorys und dessen Modul `modules.nixos.visualdocdir` bzw. `modules.homeManager.visualdocdir`. `nix build .#visualdocdir-browser` baut die Variante ohne Tauri, die den Editor in Chromium oder Edge öffnet. Abhängigkeiten kommen nur aus den Lock-Dateien des Quellbaums (Cargo, npm, Nix).
-
-Start mit einem Ordner:
-
-```
-VisualDocDir.exe D:\Projekte\Bremsassistent
-```
-
-Ohne Ordner zeigt die Startseite die zuletzt geöffneten Ordner, die Collections darunter und ein Feld für einen Pfad; „Durchsuchen…“ öffnet den Ordnerdialog des Systems. Die Startseite listet die Dokumente des Ordners, auch importierte (schreibgeschützt); ein Klick öffnet den Editor, Links auf andere Dokumente öffnen ein weiteres Fenster. Über „Neue Collection …“ entsteht eine Collection (Ordner mit einer von VisualDocDir gepflegten `flake.nix`; für Importe mit Daten-Branch ein Git-Repository), über „Neues Dokument …“ ein Dokument aus einer der mitgelieferten Vorlagen – mit Titel, vorgeschlagenem Verzeichnisnamen in DocDir-Kurzform und frischen UUIDs, genau wie in VS Code.
-
-Wie in VS Code werden Texte beim Verlassen eines Elements gespeichert (UTF-8, LF), Strukturänderungen lassen sich rückgängig machen, Umbenennungen laufen über `git mv`, und Git-Status, Verlauf und Traceability stehen zur Verfügung.
-
-**DocDir-Build.** „Build“ in der Werkzeugleiste startet den DocDir-Build des Dokuments (HTML, eine HTML-Seite, PDF, Gesamtpaket, Liste) über Nix oder – ohne Nix – über Docker mit dem Image `nixos/nix` und dem Store-Volume `vdd-nix`. Gebaut wird eine Kopie des Arbeitsbaums mit LF-Zeilenenden, Import-Eingaben werden wie in VS Code übergeben. Der Fortschritt steht in der Statuszeile; Meldungen erscheinen als Diagnosen an den Elementen, die vollständige Ausgabe unter „Build-Protokoll“ (dort lässt sich der Build auch abbrechen). „DocDir-HTML-Ansicht“ zeigt das gebaute HTML in einem eigenen Fenster und springt zum gewählten Element; fehlt es, wird es zuerst gebaut. Die Einstellungen stehen unter `build` in der Einstellungsdatei (`backend`: `auto`, `nix` oder `docker`, `dockerImage`, `nixStoreVolume`, `attribute`, `extraArgs`, `offline`).
-
-**Jira- und DOORS-Importe.** Die Seite „Jira- und DOORS-Importe …“ der Startseite richtet Importquellen ein und ruft sie ab – mit denselben DocDir-Werkzeugen (`gather-jira`, `import-jira`, `import-doors`) wie die VS-Code-Extension. Zugangsdaten (Passwort, Token, Passphrase eines Client-Schlüssels) liegen nicht in den Einstellungen, sondern im Schlüsselspeicher des Betriebssystems: unter Windows mit DPAPI verschlüsselt im Benutzerprofil, unter Linux im Secret Service (`secret-tool`), unter macOS im Schlüsselbund. An die Werkzeuge gehen sie nur als temporäre Dateien, die nach jedem Lauf gelöscht werden; im Protokoll sind sie maskiert. „Zugangsdaten löschen“ entfernt sie wieder.
-
-**Quelltext-Editor.** Fragmentdateien (`text.md`, `meta.yaml`, `relations.list`, Diagrammquellen) und andere Textdateien der Collection – etwa Quellcode mit `dd:`-Links – öffnet die Anwendung in einem eigenen Quelltext-Editor: Syntaxhervorhebung, Anzeigenamen hinter Links, Diagnosen mit Wellenlinie und Markierung am Rand, Vervollständigung (nach `dd:` oder mit Strg+Leertaste), Beschreibung des Ziels an der Schreibmarke und Sprung zum Ziel mit F12 oder Strg+Klick – alles vom Language Server. Reiter wechseln zwischen den Dateien eines Fragments, „Visuelle Ansicht“ führt zurück in den Editor; Strg+S speichert. Ungespeicherte Änderungen werden beim Schließen nachgefragt.
-
-**Einstellungen.** Die Einstellungen – Sprache, eigene Tastenkürzel (`keybindings`), zuletzt geöffnete Ordner, Build (`build`), Importquellen (`imports`), der Offline-Modus (`offline`, siehe „Offline-Betrieb“), persönliche Konfigurationsordner (`configDirs`) und optional der Pfad des Browsers (`browser`) – stehen in `%APPDATA%\VisualDocDir\settings.json` (Linux: `~/.config/visualdocdir`).
-
-**Sicherheit.** Der Editor spricht mit dem Programm über einen Server, der nur auf `127.0.0.1` lauscht. Zugang hat nur das Fenster, das das Programm selbst öffnet (zufälliges Token beim Start, Cookie, Prüfung von Host und Origin); mehrere gleichzeitig gestartete Instanzen stören sich nicht. Das Fenster navigiert nur innerhalb dieses Servers, fremde Links öffnen im Standardbrowser (im Offline-Modus nicht). Ausgeliefert werden nur der Editor, Dateien des geöffneten Ordners und gebaute DocDir-Ansichten (abgeschottet, ohne Zugriff auf den Editor). Das Programm endet mit dem letzten Fenster (im Browser-Modus etwa anderthalb Minuten danach).
-
-Optionen: `--lang de|en`, `--port N`, `--no-window` (nur Server; die Adresse steht in der Standardausgabe), `--idle-exit SEKUNDEN`, `--offline` (Offline-Modus, siehe „Offline-Betrieb“).
-
-## Vim und Neovim
-
-In Vim und Neovim gibt es keinen visuellen Editor; bearbeitet werden die Dateien der Fragmente selbst. Der Language Server `vdd-lsp` – derselbe wie in VS Code – liefert dazu Anzeigenamen hinter Links (Inlay Hints), Beschreibung des Ziels (Hover), Sprung zum Ziel und zu den Rückverweisen, Vervollständigung von Links und Meta-Daten, Diagnosen mit Schnellkorrekturen, Suche nach Fragmenten über Workspace-Symbole und DocDir-Links in Quellcode-Kommentaren. Strukturoperationen sind Befehle des Servers (`workspace/executeCommand`) und Code-Aktionen.
-
-Installation: `vdd-lsp` liegt im Paket der Standalone-Anwendung neben `VisualDocDir.exe`, im Ordner `vim` die Beispielkonfigurationen. Unter Linux entsteht der Server mit `cargo build --release -p vdd-lsp`.
-
-**Neovim (ab 0.10).** `vim/nvim/visualdocdir.lua` nach `~/.config/nvim/lua/` kopieren (Windows: `%LOCALAPPDATA%\nvim\lua\`) und in `init.lua` einbinden:
-
-```lua
-require('visualdocdir').setup({ cmd = { 'C:/Programme/VisualDocDir/vdd-lsp.exe' } })
-```
-
-Der Server startet für Dateien in Fragmenten (ein übergeordneter Ordner enthält `name.txt`) und für Quellcode unterhalb eines Ordners mit `flake.nix` oder `.git`. Weitere Optionen: `lang` (`de`/`en`), `code_filetypes`, `init_options` (etwa `additionalRoots`, `externalUrns`), `inlay_hints`, `link_picker` und `link_rel`.
-
-**Vim mit coc.nvim.** Den Eintrag aus `vim/vim/coc-settings.json` in die eigene `coc-settings.json` übernehmen (`:CocConfig`, Pfad des Servers unter `command`) und `vim/vim/visualdocdir.vim` nach `~/.vim/plugin/` kopieren (Windows: `%USERPROFILE%\vimfiles\plugin\`). Geprüft ist die Neovim-Konfiguration (Neovim 0.12); die Vim-Variante ist ein Beispiel. Andere LSP-Clients für Vim bieten die Lesefunktionen ebenso; für die Strukturbefehle muss der Client Dateien anlegen, umbenennen und löschen können (`workspace/applyEdit` mit `resourceOperations`), sonst meldet der Server das.
-
-**Strukturbefehle.** Sie wirken auf das Fragment der Datei, in der die Schreibmarke steht:
-
-| Befehl | Wirkung |
-|---|---|
-| `:VddSection Titel` | neuer Abschnitt nach dem Fragment |
-| `:VddSwapUp` / `:VddSwapDown` `[replace\|keep]` | ID mit der vorherigen/nächsten tauschen; ohne Argument zuerst die Vorschau (Links, Erwähnungen) |
-| `:VddNew Typ [Titel]` | neues Fragment eines Fragmenttyps (`.vdd/types`, siehe „Konfigurationsordner und Fragmenttypen“) |
-| `:VddSubsection Titel` | neuer Abschnitt als letztes Unterfragment |
-| `:VddUp`, `:VddDown` | auf derselben Ebene verschieben |
-| `:VddIndent`, `:VddOutdent` | ein- und ausrücken |
-| `:VddSplit` | `text.md` ab der Zeile der Schreibmarke in ein neues Fragment teilen |
-| `:VddMerge` | mit dem folgenden Fragment zusammenführen |
-| `:VddDelete [remove\|break]` | löschen; zeigen Links darauf, entfernt `remove` sie (Linktext bleibt), `break` lässt sie unaufgelöst |
-| `:VddWidenIds` | nummerierte IDs der Ebene um eine Stelle erweitern |
-| `:VddLink` | DocDir-Link im Kommentar per Suche einfügen (siehe unten) |
-
-Dieselben Operationen bis auf das Einfügen bietet die Liste der Code-Aktionen (Neovim: `vim.lsp.buf.code_action()`, coc: `<Plug>(coc-codeaction-cursor)`), jeweils nur, wo sie möglich sind. Der Server plant die Änderung wie in VS Code – neue UUIDs, angepasste Links, Lineage-Protokoll – und lässt sie vom Editor ausführen; die Neovim-Konfiguration speichert die geänderten Dateien gleich mit und öffnet danach das betroffene Fragment. Umbenennungen sind gewöhnliche Dateioperationen, Git erkennt sie beim nächsten `git add -A` als Umbenennung. Ein Rückgängig über mehrere Dateien gibt es hier nicht; dafür dient Git (`git restore`, `git stash`). Importierte Dokumente bleiben schreibgeschützt.
-
-**Links im Quellcode suchen (Neovim).** Wer in einem Kommentar `dd:` tippt, bekommt eine Suche über alle Fragmente der Collection: Anzeigename und Pfad (etwa `VDDReq › Offline-Modus · VDDReq/40_Req/90_ENV/ENV-006!`) lassen sich mit beliebigen Wörtern durchsuchen. Die Auswahl ersetzt `dd:` durch `dd:urn:uuid:…?rel=implement`, danach geht es im Einfügemodus weiter; Abbrechen lässt `dd:` stehen. `:VddLink` macht dasselbe aus dem Normalmodus hinter der Schreibmarke. Die Suche läuft über `vim.ui.select` und ist damit die von Telescope (mit `telescope-ui-select`), fzf-lua oder snacks.nvim; ohne ein solches Plugin fragt Neovim erst nach Suchwörtern und zeigt dann die Treffer. Mit `link_picker = false` bleibt es bei der gewöhnlichen Vervollständigung, `link_rel` setzt eine andere Beziehung (`''` lässt `?rel=` weg).
+Vor der Weitergabe ins abgeschottete Netz lassen sich die Dateien mit `sha256sum -c SHA256SUMS.txt` (unter Windows `Get-FileHash`) prüfen. Der Language Server für Windows ist mit Authenticode signiert, sofern für das Release ein Code-Signing-Zertifikat hinterlegt war; die Signatur zeigt Windows in den Dateieigenschaften. Versionen mit ungerader zweiter Zahl (z. B. `26.1.0`) sind Vorabversionen (Beta), solche mit gerader (z. B. `26.2.0`) stabile Versionen – dasselbe Schema wie im VS Code Marketplace.
 
 ## Erste Schritte
 
@@ -182,6 +111,7 @@ Treffer in anderen Dokumenten (↗) öffnen deren visuellen Editor an der Fundst
 Über dem Text zeigt die Werkzeugleiste die häufigsten Befehle; alles Weitere liegt in vier Menüs.
 Der Tooltip jeder Schaltfläche nennt das gültige Tastenkürzel; aktive Formatierungen sind hervorgehoben, nicht anwendbare Befehle ausgegraut.
 Fragment-Befehle wirken auf das Fragment, in dem der Cursor steht.
+Beim Scrollen bleibt die Werkzeugleiste sichtbar; lange Zeilen in Code und Tabellen scrollen in ihrem Block.
 
 | Schaltfläche | Befehl | Tastenkürzel |
 | --- | --- | --- |
@@ -260,6 +190,10 @@ Bei Elementen, die keine Markdown-Texte sind (HTML, CSV, Diagramme), öffnet der
 Ohne Markierung entsteht ein Link, den DocDir automatisch beschriftet (`[][Label]`); mit Markierung wird der markierte Text zum Link.
 Die Referenzdefinition am Ende des Elements wird automatisch ergänzt; angezeigt wird sofort der Name des Ziels.
 
+**Kopieren und Einfügen** (Strg+C, Strg+X, Strg+V) behält Listen, Code, Hervorhebungen und Links, auch in anderen Elementen und Dokumenten.
+Die Referenzdefinitionen eingefügter Links ergänzt der Editor im Zielelement; ist ein Label dort schon anders vergeben, bekommt der Link ein neues (`Ref2`).
+Text aus anderen Programmen, etwa aus dem Browser oder aus Word, wird auf Markdown reduziert; Strg+Umschalt+V fügt ihn ohne Formatierung ein.
+
 ### Struktur bearbeiten
 
 Beim Überfahren eines Elements erscheint am Rand das Menü **⋯**:
@@ -289,13 +223,11 @@ Beim Überfahren eines Elements erscheint am Rand das Menü **⋯**:
 
 **⋯ → Anordnen → Als Fragmenttyp speichern…** macht aus einem Fragment samt Unterfragmenten einen Fragmenttyp des Projekts in `.vdd/types/`; die Überschrift wird zu `{{title}}`, URNs werden nicht übernommen, die Metadatenfelder fragt der Dialog künftig ab.
 
-**Vim und Neovim:** `:VddNew Typ [Titel]` legt ein Fragment eines Typs nach dem aktuellen an (z. B. `:VddNew Anforderung Neustart`); Typen ohne Überschrift bietet die Code-Aktion „Neu nach …“ an.
-
 Neue Elemente erhalten automatisch eine neue URN (`name.txt`), eine `meta.yaml` mit Datum und einen Verzeichnisnamen nach dem Schema der Ebene: mit Sortierpräfix (`25_BgrffUndGrssn`) oder – in Listen mit fortlaufenden IDs – die nächste ID (`STR-011!`) samt Typ und Status `draft` des Vorgängers.
 Der Name folgt dem Namensstil des Dokuments – DocDir-Kurzformen (`Ppln`, `AbbrvtnTbl`: erster Buchstabe, dann die Konsonanten; kurze Wörter und Abkürzungen wie `HTML` bleiben) oder ganze Wörter. Ohne erkennbaren Stil gelten die Kurzformen. Weicht ein Name vom Stil ab, meldet die Prüfung ihn mit Vorschlag; die Schnellkorrektur benennt ihn mit `git mv` um. Für ein ganzes Dokument: Menü **⋯** am Dokumentanfang → *Namen vereinheitlichen…* (auf der Kommandozeile: `vdd restyle <Dokument> --style short --apply`).
 Das `!` am Ende eines Verzeichnisnamens (`STR-011!`) ist DocDir-Syntax: Der Alias gilt dann im ganzen Dokument (nicht über Collections hinweg) und muss dort eindeutig sein; Links auf das Element heißen wie der Alias („STR-011“ statt „§ 4.1.11“), und das PDF druckt ihn als Kennung am Rand und im Kennungsregister. Das ist für IDs gedacht. An einem Abschnitt ohne ID (`40_Req!`) würde ein Link „Req“ statt „§ 4“ zeigen – die Prüfung meldet das als Hinweis, die Schnellkorrektur entfernt das `!`.
 
-Kommt ein neues Element hinter den größten zweistelligen Präfix (`90_…`) – beim Einfügen, Teilen, Duplizieren oder Verschieben –, fragt der Editor einmal: **Alle umbenennen** gibt allen Elementen der Ebene eine Stelle mehr (`010_` … `090_` per `git mv`, das neue wird `100_…`), **95_… verwenden** nutzt den freien Platz ohne Umbenennung. Mit *Merken, solange der Editor offen ist* gilt die Antwort bis zum Schließen des Editors. Ist auf einer Ebene gar kein Präfix mehr frei, bestätigt man die nötigen Umbenennungen jedes Mal. (DocDir sortiert nach dem Verzeichnisnamen Zeichen für Zeichen: `100_` stünde sonst vor `10_`.) Vim und Neovim nutzen ohne Rückfrage den freien Platz.
+Kommt ein neues Element hinter den größten zweistelligen Präfix (`90_…`) – beim Einfügen, Teilen, Duplizieren oder Verschieben –, fragt der Editor einmal: **Alle umbenennen** gibt allen Elementen der Ebene eine Stelle mehr (`010_` … `090_` per `git mv`, das neue wird `100_…`), **95_… verwenden** nutzt den freien Platz ohne Umbenennung. Mit *Merken, solange der Editor offen ist* gilt die Antwort bis zum Schließen des Editors. Ist auf einer Ebene gar kein Präfix mehr frei, bestätigt man die nötigen Umbenennungen jedes Mal. (DocDir sortiert nach dem Verzeichnisnamen Zeichen für Zeichen: `100_` stünde sonst vor `10_`.)
 
 Beim Verschieben bleibt die URN erhalten; nur das Verzeichnis wird umbenannt, mit `git mv`, damit Git die Verschiebung als Umbenennung erkennt.
 Jede Strukturänderung lässt sich mit Strg+Z (sobald keine Textänderung mehr zurückzunehmen ist) oder über **Rückgängig** im eingeblendeten Hinweis zurücknehmen – auch Löschen und Umbenennen.
@@ -316,7 +248,7 @@ IDs unterschiedlicher Stellenzahl auf einer Ebene meldet VisualDocDir als Warnun
 - **Erwähnungen im Klartext**, z. B. „siehe SN-05“ in einem Text, einem Kurztitel oder einem Quellcode-Kommentar neben einem DocDir-Link, jeweils mit Datei, Zeile und alt → neu. Jede Erwähnung lässt sich abwählen. Referenzlabels wie `[][SN-05]` bleiben, sie benennen den Link nur im Text.
 - Der Hinweis, dass nicht geladene Dokumente – etwa andere Collections – nicht geprüft werden.
 
-**Tauschen** benennt beide Verzeichnisse über einen temporären Namen mit `git mv` um, ändert die gewählten Erwähnungen und protokolliert den Tausch in `.vdd/lineage.jsonl`; **Rückgängig** stellt alles in einem Schritt wieder her. In Vim und Neovim zeigt `:VddSwapUp`/`:VddSwapDown` die Vorschau, `:VddSwapUp replace` (Erwähnungen mitändern) oder `keep` tauscht.
+**Tauschen** benennt beide Verzeichnisse über einen temporären Namen mit `git mv` um, ändert die gewählten Erwähnungen und protokolliert den Tausch in `.vdd/lineage.jsonl`; **Rückgängig** stellt alles in einem Schritt wieder her.
 
 ### Bilder und Abbildungen
 
@@ -382,7 +314,7 @@ Neue und geänderte Elemente sind am Rand und in der Gliederung farbig markiert 
 
 ### Vorschau
 
-**👁** (Alt+P) zeigt das Dokument ohne DocDir-Build als Leseansicht: Nummerierung, Inhalts-, Abbildungs- und Tabellenverzeichnis, beschriftete Links und der erwartete Inhalt der Platzhalter. Ein View-Filter gilt auch hier. „Als HTML speichern…“ schreibt die Vorschau als eigenständige HTML-Datei. Verbindlich bleibt der DocDir-Export.
+**👁** (Alt+P) zeigt das Dokument ohne DocDir-Build als Leseansicht: Nummerierung, Inhalts-, Abbildungs- und Tabellenverzeichnis, beschriftete Links und der erwartete Inhalt der Platzhalter. Ein View-Filter gilt auch hier. „Als HTML speichern…“ schreibt die Vorschau als eigenständige HTML-Datei. Links sind hervorgehoben: Ziele im Dokument werden angesprungen, Elemente anderer Dokumente und Weblinks geöffnet (Weblinks nicht im Offline-Modus). Verbindlich bleibt der DocDir-Export.
 
 ## Neue Dokumente und Vorlagen
 
@@ -413,8 +345,8 @@ Dokumentvorlagen und Fragmenttypen liegen in **Konfigurationsordnern**. Jeder ha
 **Wo VisualDocDir sucht**, in dieser Reihenfolge – bei gleichem Namen gewinnt der erste:
 
 1. `.vdd/` im Repository-Root – der Normalfall: Dokumentation und Konfiguration liegen beim Code und werden mit ihm versioniert.
-2. Die Ordner aus `.vdd/config.json`, z. B. `{"include": ["../gemeinsame-vorlagen", "Z:/Vorlagen/VDD"]}`. Relative Pfade gelten ab dem Repository-Root, absolute zeigen nach außen (etwa auf ein Netzlaufwerk für mehrere Projekte). Weil der Verweis im Repository steht, sehen VS Code, die Standalone-Anwendung und Vim dieselben Ordner.
-3. Persönliche Ordner, die nicht ins Repository gehören: VS Code `visualdocdir.configDirs`, Standalone-Anwendung `configDirs` in `settings.json`, Neovim `init_options = { configDirs = { … } }`.
+2. Die Ordner aus `.vdd/config.json`, z. B. `{"include": ["../gemeinsame-vorlagen", "Z:/Vorlagen/VDD"]}`. Relative Pfade gelten ab dem Repository-Root, absolute zeigen nach außen (etwa auf ein Netzlaufwerk für mehrere Projekte). Weil der Verweis im Repository steht, sehen alle dieselben Ordner, auch in der Standalone-Anwendung und in Vim.
+3. Persönliche Ordner, die nicht ins Repository gehören: Einstellung `visualdocdir.configDirs`.
 4. Die mitgelieferten Vorlagen und Typen (Anforderung, Testfall, Kapitel mit Einleitung).
 
 Erlaubt sind nur lokale Ordner und Netzlaufwerke, keine URLs (Air-Gap). Ein fehlender Ordner erscheint als Hinweis im Anlege-Dialog.
@@ -462,7 +394,7 @@ Relationen verbinden Elemente über Dokumente hinweg, etwa ein Testfall, der ein
 
 **Verdächtige Relationen:** Ist eine Relation mit `rev=` auf eine Revision des Ziels festgelegt und hat sich das Ziel seitdem geändert, erscheint sie im Graph gestrichelt mit ⚠, in der Matrix mit ⚠. Im Graphen bestätigt *Bestätigen* im Menü der Relation sie: `rev=` wird auf die aktuelle Revision gesetzt (DocDir-Mechanismus). Die aktuellen Revisionen kommen aus dem letzten DocDir-Build der Stufe *full*.
 
-**Im Quellcode:** Wie in DocDir verweisen Kommentare im Code auf Anforderungen, z. B. `// dd:urn:uuid:…?rel=implement` oder `# dd:urn:uuid:…?rel=verify` in einem Test. VisualDocDir zeigt hinter solchen Links den Namen des Ziels, beim Überfahren dessen Beschreibung, springt mit F12 ins Dokument und warnt vor Links, deren Ziel es nicht gibt. Tippt man in einem Kommentar `dd:`, öffnet VS Code eine Suche über alle Fragmente: Name, Pfad oder ID eintippen, Eintrag wählen – eingefügt wird `dd:urn:uuid:…?rel=implement`, Escape lässt `dd:` stehen. Jeder Eintrag zeigt Elementart und Textanfang; der markierte Eintrag erscheint als Vorschau neben dem Editor, die danach wieder schließt (`visualdocdir.code.linkPreview`). Dasselbe an beliebiger Stelle eines Kommentars mit dem Befehl *VisualDocDir: DocDir-Link einfügen (Suche)*. `visualdocdir.code.linkRelation` setzt eine andere Beziehung (etwa `verify` in Tests), `visualdocdir.code.linkSearch` schaltet die Suche beim Tippen ab; dann schlägt die gewöhnliche Vervollständigung die Ziele vor, sonst bleibt sie im Quellcode außen vor. Im Quellcode-Editor der Standalone-Anwendung öffnet `dd:` die Vervollständigung, die beim Weitertippen filtert; Neovim siehe „Vim und Neovim“. Am Fragment zählt `</> n` die Code-Stellen; ein Klick öffnet sie, und *Alle Referenzen suchen* (Umschalt+F12) schließt sie ein. Nur Links in Kommentaren zählen, nicht in Zeichenketten. Durchsucht werden gängige Quellcode-Dateien (Einstellungen `visualdocdir.code.links` und `visualdocdir.code.extensions`), ohne Build-Ausgaben und Git-Submodule. Auf der Kommandozeile listet `vdd code-links <Verzeichnis> <Dokumente>` alle Code-Links und endet mit Fehler, wenn einer nicht auflösbar ist – geeignet für die CI.
+**Im Quellcode:** Wie in DocDir verweisen Kommentare im Code auf Anforderungen, z. B. `// dd:urn:uuid:…?rel=implement` oder `# dd:urn:uuid:…?rel=verify` in einem Test. VisualDocDir zeigt hinter solchen Links den Namen des Ziels, beim Überfahren dessen Beschreibung, springt mit F12 ins Dokument und warnt vor Links, deren Ziel es nicht gibt. Tippt man in einem Kommentar `dd:`, öffnet VS Code eine Suche über alle Fragmente: Name, Pfad oder ID eintippen, Eintrag wählen – eingefügt wird `dd:urn:uuid:…?rel=implement`, Escape lässt `dd:` stehen. Jeder Eintrag zeigt Elementart und Textanfang; der markierte Eintrag erscheint als Vorschau neben dem Editor, die danach wieder schließt (`visualdocdir.code.linkPreview`). Dasselbe an beliebiger Stelle eines Kommentars mit dem Befehl *VisualDocDir: DocDir-Link einfügen (Suche)*. `visualdocdir.code.linkRelation` setzt eine andere Beziehung (etwa `verify` in Tests), `visualdocdir.code.linkSearch` schaltet die Suche beim Tippen ab; dann schlägt die gewöhnliche Vervollständigung die Ziele vor, sonst bleibt sie im Quellcode außen vor. Am Fragment zählt `</> n` die Code-Stellen; ein Klick öffnet sie, und *Alle Referenzen suchen* (Umschalt+F12) schließt sie ein. Nur Links in Kommentaren zählen, nicht in Zeichenketten. Durchsucht werden gängige Quellcode-Dateien (Einstellungen `visualdocdir.code.links` und `visualdocdir.code.extensions`), ohne Build-Ausgaben und Git-Submodule. Auf der Kommandozeile listet `vdd code-links <Verzeichnis> <Dokumente>` alle Code-Links und endet mit Fehler, wenn einer nicht auflösbar ist – geeignet für die CI.
 
 **Relationen im Graph bearbeiten:** Ein Element auf ein anderes ziehen legt eine Relation an – der Typ wird aus einem kurzen Menü gewählt (DocDir-Typen und die im Projekt verwendeten, *Andere…* zum Eintippen). Einen Pfeil auf ein anderes Element ziehen hängt die Relation dorthin um. Das Menü einer Relation bietet außerdem *Relationstyp ändern…*, *Ziel ändern…* und *Relation entfernen…* (mit Rückfrage); *Relation hinzufügen…* verbindet das Element mit einem beliebigen, noch nicht im Graphen gezeigten Element. Geschrieben wird in `relations.list` (bzw. `relations.json`) der Quelle; ein festgelegtes `rev=` entfällt beim Umhängen. Links im Text behalten ihren Platz, nur Typ und Ziel ändern sich; entfernt werden sie im Text, wo der Linktext stehen bleibt. Jede Änderung lässt sich rückgängig machen.
 
@@ -523,11 +455,10 @@ Für vertrauliche Dokumente lässt sich VisualDocDir so einstellen, dass keine K
 
 **Einschalten.**
 
-- VS Code: Einstellung `visualdocdir.offline` in den Benutzereinstellungen. Ein Arbeitsbereich kann sie nicht abschalten.
-- Standalone-Anwendung: **standardmäßig an.** Abschalten mit `"offline": false` in der Einstellungsdatei oder für einen Start mit `--online`; `--offline` erzwingt den Modus.
-- Der Language Server `vdd-lsp` (auch für Vim und Neovim) und das Kommandozeilenwerkzeug `vdd` arbeiten immer offline.
+- Einstellung `visualdocdir.offline` in den Benutzereinstellungen. Ein Arbeitsbereich kann sie nicht abschalten.
+- Der Language Server `vdd-lsp` und das Kommandozeilenwerkzeug `vdd` arbeiten immer offline.
 
-In VS Code ist der Modus zunächst aus, weil der erste DocDir-Build ohne Offline-Image oder Binary-Cache Pakete herunterlädt. Die Standalone-Anwendung ist für das abgeschottete Netz gedacht und startet deshalb offline; dort braucht der erste Build das Offline-Image oder den Binary-Cache (oben) – oder einmal einen Start mit `--online`.
+Der Modus ist zunächst aus, weil der erste DocDir-Build ohne Offline-Image oder Binary-Cache Pakete herunterlädt.
 
 **Was im Offline-Modus gilt.**
 
@@ -544,8 +475,6 @@ In VS Code ist der Modus zunächst aus, weil der erste DocDir-Build ohne Offline
 
 - Keine Telemetrie, keine Downloads zur Laufzeit.
 - Die DocDir-Ansicht lädt nur Dateien des gebauten Dokuments: Eine Content Security Policy blockiert Skripte, Bilder, Schriften und Formulare fremder Server sowie jede Verbindung, die eine Seite selbst aufbauen will.
-- Das Fenster der Standalone-Anwendung – WebView2 (Tauri) ebenso wie Edge/Chromium ohne Tauri – startet ohne Hintergrunddienste des Browsers: keine Synchronisation, Übersetzung, Komponenten-Updates, Safe-Browsing-Listen, SmartScreen oder Absturzberichte.
-- Ein Test (`tools/net-test/run.sh`, in der CI) startet die Standalone-Anwendung unter `strace`, öffnet Dokumente, Quelltext-Editor und Importseite und schlägt fehl, sobald sie eine andere Adresse als `127.0.0.1` anspricht.
 
 ### Netz-Isolation unter Linux
 
@@ -553,31 +482,22 @@ Unter Linux trennt sich VisualDocDir zusätzlich selbst vom Netz – ohne Root-R
 
 Isoliert werden nur VisualDocDir und die Programme, die es startet – nie der Editor selbst:
 
-- **Language Server:** `vdd-lsp` isoliert sich immer, in VS Code ebenso wie in Neovim und Vim. Neovim, Vim und VS Code behalten ihr Netz.
+- **Language Server:** `vdd-lsp` isoliert sich immer. VS Code behält sein Netz.
 - **VS Code:** Im Offline-Modus startet die Erweiterung Git, Docker und Nix über `vdd-lsp --isolated`. VS Code selbst und andere Erweiterungen bleiben unberührt.
-- **Standalone-Anwendung:** Im Offline-Modus isoliert sie sich samt ihrem Fenster – beim Linux-Paket WebKitGTK mit allen WebKit-Prozessen, in der Browser-Variante Chromium oder Edge; der Editor erreicht den lokalen Server im selben Namespace. Mit `--no-window` (nur Server, für einen fremden Browser) bleibt sie ohne Isolation, weil der fremde Browser sie sonst nicht erreichen würde.
-
-Importe bleiben trotzdem möglich: Vor dem Wechsel in den Namespace startet die Standalone-Anwendung einen kleinen Helfer, der draußen bleibt und nur die Importe ausführt, die man selbst startet. Alles andere – Fenster, Server, Builds, Language Server – bleibt im Namespace. Bricht man einen Import ab, beendet der Helfer auch das Programm.
 
 Docker- und Nix-Daemon laufen außerhalb des Namespaces und werden über ihre lokalen Sockets angesprochen. Für sie sorgen die Regeln des Offline-Modus: Container ohne Netz, Nix ohne Substituter.
 
-Einige Distributionen (z. B. Ubuntu ab 24.04) schränken unprivilegierte User-Namespaces mit AppArmor ein. Dann meldet VisualDocDir, dass die Isolation nicht verfügbar ist – der Language Server in seiner Fehlerausgabe, die Standalone-Anwendung auf der Startseite, die Erweiterung als Warnung – und es gelten nur die Regeln des Offline-Modus. Freigeben lässt sich die Isolation mit einem AppArmor-Profil für die VisualDocDir-Programme oder systemweit mit `sysctl kernel.apparmor_restrict_unprivileged_userns=0`.
+Einige Distributionen (z. B. Ubuntu ab 24.04) schränken unprivilegierte User-Namespaces mit AppArmor ein. Dann meldet VisualDocDir, dass die Isolation nicht verfügbar ist – der Language Server in seiner Fehlerausgabe, die Erweiterung als Warnung – und es gelten nur die Regeln des Offline-Modus. Freigeben lässt sich die Isolation mit einem AppArmor-Profil für die VisualDocDir-Programme oder systemweit mit `sysctl kernel.apparmor_restrict_unprivileged_userns=0`.
 
 ### Firewall-Regeln unter Windows
 
-Windows kennt keine vergleichbare Isolation ohne Administratorrechte. Stattdessen liegt das Skript `vdd-firewall.ps1` bei, das in der Windows-Firewall ausgehende Verbindungen der VisualDocDir-Programme sperrt – und nur ihre. Die Regeln stehen in der Gruppe „VisualDocDir“ und sind an den Pfad der Programme gebunden; VS Code, Edge, WebView2, Git, Docker und alle anderen Programme behalten ihr Netz. Verbindungen zu `127.0.0.1`, also zum eigenen Server der Standalone-Anwendung, filtert die Windows-Firewall nicht.
-
-- **Standalone-Paket:** Das Skript liegt neben `VisualDocDir.exe` und sperrt `VisualDocDir.exe`, `vdd-app.exe` und `vdd-lsp.exe` aus demselben Ordner:
-
-  ```
-  powershell -ExecutionPolicy Bypass -File vdd-firewall.ps1
-  ```
+Windows kennt keine vergleichbare Isolation ohne Administratorrechte. Stattdessen liegt das Skript `vdd-firewall.ps1` bei, das in der Windows-Firewall ausgehende Verbindungen der VisualDocDir-Programme sperrt – und nur ihre. Die Regeln stehen in der Gruppe „VisualDocDir“ und sind an den Pfad der Programme gebunden; VS Code, Edge, WebView2, Git, Docker und alle anderen Programme behalten ihr Netz. Verbindungen zu `127.0.0.1` filtert die Windows-Firewall nicht.
 
 - **VS Code:** Der Befehl „VisualDocDir: Netz für den Language Server sperren (Windows-Firewall)“ legt die Regel für den mitgelieferten Language Server an.
 - Das Skript fragt nach Administratorrechten (Benutzerkontensteuerung). `-List` zeigt die Regeln, `-Remove` entfernt sie, `-Program` nennt andere Programme (mehrere durch `;` getrennt).
 - Nach einem Update in einen neuen Ordner das Skript erneut ausführen; Regeln für nicht mehr vorhandene Programme räumt es dabei auf.
 
-Grenzen: Git, Docker und Nix, die VisualDocDir startet, sind eigene Programme und werden nicht gesperrt – für sie gelten die Regeln des Offline-Modus. Das Fenster der Standalone-Anwendung (WebView2) und der Ersatz über Edge gehören zu Windows bzw. Edge; eine Regel dafür träfe jedes Programm, das sie nutzt. Dort schützen die Content Security Policy, die Regeln des Offline-Modus und die Startschalter des Fensters, die die Hintergrunddienste von WebView2 und Edge abschalten.
+Grenzen: Git, Docker und Nix, die VisualDocDir startet, sind eigene Programme und werden nicht gesperrt – für sie gelten die Regeln des Offline-Modus.
 
 ## Importe (Jira, DOORS)
 
@@ -666,16 +586,15 @@ Ist das Ziel seither geändert, erscheint eine Warnung; die Schnellkorrektur set
 - In HTML-Tabellen mit Zellverbund lassen sich Zeilen nur am Ende anfügen oder entfernen.
 - Elemente aus einer `fragment.yaml` werden in der YAML-Datei bearbeitet.
 - Die Vorschau ist eine Annäherung an den DocDir-HTML-Export.
-- Die Standalone-Anwendung gibt es als fertiges Paket bisher nur für Windows; unter Linux und macOS wird sie aus dem Quellbaum gebaut. Die Extension und der Language Server laufen unter Windows und Linux; macOS ist nicht getestet. Ihr Quelltext-Editor ist bewusst schlicht (kein Suchen und Ersetzen, keine Mehrfachauswahl).
+- Die Extension und der Language Server laufen unter Windows und Linux; macOS ist nicht getestet.
 - Innerhalb einer nach Namen sortierten Ebene (Anforderungen mit ID wie `REQ-001!`) bestimmt der Name die Reihenfolge; Verschieben ist dort nur in einen anderen Abschnitt möglich.
 - Der DocDir-Build braucht beim ersten Lauf Netzzugang für Nix-Pakete, sofern sie nicht im Store-Volume oder einem Offline-Image liegen.
 - Der Jira-Import nutzt die REST-API v2 (`/rest/api/2/search`) über DocDirs `gather-jira`; Jira Cloud hat diese Suche abgekündigt, unterstützt sind selbst betriebene Instanzen.
 - Der DOORS-Import ist mit Beispieldaten im Format von `gather-doors` getestet, noch nicht mit einer echten Aufzeichnung. `gather-doors` direkt aus VisualDocDir braucht DocDirs DOORS-Client im Nix-Store.
-- In Vim und Neovim gibt es keinen visuellen Editor und kein Rückgängig über mehrere Dateien (dafür Git); Einfügen von Bildern, Tabellen und Diagrammen, Vorlagen, Build und Importe sind dort nicht als Befehle verfügbar.
 
-## Anhang: Metadaten-Schemata
+## Anhänge: Metadaten-Schemata
 
-VisualDocDir liefert folgende Schemata mit; jedes ist in einem eigenen Dokument beschrieben:
+VisualDocDir liefert folgende Schemata mit; jedes ist in einem eigenen Dokument beschrieben, das im PDF des Handbuchs als Anhang folgt:
 
 - *Metadaten-Schema `req`: Anforderungen*
 - *Metadaten-Schema `tc`: Testfälle*
@@ -683,10 +602,12 @@ VisualDocDir liefert folgende Schemata mit; jedes ist in einem eigenen Dokument 
 - *Metadaten-Schema `bib`: Literaturangaben*
 - *Metadaten-Schema `kdm`: Dokumentkopf (KDM)*
 
+Jedes Dokument zeigt Felder, zulässige Werte, den Quelltext und ein Beispiel-Element in drei Darstellungen: Karte, Tabelle und Kompakt. In Dokumenten mit den Vorlagen aus `tools/docdir` wählt die Klasse `vdd-card`, `vdd-table` oder `vdd-compact` in der `class.list` eines Elements die Darstellung seiner Metadaten.
+
 Die Dokumente werden mit `vdd schema-doc doc` aus den Schemadateien erzeugt.
 
 ## Lizenz
 
 GPL-3.0-or-later, kompatibel zu DocDir.
 
-Die Lizenzen der mitgelieferten Fremdkomponenten (Rust-Crates und npm-Pakete) stehen in `THIRD_PARTY_LICENSES.txt` in der Extension, im Paket der Standalone-Anwendung und unter GitHub Releases.
+Die Lizenzen der mitgelieferten Fremdkomponenten (Rust-Crates und npm-Pakete) stehen in `THIRD_PARTY_LICENSES.txt` in der Extension und unter GitHub Releases.

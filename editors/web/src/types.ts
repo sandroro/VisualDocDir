@@ -145,6 +145,8 @@ export type HostMessage =
   | { type: 'buildOutput'; available: boolean; time: string | null; objects: Record<string, string> }
   /** Errors and annotations of the last build by URN (CHK-002). */
   | { type: 'buildMessages'; messages: Record<string, { message: string; severity: string }[]> }
+  /** A web link was not opened in the offline mode (ENV-006). */
+  | { type: 'offlineLink'; url: string }
   /** Scroll to a fragment, e.g. after opening from another document. */
   | { type: 'focus'; dir: string };
 

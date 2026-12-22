@@ -945,7 +945,7 @@ pub fn collection_flake(name: &str) -> String {
 
   inputs = {
     # DocDir version supported by VisualDocDir (ENV-004).
-    docdir.url = "github:HENSOLDT-MDS-Division/DocDir/@DOCDIR@";
+    docdir.url = "github:sandroro/DocDir/@DOCDIR@";
     nixpkgs.follows = "docdir/nixpkgs";
     # Imported data (IMP-005), maintained by VisualDocDir.
     # vdd:imports:begin

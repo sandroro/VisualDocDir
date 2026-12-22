@@ -1,8 +1,11 @@
 # DocDir documents in doc/ – agent guide
 
-`doc/VDDReq` (requirements specification), `doc/VDDMan` (user manual, source
-of the extension README), `doc/VDDSchema*` (generated schema docs). All are
-DocDir WorkingDirs. See the root [AGENT.md](../AGENT.md) for global rules.
+`doc/VDDReq` (requirements specification), `doc/VDDMan` (user manual of the
+VS Code extension, source of its README), `doc/VDDManApp` and `doc/VDDManVim`
+(what only holds for the standalone app or Vim/Neovim, sources of
+`crates/vdd-app/README.md` and `editors/vim/README.md`), `doc/VDDSchema*` (generated schema docs). All are
+DocDir WorkingDirs. `tools/docdir/VDDHandbuch` collects the manual and the
+schema docs, which `docdir.toml` builds as its appendices. See the root [AGENT.md](../AGENT.md) for global rules.
 
 ## Editing
 
@@ -36,11 +39,13 @@ DocDir WorkingDirs. See the root [AGENT.md](../AGENT.md) for global rules.
 
 ```sh
 cargo run -q -p vdd-cli -- export-md doc/VDDMan --context doc -o editors/vscode/README.md
+cargo run -q -p vdd-cli -- export-md doc/VDDManApp --context doc -o crates/vdd-app/README.md
+cargo run -q -p vdd-cli -- export-md doc/VDDManVim --context doc -o editors/vim/README.md
 cargo run -q -p vdd-cli -- schema-doc doc          # doc/VDDSchema* from schemas/
 cargo run -q -p vdd-cli -- check doc               # must report 0 errors, 0 warnings
 ```
 
-`crates/vdd-core/tests/readme.rs` fails when README or schema docs are outdated.
+`crates/vdd-core/tests/readme.rs` fails when a README or schema docs are outdated.
 
 ## Building with DocDir
 

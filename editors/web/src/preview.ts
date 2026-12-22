@@ -37,17 +37,22 @@ function safeHtml(html: string): DocumentFragment {
   return tpl.content;
 }
 
-function tableEl(t: Table, caption: string | null): HTMLTableElement {
+function tableEl(t: Table, caption: string | null, cell: (src: string) => string | Node = (s) => s): HTMLTableElement {
   const table = el('table');
   if (caption) table.append(el('caption', '', caption));
   const head = el('tr');
-  t.header.forEach((c) => head.append(el('th', '', c)));
+  const add = (row: HTMLElement, tag: 'th' | 'td', src: string) => {
+    const c = el(tag);
+    c.append(cell(src));
+    row.append(c);
+  };
+  t.header.forEach((c) => add(head, 'th', c));
   table.append(el('thead'));
   table.tHead!.append(head);
   const body = el('tbody');
   t.rows.forEach((r) => {
     const tr = el('tr');
-    r.forEach((c) => tr.append(el('td', '', c)));
+    r.forEach((c) => add(tr, 'td', c));
     body.append(tr);
   });
   table.append(body);
@@ -127,8 +132,23 @@ function markdown(src: string, f: DocFragment | null, m: DocumentModel, o: Previ
     if (block.type.name === 'raw') {
       const reason = block.attrs.reason as string;
       const table = reason === 'table' ? parseMarkdownTable(block.textContent) : null;
-      if (table) out.append(tableEl(table, null));
-      else if (reason === 'html' || reason === 'placeholder') {
+      if (table) {
+        // Cells are inline Markdown: links, code, emphasis.
+        out.append(
+          tableEl(table, null, (src) => {
+            const cell = markdown(src, f, m, o, '');
+            const p = cell.children.length === 1 && cell.firstElementChild!.tagName === 'P' ? cell.firstElementChild! : null;
+            if (!p) return src;
+            const inner = document.createDocumentFragment();
+            inner.append(...Array.from(p.childNodes));
+            return inner;
+          }),
+        );
+      } else if (reason === 'quote') {
+        const quote = el('blockquote');
+        quote.append(markdown(block.textContent.replace(/^ {0,3}> ?/gm, ''), f, m, o, ''));
+        out.append(quote);
+      } else if (reason === 'html' || reason === 'placeholder') {
         const div = el('div');
         div.append(safeHtml(block.textContent));
         if (f) fillPlaceholders(div, f, m, o.t);
@@ -145,9 +165,23 @@ function markdown(src: string, f: DocFragment | null, m: DocumentModel, o: Previ
       const target = l ? m.fragments.findIndex((x) => x.urn === l.targetUrn) : -1;
       const link = el('a');
       link.append(...Array.from(a.childNodes));
+      const href = a.getAttribute('data-href') ?? '';
       if (target >= 0) link.href = `#f${target}`;
+      else if (l?.resolved && l.targetUrn) {
+        // Element of another document: opened by the host; no file to link to in the export.
+        link.href = l.raw;
+        link.dataset.urn = l.targetUrn;
+      } else if (/^(https?|mailto):/i.test(href)) link.href = href;
       if (l) link.title = l.targetName ?? l.targetUrn;
       a.replaceWith(link);
+    });
+    // `<https://…>`
+    dom.querySelectorAll<HTMLElement>('.vdd-rawinline').forEach((c) => {
+      const url = /^<(https?:[^\s<>]+)>$/i.exec(c.textContent ?? '')?.[1];
+      if (!url) return;
+      const link = el('a', '', url);
+      link.href = url;
+      c.replaceWith(link);
     });
     out.append(dom);
   }
@@ -260,6 +294,7 @@ export function renderPreview(m: DocumentModel, o: PreviewOptions): HTMLElement 
 export const EXPORT_CSS = `
 body { font-family: Georgia, 'Times New Roman', serif; max-width: 52rem; margin: 2rem auto; line-height: 1.6; color: #1f2328; }
 h1, h2, h3, h4, h5, h6 { font-family: system-ui, sans-serif; }
+a { color: #0969da; }
 table { border-collapse: collapse; margin: 0.6rem 0; }
 th, td { border: 1px solid #d0d7de; padding: 0.2rem 0.5rem; text-align: left; }
 caption, figcaption { font-style: italic; caption-side: bottom; }
@@ -273,6 +308,11 @@ img { max-width: 100%; }
 /** A standalone HTML file of the preview. */
 export function exportHtml(m: DocumentModel, o: PreviewOptions): string {
   const doc = renderPreview(m, o);
+  // Elements of other documents are not part of the file.
+  doc.querySelectorAll('a[data-urn]').forEach((a) => {
+    a.removeAttribute('href');
+    a.removeAttribute('data-urn');
+  });
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   return `<!DOCTYPE html>\n<html>\n<head>\n<meta charset="UTF-8">\n<title>${esc(m.name)}</title>\n<style>${EXPORT_CSS}</style>\n</head>\n<body>\n${doc.outerHTML}\n</body>\n</html>\n`;
 }

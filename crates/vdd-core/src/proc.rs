@@ -437,6 +437,7 @@ pub fn isolate_network() -> Isolation {
 }
 
 /// Whether [`isolate_network`] succeeded in this process.
+#[cfg(target_os = "linux")]
 static ISOLATED: AtomicBool = AtomicBool::new(false);
 
 /// First argument of `vdd-app` that makes it the relay of one import command

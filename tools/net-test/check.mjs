@@ -34,7 +34,9 @@ try {
   }
   await page.goto(`${base}/source?path=${encodeURIComponent(sourceFile)}`);
   await sleep(2000);
-  console.log('source editor: ok');
+  const source = await page.eval(`!!document.querySelector('#src-edit .cm-content')`);
+  console.log(`source editor: ${source ? 'ok' : 'no editor'}`);
+  if (!source) process.exitCode = 1;
   await page.goto(`${base}/imports`);
   await sleep(500);
   console.log('imports page: ok');
