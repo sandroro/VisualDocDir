@@ -38,11 +38,11 @@ jobs:
     outputs:
       version: ${{ steps.update.outputs.version }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: develop
           persist-credentials: false
-      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
       - name: Prepare the update
         id: update
         env:
@@ -50,7 +50,7 @@ jobs:
           SKIP_WAIT: ${{ inputs.skip-wait }}
         run: node tools/docdir-update/update.mjs prepare "$RUNNER_TEMP/update"
       - if: steps.update.outputs.version != ''
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: docdir-update
           path: ${{ runner.temp }}/update/
@@ -68,11 +68,11 @@ jobs:
       pull-requests: write # open the pull request
       actions: write # start the checks
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: develop
           persist-credentials: false
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: docdir-update
           path: ${{ runner.temp }}/update
