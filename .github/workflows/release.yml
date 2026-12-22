@@ -208,7 +208,8 @@ jobs:
             cp "$all/${t#*:}" server/
             npm run package:store -- --target "$target" $pre --out "../../store/visualdocdir-$version-$target.vsix"
             # Exactly one language server in the package.
-            n=$(unzip -l "../../store/visualdocdir-$version-$target.vsix" | grep -c 'vdd-lsp' || true)
+            # Windows' own tar (bsdtar) lists ZIP files; Git Bash has no unzip.
+            n=$(/c/Windows/System32/tar.exe -tf "../../store/visualdocdir-$version-$target.vsix" | grep -c 'vdd-lsp' || true)
             [ "$n" = 1 ] || { echo "::error::$target: $n language servers in the VSIX"; exit 1; }
             rm -r server
           done
