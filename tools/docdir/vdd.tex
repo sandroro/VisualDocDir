@@ -1,0 +1,204 @@
+% PDF template of the VisualDocDir documents (DOC-006), used by docdir.toml.
+% DocDir reads it after the setup `dd_default`, once per article; it only
+% changes what differs from there. The variables vdd_* and the macro
+% \vddRequirement are filled by vdd-pdf.xslt.
+
+% --- Colours of the app icon (assets/icon) -------------------------------
+\definecolor[vddNavy][x=051737]
+\definecolor[vddCyan][x=1FB6C6]
+\definecolor[vddLink][x=0B6E80]
+\definecolor[vddTint][x=E6F3F6]
+\definecolor[vddGrey][x=5B6B7F]
+% table heads, code blocks, generated links and margin notes of DocDir
+\definecolor[bgDark][vddTint]
+\definecolor[textMuted][vddGrey]
+\definecolor[generatedLink][vddLink]
+\setupinteraction[color=vddLink,contrastcolor=vddLink]
+
+% --- Logo: the icon as vector graphic, a template cannot load image files -
+\startuniqueMPgraphic{vddlogo}
+  numeric u; u := OverlayWidth/100;
+  color navy, cyan, tint;
+  navy := (5/255,23/255,55/255); cyan := (31/255,182/255,198/255); tint := (174/255,238/255,243/255);
+  path tile, page, fold, folder;
+  % tile with a thin rim, visible on the navy title page
+  tile := unitsquare smoothed 0.18 scaled (100u);
+  fill tile withcolor navy;
+  draw tile scaled 0.98 shifted (u,u) withpen pencircle scaled (1.2u) withcolor cyan;
+  page := (28u,12u)--(83u,12u)--(83u,70u)--(65u,88u)--(28u,88u)--cycle;
+  fill page withcolor white;
+  fold := (65u,88u)--(65u,70u)--(83u,70u)--cycle;
+  fill fold withcolor cyan;
+  % the directory tree
+  folder := (0,0)--(18u,0)--(18u,12u)--(9u,12u)--(7u,15u)--(0,15u)--cycle;
+  draw (21u,64u)--(21u,24u) withpen pencircle scaled (2u) withcolor cyan;
+  for y = 24, 38, 52:
+    draw (21u,y*u)--(32u,y*u) withpen pencircle scaled (2u) withcolor cyan;
+    fill folder scaled 0.75 shifted (31u,(y-5)*u) withcolor cyan;
+  endfor;
+  fill folder scaled 1.3 shifted (13u,63u) withcolor cyan;
+  % the text
+  fill (unitsquare xscaled (30u) yscaled (42u)) shifted (49u,18u) withcolor navy;
+  for y = 53, 46, 32, 25:
+    draw (53u,y*u)--(if (y=46) or (y=25): 67u else: 74u fi,y*u) withpen pencircle scaled (2u) withcolor tint;
+  endfor;
+  draw (53u,39u)--(70u,39u) withpen pencircle scaled (2.4u) withcolor cyan;
+\stopuniqueMPgraphic
+\defineoverlay[vddlogo][\uniqueMPgraphic{vddlogo}]
+\def\vddLogo#1{\framed[frame=off,offset=overlay,width=#1,height=#1,background=vddlogo]{}}
+
+% --- Labels --------------------------------------------------------------
+\setuplabeltext[de][
+  dd_page=Seite,
+  dd_roi=Verzeichnis der IDs,
+  dd_doc_end={},
+  vdd_appendix=Anhang,
+  vdd_document=Dokument,
+  vdd_date=Stand,
+  vdd_revision=Revision,
+  vdd_licence=Lizenz]
+\setuplabeltext[en][
+  dd_page=Page,
+  dd_toc=Table of Contents,
+  dd_roi=Index of IDs,
+  dd_doc_end={},
+  vdd_appendix=Appendix,
+  vdd_document=Document,
+  vdd_date=As of,
+  vdd_revision=Revision,
+  vdd_licence=License]
+
+% --- Text ----------------------------------------------------------------
+\setupbodyfont[10pt]
+\setuphead[section][color=vddNavy,style={\bf\switchtobodyfont[18pt]},after={\blank[big]}]
+\setuphead[subsection][color=vddNavy,style={\bf\switchtobodyfont[14pt]}]
+\setuphead[subsubsection][color=vddNavy,style={\bf\switchtobodyfont[12pt]}]
+\setuphead[subsubsubsection,subsubsubsubsection,subsubsubsubsubsection][color=vddNavy]
+\setuphead[title][color=vddNavy,style={\bf\switchtobodyfont[16pt]}]
+\setupitemize[each][color=vddLink]
+\setupxtable[framecolor=vddGrey,rulethickness=.3pt]
+
+% Head of a requirement: short text, status and priority; the ID stands in
+% the margin (DocDir, aliasScope article).
+% #1 short text  #2 colour of the status  #3 status  #4 priority
+\definecolor[vddDone][x=1D7A46]
+\definecolor[vddOpen][x=B36B00]
+\definecolor[vddDropped][x=8A2B2B]
+\def\vddRequirement#1#2#3#4{%
+  \blank[medium]%
+  \noindentation
+  {\bf\color[vddNavy]{#1}}\hfill
+  {\switchtobodyfont[8pt]\color[#2]{#3}\doifnot{#4}{}{\doifnot{#3}{}{ · }\color[vddGrey]{#4}}}%
+  \par\blank[small,samepage]}
+
+% --- Layouts of the meta data (DOC-007) ----------------------------------
+% \vddHead<layout>{kind}{short text}{badges}, the text of the element,
+% \vddFoot<layout>{\vddField<layout>{label}{value} ...}
+\def\vddBadge#1#2{\hskip1.5mm\raise.8mm\hbox{\inframed[framecolor=#1,rulethickness=.4pt,
+  strut=no,height=4mm,offset=0pt,loffset=1mm,roffset=1mm,align={middle,lohi}]{\switchtobodyfont[7pt]\color[#1]{#2}}}}
+\def\vddKind#1{\doifnot{#1}{}{{\switchtobodyfont[7pt]\color[vddGrey]{#1}}\hskip2mm}}
+\defineframed[vddBar][width=\textwidth,frame=off,leftframe=on,framecolor=vddCyan,rulethickness=2pt,
+  align={flushleft,nothyphenated,verytolerant},offset=1.5mm,loffset=3mm]
+
+% card: title bar, text, box with the fields
+\def\vddHeadcard#1#2#3{%
+  \blank[big]%
+  \dontleavehmode\vddBar[background=color,backgroundcolor=vddTint]{\vddKind{#1}{\bf\color[vddNavy]{#2}}\hfill#3}%
+  \par\blank[small,samepage]}
+\def\vddFootcard#1{%
+  \blank[small,samepage]%
+  \dontleavehmode\vddBar{\switchtobodyfont[8pt]\setupinterlinespace[line=11pt]#1}%
+  \par\blank[big]}
+\def\vddFieldcard#1#2{{\color[vddGrey]{#1:} #2}\hskip4mm plus 2mm\relax}
+
+% table: title, text, one row per field
+\def\vddHeadtable#1#2#3{%
+  \blank[big]%
+  \noindentation\vddKind{#1}{\bf\color[vddNavy]{#2}}\par\blank[small,samepage]}
+\def\vddFoottable#1{%
+  \blank[small,samepage]%
+  \start\switchtobodyfont[8pt]\setupinterlinespace[line=11pt]%
+  \bTABLE[framecolor=vddGrey,rulethickness=.3pt,offset=.8mm,align={flushleft,nothyphenated}]#1\eTABLE
+  \stop\blank[big]}
+\def\vddFieldtable#1#2{\bTR\bTD[width=.25\textwidth,background=color,backgroundcolor=vddTint]#1\eTD\bTD[width=.75\textwidth]#2\eTD\eTR}
+
+% compact: title and one small line
+\def\vddHeadcompact#1#2#3{%
+  \blank[medium]%
+  \noindentation{\bf\color[vddNavy]{#2}}\hfill#3\par\blank[small,samepage]}
+\def\vddFootcompact#1{%
+  \start\setupalign[flushleft,nothyphenated,verytolerant]\switchtobodyfont[7pt]\setupinterlinespace[line=9pt]%
+  \noindentation\color[vddGrey]{#1}\par\stop\blank[medium]}
+\def\vddFieldcompact#1#2{#1: #2\hskip3mm plus 1mm\relax}
+
+% --- Appendices ----------------------------------------------------------
+% Documents of tools/docdir/VDDHandbuch after the first one, each with its
+% own title page and table of contents; vdd-pdf.xslt sets \vddAppendices.
+\def\vddIfAppendix#1#2{\doifelsenothing{\namedstructureuservariable{part}{vdd_appendix}}{#2}{#1}}
+\def\vddAppendixLabel{\labeltext{vdd_appendix} \namedstructureuservariable{part}{vdd_appendix}}
+\def\vddAppendix#1#2{%
+  \noindentation\hbox to \textwidth{\bf\goto{\hbox to 24mm{\labeltext{vdd_appendix} #1\hss}#2}[vdd_appendix_#1]\hfill\at[vdd_appendix_#1]}\par\blank[small]}
+\def\ddTOC{%
+  \starttitle[title=\labeltext{dd_toc} \hfill \labeltext{dd_page}]
+    \placesummary
+    \vddIfAppendix{}{\doifdefined{vddAppendices}{\blank[big]\vddAppendices}}
+  \stoptitle}
+
+% --- Header and footer ---------------------------------------------------
+\def\ddHeader{\startsetups[headertext]\stopsetups}
+\def\ddFooter{\startsetups[footertext]\stopsetups}
+
+\def\ddHeaderSection{%
+  \startsetups[headertext]
+    \framed[frame=off,bottomframe=on,framecolor=vddCyan,rulethickness=.8pt,
+      width=\textwidth,offset=0pt,boffset=1.5mm,align=normal]
+      {\switchtobodyfont[8pt]\lower1.4mm\hbox{\vddLogo{6mm}}\hskip2mm
+       \color[vddNavy]{\vddIfAppendix{\vddAppendixLabel\ · }{}\namedstructurevariable{part}{title}}\hfill}
+  \stopsetups}
+
+\def\ddFooterSection{%
+  \startsetups[footertext]
+    \switchtobodyfont[8pt]\color[vddGrey]{%
+      \doifnot{\namedstructureuservariable{part}{vdd_date}}{}
+        {\labeltext{vdd_date} \namedstructureuservariable{part}{vdd_date}\quad}%
+      GPL-3.0-or-later\hfill
+      \labeltext{dd_page} \pagenumber{} \labeltext{dd_of} \totalnumberofpages}
+  \stopsetups}
+
+% --- Title page ----------------------------------------------------------
+% Without DocDir's label "For internal use only": the documents are public.
+\startuniqueMPgraphic{vddcover}
+  StartPage;
+    path band;
+    band := (0,PaperHeight)--(PaperWidth,PaperHeight)--(PaperWidth,.52PaperHeight)--(0,.46PaperHeight)--cycle;
+    fill band withcolor (5/255,23/255,55/255);
+    draw (0,.46PaperHeight)--(PaperWidth,.52PaperHeight) withpen pencircle scaled 3pt withcolor (31/255,182/255,198/255);
+  StopPage;
+\stopuniqueMPgraphic
+\defineoverlay[vddcover][\uniqueMPgraphic{vddcover}]
+
+\def\vddCoverRow#1#2{\doifnot{#2}{}{%
+  \dontleavehmode\hbox to 32mm{\color[vddGrey]{\labeltext{#1}}\hss}#2\par\blank[small]}}
+
+\def\ddTitlePage{%
+  \ddHeader\ddFooter % none on the title page, also not those of the document before
+  \vddIfAppendix{\expanded{\pagereference[vdd_appendix_\namedstructureuservariable{part}{vdd_appendix}]}}{}%
+  \setupbackgrounds[page][background=vddcover]%
+  \start
+  \setupalign[flushleft,nothyphenated]%
+  \blank[12mm,force]%
+  \noindentation\vddLogo{32mm}%
+  \blank[4mm]%
+  \dontleavehmode\vbox to 51mm{%
+    \hsize\textwidth\vss
+    \switchtobodyfont[26pt]\setupinterlinespace[line=32pt]\bf\raggedright
+    \vddIfAppendix{{\switchtobodyfont[16pt]\color[vddCyan]{\vddAppendixLabel}}\endgraf}{}%
+    \color[white]{\namedstructurevariable{part}{title}}\endgraf}%
+  \blank[69mm]%
+  \vddCoverRow{vdd_document}{\namedstructureuservariable{part}{vdd_alias}}%
+  \vddCoverRow{vdd_date}{\namedstructureuservariable{part}{vdd_date}}%
+  \vddCoverRow{vdd_revision}{{\tt\namedstructureuservariable{part}{vdd_revision}}}%
+  \vddCoverRow{vdd_licence}{GPL-3.0-or-later}%
+  \stop
+  \page
+  \setupbackgrounds[page][background=]}

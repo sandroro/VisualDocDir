@@ -109,12 +109,14 @@ fn editor_messages_plans_and_undo() {
     assert_eq!(opened.lock().unwrap().as_slice(), ["https://jira.example/browse/X-1"]);
     // A build without a collection (flake.nix) fails with the reason.
     let out = h.handle(&sid, &json!({ "type": "build", "stage": "html" }));
-    assert_eq!(of_type(&out, "buildState").unwrap()["state"], "running");
-    let mut state = Value::Null;
+    // Usually "running"; the build can also have failed before the answer.
+    let mut state = of_type(&out, "buildState").unwrap().clone();
     for _ in 0..100 {
+        if state["state"] != "running" {
+            break;
+        }
         if let Some(b) = of_type(&h.handle(&sid, &json!({ "type": "poll" })), "buildState") {
             state = b.clone();
-            break;
         }
         std::thread::sleep(std::time::Duration::from_millis(50));
     }

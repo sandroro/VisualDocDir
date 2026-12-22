@@ -1,0 +1,12 @@
+# Findings of osv-scanner that are accepted, each with a reason (NFR-008).
+# See .github/workflows/security.yml
+
+# Unmaintained, no known vulnerability.
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0543"
+reason = "chrono is unmaintained. Only an optional dependency in Cargo.lock, in no build of VisualDocDir."
+
+# Unmaintained, no known vulnerability.
+[[IgnoredVulns]]
+id = "RUSTSEC-2024-0449"
+reason = "unsafe-libyaml (through serde_yaml) is unmaintained, no fixed version exists. Reads meta.yaml and settings of the opened collection. To be replaced by a parser in safe Rust."

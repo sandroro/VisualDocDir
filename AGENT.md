@@ -26,8 +26,10 @@ editors/vim       Neovim (Lua) and Vim/coc.nvim configurations for vdd-lsp (PLT-
 doc/VDDReq        requirements spec (DocDir document)   doc/VDDMan  manual → extension README
 doc/VDDSchema*    generated schema docs                 schemas/    shipped RelaxNG meta schemas
 templates/        document templates                    tools/      offline image/cache, Jira mock, DOORS sample, feature GIFs, app package, Neovim test
-external/DocDir   DocDir as git submodule (same commit as flake.lock and DOCDIR_COMMIT)
-.github/workflows ci.yml (Linux, Windows, DocDir build), release.yml (tag v<version> → GitHub release)
+docdir.toml       documents of doc/ for DocDir: outputs, schemas, template (tools/docdir)
+external/DocDir   DocDir (fork sandroro/DocDir) as git submodule (same commit as flake.lock, DOCDIR_COMMIT and .github/actions/docdir)
+.github/workflows ci.yml (Linux, Windows, DocDir build), docs.yml (PDF/HTML of doc/), release.yml (tag v<version> → GitHub release), security.yml (NFR-008), docdir-update.yml (NFR-009)
+.github/rulesets  rules of main, develop (Git Flow, required checks) and tags v*, applied by apply.sh
 ```
 
 ## Rules
@@ -39,7 +41,12 @@ external/DocDir   DocDir as git submodule (same commit as flake.lock and DOCDIR_
 - **UUIDs are identity.** Every fragment has `name.txt` (`urn:uuid:<v4>`).
   Never regenerate or copy one; new fragments get a fresh UUIDv4. Users see
   speaking names, never UUIDs.
-- **Every delivery bumps the version** in `Cargo.toml`, both `package.json`
+- **Git Flow** (CONTRIBUTING.md, "Branches"): work on `feature/<topic>` from
+  `develop`, pull request to `develop`, **squash merge only**. `main` holds
+  releases and gets merge commits from `release/<version>` and
+  `hotfix/<version>` only. Never push to `develop` or `main`.
+- **Every release bumps the version** (on `release/*` or `hotfix/*`; features
+  only add to `## Unveröffentlicht` in the CHANGELOG) in `Cargo.toml`, both `package.json`
   and both `package-lock.json` (lines 3 and 9), adds a `CHANGELOG.md` entry
   (German) and a VSIX `editors/vscode/visualdocdir-<version>.vsix`. Scheme
   since 26.1.0: `<major>.<minor>.<patch>` as the VS Code Marketplace wants
@@ -51,7 +58,7 @@ external/DocDir   DocDir as git submodule (same commit as flake.lock and DOCDIR_
   `doc/VDDReq` and is described in `doc/VDDMan`; set `req:status` honestly
   (only `implemented` when fully done).
 - **Commit only when asked** (or the user clearly agreed); work on a branch,
-  not `main`. Collaboration happens only via branches and pull requests.
+  not `main` or `develop`. Collaboration happens only via branches and pull requests.
 - **Secrets never in settings, repo or logs** – VS Code secret store; to
   tools only as temporary files that are always deleted.
 - **Air-gapped target network.** No telemetry, no runtime downloads; builds
@@ -86,6 +93,7 @@ cargo run -q -p vdd-cli -- check doc                               # 0 errors, 0
 # release: cargo build --release -p vdd-lsp; cp target/release/vdd-lsp.exe editors/vscode/server/
 (cd editors/vscode && npm run package)                             # VSIX
 node tools/licenses/generate.mjs        # after dependency changes (CI runs --check)
+tools/security/check.sh workflows secrets   # Nix; `dependencies` needs api.osv.dev (NFR-008)
 tools/linux-test/run.sh                 # Linux check in Docker (tests, clippy, Neovim; Linux server for the VSIX)
 ```
 

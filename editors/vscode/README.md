@@ -671,15 +671,17 @@ Ist das Ziel seither geändert, erscheint eine Warnung; die Schnellkorrektur set
 - Der DOORS-Import ist mit Beispieldaten im Format von `gather-doors` getestet, noch nicht mit einer echten Aufzeichnung. `gather-doors` direkt aus VisualDocDir braucht DocDirs DOORS-Client im Nix-Store.
 - In Vim und Neovim gibt es keinen visuellen Editor und kein Rückgängig über mehrere Dateien (dafür Git); Einfügen von Bildern, Tabellen und Diagrammen, Vorlagen, Build und Importe sind dort nicht als Befehle verfügbar.
 
-## Anhang: Metadaten-Schemata
+## Anhänge: Metadaten-Schemata
 
-VisualDocDir liefert folgende Schemata mit; jedes ist in einem eigenen Dokument beschrieben:
+VisualDocDir liefert folgende Schemata mit; jedes ist in einem eigenen Dokument beschrieben, das im PDF des Handbuchs als Anhang folgt:
 
 - *Metadaten-Schema `req`: Anforderungen*
 - *Metadaten-Schema `tc`: Testfälle*
 - *Metadaten-Schema `glo`: Glossar und Abkürzungen*
 - *Metadaten-Schema `bib`: Literaturangaben*
 - *Metadaten-Schema `kdm`: Dokumentkopf (KDM)*
+
+Jedes Dokument zeigt Felder, zulässige Werte, den Quelltext und ein Beispiel-Element in drei Darstellungen: Karte, Tabelle und Kompakt. In Dokumenten mit den Vorlagen aus `tools/docdir` wählt die Klasse `vdd-card`, `vdd-table` oder `vdd-compact` in der `class.list` eines Elements die Darstellung seiner Metadaten.
 
 Die Dokumente werden mit `vdd schema-doc doc` aus den Schemadateien erzeugt.
 

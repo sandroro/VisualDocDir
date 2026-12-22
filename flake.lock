@@ -2,20 +2,20 @@
   "nodes": {
     "docdir": {
       "inputs": {
-        "nixpkgs": "nixpkgs_2"
+        "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1737721449,
-        "narHash": "sha256-joTiyC/+a4pLpYMwMwHVcHTXqliFJyHclvxOTxGi1Wo=",
-        "owner": "HENSOLDT-MDS-Division",
+        "lastModified": 1797940642,
+        "narHash": "sha256-uKTK9A3/cf0wQVMLbx5t9epRyRY/K75JR19QRMLQXl0=",
+        "owner": "sandroro",
         "repo": "DocDir",
-        "rev": "e3e68e1efe84bface8f0a1ac92b41be4ca03329f",
+        "rev": "15770bd50c6582e5e28bd1d0a35ad0d393e83622",
         "type": "github"
       },
       "original": {
-        "owner": "HENSOLDT-MDS-Division",
+        "owner": "sandroro",
         "repo": "DocDir",
-        "rev": "e3e68e1efe84bface8f0a1ac92b41be4ca03329f",
+        "rev": "15770bd50c6582e5e28bd1d0a35ad0d393e83622",
         "type": "github"
       }
     },
@@ -56,6 +56,22 @@
     },
     "nixpkgs": {
       "locked": {
+        "lastModified": 1797719385,
+        "narHash": "sha256-UgwRsfGoNoMjKFOyAY/xWPsF2XcxUUAt54h///W4ceU=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "278fc0985ac9e8660f513971a9192699f0b63dd1",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "278fc0985ac9e8660f513971a9192699f0b63dd1",
+        "type": "github"
+      }
+    },
+    "nixpkgs_2": {
+      "locked": {
         "lastModified": 1796288735,
         "narHash": "sha256-T8KUB70oTLD9fjeCP0yS2gNVD4FiVTParnFUtZy42oI=",
         "owner": "nixos",
@@ -70,28 +86,12 @@
         "type": "github"
       }
     },
-    "nixpkgs_2": {
-      "locked": {
-        "lastModified": 1678703398,
-        "narHash": "sha256-Y1mW3dBsoWLHpYm+UIHb5VZ7rx024NNHaF16oZBx++o=",
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "67f26c1cfc5d5783628231e776a81c1ade623e0b",
-        "type": "github"
-      },
-      "original": {
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "67f26c1cfc5d5783628231e776a81c1ade623e0b",
-        "type": "github"
-      }
-    },
     "root": {
       "inputs": {
         "docdir": "docdir",
         "flake-parts": "flake-parts",
         "import-tree": "import-tree",
-        "nixpkgs": "nixpkgs"
+        "nixpkgs": "nixpkgs_2"
       }
     }
   },

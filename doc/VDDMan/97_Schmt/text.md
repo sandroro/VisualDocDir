@@ -1,1 +1,1 @@
-# Anhang: Metadaten-Schemata
+# Anhänge: Metadaten-Schemata
