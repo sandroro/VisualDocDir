@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { PINS, REPO, addToChangelog, checkLocks, compareVersions, currentPin, imageRun, narHash, newestTag, parseRaw, raisePins } from './update.mjs';
+import { PINS, REPO, addToChangelog, attestationArgs, checkLocks, compareVersions, currentPin, imageRun, narHash, newestTag, parseRaw, raisePins } from './update.mjs';
 
 const root = new URL('../../', import.meta.url);
 const read = (f) => fs.readFileSync(new URL(f, root), 'utf8');
@@ -25,6 +25,17 @@ test('image: only a successful push of the tag in the fork itself', () => {
   for (const bad of [{ event: 'workflow_dispatch' }, { head_branch: 'main' }, { head_sha: b }, { conclusion: 'failure' }, { head_repository: { full_name: 'x/DocDir' } }]) {
     assert.equal(imageRun([{ ...run, ...bad }], '1.1.0', a), undefined, JSON.stringify(bad));
   }
+});
+
+test('attestation: workflow, tag and commit are fixed', () => {
+  const args = attestationArgs(u).join(' ');
+  for (const part of [
+    `verify oci://ghcr.io/sandroro/docdir@${u.digest} --repo ${REPO}`,
+    `--signer-workflow ${REPO}/.github/workflows/image.yml`,
+    '--source-ref refs/tags/v9.8.7',
+    `--source-digest ${c}`,
+    '--deny-self-hosted-runners',
+  ]) assert.ok(args.includes(part), part);
 });
 
 test('every pinned file is raised, nothing of the old version stays', () => {

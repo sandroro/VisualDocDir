@@ -91,6 +91,7 @@ Applies to builds (`editors/vscode/src/build.ts`), imports (`importer.ts`,
   names the version goes into `PINS` of `tools/docdir-update/update.mjs`.
   By hand on a clean tree: `node tools/docdir-update/update.mjs prepare <dir>`
   (Nix, `gh`; `SKIP_WAIT=true` without the waiting period), changes stay staged.
+  A release without a valid attestation of its image is refused (v1.0.0 has none).
   The job with write access never runs Nix or code of DocDir – keep it so.
 
 ## Offline (air-gapped)

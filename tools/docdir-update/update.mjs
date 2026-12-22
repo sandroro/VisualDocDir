@@ -102,6 +102,26 @@ async function imageDigest(commit) {
   return digest;
 }
 
+/**
+ * `gh` arguments: the image must be signed by the workflow `image` of the fork,
+ * run for the tag of the release and its commit.
+ */
+export function attestationArgs(u) {
+  return [
+    ...['attestation', 'verify', `oci://ghcr.io/${REPO.toLowerCase()}@${u.digest}`, '--repo', REPO],
+    ...['--signer-workflow', `${REPO}/.github/workflows/image.yml`, '--source-ref', `refs/tags/v${u.version}`],
+    ...['--source-digest', u.commit, '--deny-self-hosted-runners'],
+  ];
+}
+
+function checkAttestation(u) {
+  try {
+    run('gh', attestationArgs(u));
+  } catch {
+    throw new Error(`v${u.version}: no valid attestation for the image ${u.digest}`);
+  }
+}
+
 /** Bare clone of the fork: only read with git, nothing of it is executed. */
 function fetchDocDir() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'docdir-update-'));
@@ -141,7 +161,9 @@ async function discover(dir) {
     console.log(`v${tag.version}: published ${days.toFixed(1)} days ago, waiting for ${WAIT_DAYS}`);
     return undefined;
   }
-  return { version: tag.version, commit: tag.commit, digest: await imageDigest(tag.commit), old };
+  const u = { version: tag.version, commit: tag.commit, digest: await imageDigest(tag.commit), old };
+  checkAttestation(u);
+  return u;
 }
 
 /** New text of a file of PINS. */
@@ -326,7 +348,7 @@ DocDir ${u.old.version} → **${u.version}** (NFR-009), an allen Stellen gemeins
 
 - Änderungen in DocDir: https://github.com/${REPO}/compare/${u.old.commit}...${u.commit}
 - Commit \`${u.commit}\`, liegt auf \`main\` und enthält die bisherige Version
-- Image \`${u.digest}\`
+- Image \`${u.digest}\`, Herkunft durch signierten Nachweis von DocDir bestätigt
 - Schemas: ${schemas.length ? `geändert (${schemas.join(', ')}). Die Schema-Dokumente unter \`doc/VDDSchema*\` neu erzeugen, siehe doc/AGENT.md.` : 'unverändert'}
 
 Automatisch erzeugt, wird nie automatisch übernommen. Vor dem Merge:
