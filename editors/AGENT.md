@@ -17,6 +17,8 @@ call Nix/Docker – read [tools/AGENT.md](../tools/AGENT.md) before touching
   `crates/vdd-app/src/server.rs` (`source_page`, `SOURCE_CSS`), its server
   side in `source.rs`. Only LF ends a line there (`lineSeparator`), so pasted
   CRLF must be converted (`clipboardInputFilter`).
+- Colours only as `var(--vscode-…, <light>)`; a new one needs a dark value in
+  `crates/vdd-app/src/theme.rs` (PLT-009, a test checks).
 - `editors/web/src/clipboard.ts` (EDT-022): copy/paste goes through `toDOM`/
   `parseDOM` of `schema.ts`; a new node, mark or attribute needs both, or it is
   lost on paste.

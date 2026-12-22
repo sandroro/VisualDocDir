@@ -13,6 +13,8 @@ use serde::{Deserialize, Serialize};
 pub struct Settings {
     /// UI language (`de`, `en`); empty: German.
     pub lang: String,
+    /// Light or dark mode (PLT-009): `light`, `dark`; else the system decides.
+    pub theme: String,
     /// Own keys of editor actions (action id → key, "" disables).
     pub keybindings: BTreeMap<String, String>,
     /// Recently opened folders, newest first.
@@ -39,6 +41,7 @@ impl Default for Settings {
     fn default() -> Self {
         Settings {
             lang: String::new(),
+            theme: "system".into(),
             keybindings: BTreeMap::new(),
             recent: Vec::new(),
             browser: String::new(),

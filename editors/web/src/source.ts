@@ -304,7 +304,7 @@ function editor(info: Info): EditorView {
 
   const darkMedia = window.matchMedia?.('(prefers-color-scheme: dark)');
   const theme = new Compartment();
-  const themeNow = () => EditorView.theme({}, { dark: darkMedia?.matches ?? false });
+  const themeNow = () => EditorView.theme({}, { dark: document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : (darkMedia?.matches ?? false) });
 
   const view: EditorView = new EditorView({
     parent: $('src-edit'),
@@ -387,7 +387,10 @@ function editor(info: Info): EditorView {
   });
   saved = view.state.doc;
 
-  darkMedia?.addEventListener('change', () => view.dispatch({ effects: theme.reconfigure(themeNow()) }));
+  // The system's mode or the selection in the page (theme.js) changed.
+  const retheme = () => view.dispatch({ effects: theme.reconfigure(themeNow()) });
+  darkMedia?.addEventListener('change', retheme);
+  window.addEventListener('vdd-theme', retheme);
   $('src-save').addEventListener('click', () => void save());
   // On the window: also from the search panel.
   window.addEventListener('keydown', (e) => {

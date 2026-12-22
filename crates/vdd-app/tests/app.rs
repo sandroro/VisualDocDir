@@ -448,3 +448,33 @@ fn create_dialog_with_personal_types() {
     let plan = &of_type(&out, "response").unwrap()["result"];
     assert!(plan["creates"].as_array().unwrap().iter().any(|c| c["path"].as_str().unwrap().replace('\\', "/").ends_with(".vdd/types/Einleitung/type.json")), "{plan}");
 }
+
+/// PLT-009: the chosen mode is saved and in every page; unknown values follow the system.
+#[test]
+fn light_and_dark_mode() {
+    let base = fixture("theme");
+    let (h, _) = host(&base);
+    let mut s = Server::new(h, base.join("media"), "secret".into());
+    let _listener = s.bind(0).unwrap();
+    let hostname = format!("127.0.0.1:{}", s.port);
+    let cookie = format!("{}=secret", s.cookie_name());
+    let auth = [("host", hostname.as_str()), ("cookie", cookie.as_str())];
+    let source = format!("/source?path={}", vdd_app::server::url_encode(&base.join("Spec/text.md").to_string_lossy()));
+    let edit = format!("/edit?doc={}", vdd_app::server::url_encode(&base.join("Spec").to_string_lossy()));
+    let pages = || ["/", "/imports", source.as_str(), edit.as_str()].map(|p| String::from_utf8(s.respond(&request("GET", p, &auth, "")).body).unwrap());
+    let set = |theme: &str| s.respond(&request("POST", "/theme", &auth, &json!({ "theme": theme }).to_string())).status;
+
+    for p in pages() {
+        assert!(p.contains("<html lang=\"de\">") && p.contains("prefers-color-scheme: dark") && p.contains("/theme.js"), "{p}");
+    }
+    assert_eq!(set("dark"), 200);
+    assert_eq!(Settings::load(&base.join(".config")).theme, "dark");
+    for p in pages() {
+        assert!(p.contains("<html lang=\"de\" data-theme=\"dark\">"), "{p}");
+    }
+    assert_eq!(set("bunt"), 200);
+    assert_eq!(Settings::load(&base.join(".config")).theme, "system");
+    // Only the app's own window may change it.
+    assert_eq!(s.respond(&request("POST", "/theme", &[("host", &hostname)], "{}")).status, 403);
+    let _ = fs::remove_dir_all(&base);
+}
