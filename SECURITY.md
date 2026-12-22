@@ -25,6 +25,11 @@ You will get an acknowledgement as soon as possible, usually within a
 week. We will keep you informed, agree on a disclosure date with you and
 credit you in the release notes unless you prefer otherwise.
 
+## Automated checks
+
+Every change is checked for insecure workflows, credentials and known
+vulnerabilities of the dependencies, see [Checks](README.md#checks).
+
 ## Scope
 
 In scope, for example:

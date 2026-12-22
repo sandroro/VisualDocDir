@@ -193,9 +193,21 @@ Applies to builds (`editors/vscode/src/build.ts`), imports (`importer.ts`,
   The VSIX gets `LICENSE` + the file via `npm run build:legal`, the app
   packages via `package.sh` / `package-linux.sh`.
 - `.github/workflows/ci.yml`: Linux (tests, clippy `-D warnings`, `vdd check
-  doc`, web/extension tests, license check, Neovim `stable` test), DocDir
+  doc`, web/extension tests, license check, Neovim test with a pinned version and checksum), DocDir
   build (PRs, develop and main only), Windows (GNU toolchain, MinGW from MSYS2 as
   `MINGW_BIN` for `package.sh`, tests, VSIX + zip as artifacts).
+- `.github/workflows/security.yml` (NFR-008) runs `tools/security/check.sh`:
+  actionlint, zizmor (pedantic), gitleaks over the history, osv-scanner over
+  `Cargo.lock` and `package-lock.json`, with the tools of the flake's nixpkgs.
+  Rules for workflows: actions pinned to a commit with the version as
+  comment, `permissions: {}` at the top and named rights with a reason per
+  job, `persist-credentials: false`, `${{ }}` values only through `env`, no
+  caches in `release.yml`. Accept a vulnerability only with a reason in
+  `osv-scanner.toml`. A job that is a required check is listed by its name
+  in `.github/rulesets/*.json`.
+- Dependencies: Dependabot (`.github/dependabot.yml`) proposes updates seven
+  days after their release; by hand the same: `npm install --before=<date>`.
+  GitHub reads this file and the weekly schedule from the default branch only.
 - `.github/workflows/release.yml` on tag `v*`: musl server (Linux) → Windows
   package and VSIX with both servers, Linux app tar.gz (`package-linux.sh`
   on ubuntu-22.04, smoke test of the unpacked archive) → `gh release create`
