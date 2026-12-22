@@ -37,8 +37,12 @@ export const SCENES = [
       await r.key('End', 100);
       await r.caption('Strg+Eingabe: neues Fragment danach – Verzeichnis, Name und UUID legt VisualDocDir an');
       await r.hold(900);
-      await r.key('Ctrl+Enter', 1200);
+      await r.key('Ctrl+Enter', 700);
+      await r.caption('Im Anlege-Dialog Typ, Name und Metadaten wählen – oder einfach übernehmen');
+      await r.hold(1200);
+      await r.click('.vdd-overlay button', 'Anlegen', { wait: 1200 });
       await r.overlay();
+      await r.caption('Gleich weiterschreiben');
       // The new fragment holds a placeholder "…" with the cursor in it.
       await r.key('End', 50);
       await r.key('Shift+Home', 100);

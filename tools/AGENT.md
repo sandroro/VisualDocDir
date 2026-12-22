@@ -110,7 +110,12 @@ Applies to builds (`editors/vscode/src/build.ts`), imports (`importer.ts`,
   git repo, starts `vdd-app --no-window`, drives headless Edge over CDP
   (`cdp.mjs`, Node 22 global WebSocket) and writes
   `editors/vscode/images/features/<id>.gif` plus the poster `object.png`
-  next to each `animation.txt` in doc/VDDMan; then regenerate the README.
+  next to each `animation.txt` in doc/; then regenerate the READMEs.
+- The recorder keeps every step and caption for at least 1.2 s before the next
+  click, drag or shortcut (`STEP` in `record.mjs`, DOC-004); scenes only add
+  `hold` for more.
+- Linux without Edge: `BROWSER=<chromium>`; as root a wrapper that passes
+  `--no-sandbox`.
 - Scenes in `scenes.mjs`; PNG/GIF codecs in `gif.mjs` (no dependencies).
 - Temp paths are masked as `C:\Projekte` – the GIFs must never show user
   names or local paths. Check a few frames (PIL) after recording.

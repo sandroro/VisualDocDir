@@ -1,1 +1,2 @@
 Die Funktionen von VisualDocDir müssen in einer Feature-Dokumentation mit animierten Bildern (GIF) gezeigt werden, die die Bedienschritte im Editor vorführen. Die GIFs müssen reproduzierbar aus beschriebenen Szenarien erzeugt werden (ohne manuelle Bildschirmaufnahme und ohne Netzwerkzugriff), damit sie nach Änderungen neu erzeugt werden können, und im Handbuch und in der README der Extension erscheinen.
+Zwischen zwei Bedienschritten (Klick, Ziehen, Tastenkürzel) muss mindestens eine Sekunde vergehen, damit man der Vorführung folgen kann.
