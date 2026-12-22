@@ -1,5 +1,5 @@
 //! Export of a DocDir article to GitHub Markdown (DOC-002), e.g. to generate
-//! the README of the VS Code extension from the manual `doc/VDDMan`.
+//! the READMEs from the manuals `doc/VDDMan*`.
 //!
 //! DocDir itself renders PDF, HTML and lists, but no Markdown. The export
 //! works on the WorkingDir like DocDir: heading levels follow the fragment

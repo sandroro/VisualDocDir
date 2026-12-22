@@ -15,8 +15,8 @@ Dokumentvorlagen und Fragmenttypen liegen in **Konfigurationsordnern**. Jeder ha
 **Wo VisualDocDir sucht**, in dieser Reihenfolge – bei gleichem Namen gewinnt der erste:
 
 1. `.vdd/` im Repository-Root – der Normalfall: Dokumentation und Konfiguration liegen beim Code und werden mit ihm versioniert.
-2. Die Ordner aus `.vdd/config.json`, z. B. `{"include": ["../gemeinsame-vorlagen", "Z:/Vorlagen/VDD"]}`. Relative Pfade gelten ab dem Repository-Root, absolute zeigen nach außen (etwa auf ein Netzlaufwerk für mehrere Projekte). Weil der Verweis im Repository steht, sehen VS Code, die Standalone-Anwendung und Vim dieselben Ordner.
-3. Persönliche Ordner, die nicht ins Repository gehören: VS Code `visualdocdir.configDirs`, Standalone-Anwendung `configDirs` in `settings.json`, Neovim `init_options = { configDirs = { … } }`.
+2. Die Ordner aus `.vdd/config.json`, z. B. `{"include": ["../gemeinsame-vorlagen", "Z:/Vorlagen/VDD"]}`. Relative Pfade gelten ab dem Repository-Root, absolute zeigen nach außen (etwa auf ein Netzlaufwerk für mehrere Projekte). Weil der Verweis im Repository steht, sehen alle dieselben Ordner, auch in der Standalone-Anwendung und in Vim.
+3. Persönliche Ordner, die nicht ins Repository gehören: Einstellung `visualdocdir.configDirs`.
 4. Die mitgelieferten Vorlagen und Typen (Anforderung, Testfall, Kapitel mit Einleitung).
 
 Erlaubt sind nur lokale Ordner und Netzlaufwerke, keine URLs (Air-Gap). Ein fehlender Ordner erscheint als Hinweis im Anlege-Dialog.

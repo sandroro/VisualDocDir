@@ -1,0 +1,1 @@
+Die Einstellungen – Sprache, eigene Tastenkürzel (`keybindings`), zuletzt geöffnete Ordner, Build (`build`), Importquellen (`imports`), der Offline-Modus (`offline`, siehe „Offline-Betrieb“), persönliche Konfigurationsordner (`configDirs`) und optional der Pfad des Browsers (`browser`) – stehen in `%APPDATA%\VisualDocDir\settings.json` (Linux: `~/.config/visualdocdir`).

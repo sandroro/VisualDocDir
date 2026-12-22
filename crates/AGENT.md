@@ -152,6 +152,6 @@ editors), `vdd-app` (standalone app, PLT-004). See the root [AGENT.md](../AGENT.
   that writes content files.
 - Code that only compiles on one OS (`#[cfg(windows)]`) must keep Linux
   clippy clean: `tools/linux-test/run.sh` and the CI run it.
-- `tests/readme.rs` fails if `editors/vscode/README.md` or the schema docs
+- `tests/readme.rs` fails if a README generated from a manual or the schema docs
   are outdated – regenerate (see doc/AGENT.md), don't edit them.
 - Clippy must be clean including tests (`--all-targets`).

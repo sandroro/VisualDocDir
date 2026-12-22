@@ -47,8 +47,11 @@ checks, imports); VisualDocDir connects it and never reimplements it.
 - **Air-gapped by design**: no telemetry, no downloads at runtime; offline
   build image and binary cache for networks without internet access.
 
-The full manual (German) is [`editors/vscode/README.md`](editors/vscode/README.md),
-generated from the DocDir document [`doc/VDDMan`](doc/VDDMan). The
+The manuals (German) are generated from DocDir documents:
+[VS Code extension and visual editor](editors/vscode/README.md)
+([`doc/VDDMan`](doc/VDDMan)), [standalone app](crates/vdd-app/README.md)
+([`doc/VDDManApp`](doc/VDDManApp)) and [Vim/Neovim](editors/vim/README.md)
+([`doc/VDDManVim`](doc/VDDManVim)). The
 requirements specification is [`doc/VDDReq`](doc/VDDReq).
 
 ## Install

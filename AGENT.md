@@ -24,6 +24,7 @@ editors/web       ProseMirror editor, bundled into editors/vscode/media
 editors/vscode    extension: language client, webview panel, build, import
 editors/vim       Neovim (Lua) and Vim/coc.nvim configurations for vdd-lsp (PLT-003)
 doc/VDDReq        requirements spec (DocDir document)   doc/VDDMan  manual → extension README
+doc/VDDManApp, doc/VDDManVim  manuals of the standalone app and Vim/Neovim → crates/vdd-app/README.md, editors/vim/README.md
 doc/VDDSchema*    generated schema docs                 schemas/    shipped RelaxNG meta schemas
 templates/        document templates                    tools/      offline image/cache, Jira mock, DOORS sample, feature GIFs, app package, Neovim test
 docdir.toml       documents of doc/ for DocDir: outputs, schemas, template (tools/docdir)
@@ -55,7 +56,8 @@ external/DocDir   DocDir (fork sandroro/DocDir) as git submodule (same commit as
   `main` publishes the release (the workflow takes the notes from the
   CHANGELOG section `## <version> – …` and refuses a tag ≠ Cargo version).
 - **Requirements first.** New behaviour gets or updates a requirement in
-  `doc/VDDReq` and is described in `doc/VDDMan`; set `req:status` honestly
+  `doc/VDDReq` and is described in the manual it concerns (`doc/VDDMan`, `VDDManApp`,
+  `VDDManVim`); set `req:status` honestly
   (only `implemented` when fully done).
 - **Commit only when asked** (or the user clearly agreed); work on a branch,
   not `main` or `develop`. Collaboration happens only via branches and pull requests.

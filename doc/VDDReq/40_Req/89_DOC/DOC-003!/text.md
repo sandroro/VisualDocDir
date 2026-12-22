@@ -1,1 +1,2 @@
-Die `README.md` der VS-Code-Extension muss aus dem Handbuch `VDDMan` generiert werden; ein automatisierter Test muss sicherstellen, dass die eingecheckte Datei dem generierten Stand entspricht.
+VS-Code-Extension, Standalone-Anwendung und Vim-/Neovim-Anbindung müssen je ein eigenes Handbuch als DocDir-Dokument haben (`VDDMan`, `VDDManApp`, `VDDManVim`), das nur beschreibt, was dort gilt.
+Ihre `README.md` müssen aus diesen Handbüchern generiert werden; ein automatisierter Test muss sicherstellen, dass die eingecheckten Dateien dem generierten Stand entsprechen.

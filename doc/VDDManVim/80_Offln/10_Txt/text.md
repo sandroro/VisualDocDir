@@ -1,0 +1,1 @@
+Der Language Server arbeitet immer offline und trennt sich unter Linux zusätzlich selbst vom Netz (eigener Netzwerk-Namespace). Vim und Neovim behalten ihr Netz. Ist die Isolation nicht verfügbar, meldet der Server das in seiner Fehlerausgabe.

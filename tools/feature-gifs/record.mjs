@@ -6,7 +6,7 @@
 // collection in a temporary Git repository, drives the editor in headless
 // Edge/Chromium over the DevTools protocol (with a drawn mouse pointer and
 // captions) and writes `editors/vscode/images/features/<scene>.gif` plus
-// the poster `object.png` next to every `animation.txt` in doc/VDDMan that
+// the poster `object.png` next to every `animation.txt` in doc/ that
 // names the GIF. No network, no npm packages; reproducible after changes.
 
 import { execFileSync, spawn } from 'node:child_process';
@@ -24,6 +24,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const OUT = path.join(ROOT, 'editors/vscode/images/features');
 const W = 1000;
 const H = 620;
+/** Shortest time (ms) a step or caption stays before the next click or shortcut. */
+const STEP = 1200;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function appBinary() {
@@ -43,7 +45,7 @@ function posterDirs(scene) {
       else if (e.name === 'animation.txt' && fs.readFileSync(p, 'utf8').trim().endsWith(`/${scene}.gif`)) out.push(d);
     }
   };
-  walk(path.join(ROOT, 'doc/VDDMan'));
+  walk(path.join(ROOT, 'doc'));
   return out;
 }
 
@@ -71,9 +73,26 @@ class Recorder {
     this.base = base;
     this.frames = [];
     this.pos = { x: W / 2, y: H / 2 };
+    /** Frame after which the last click, shortcut or caption is visible. */
+    this.stepAt = 0;
+  }
+
+  /**
+   * Before a click, drag or shortcut: the result of the step before (and the
+   * caption) stays for at least STEP, or nobody can follow the recording.
+   */
+  async settle() {
+    const shown = this.frames.slice(this.stepAt).reduce((n, f) => n + f.delay, 0);
+    if (shown < STEP) await this.hold(STEP - shown);
+  }
+
+  /** The last frame shows the result of a step. */
+  stepDone() {
+    this.stepAt = Math.max(0, this.frames.length - 1);
   }
 
   async frame(delay = 120) {
+    await this.mask();
     const png = await this.page.screenshot();
     const img = decodePng(png);
     this.frames.push({ rgba: img.rgba, delay });
@@ -110,6 +129,7 @@ class Recorder {
   async caption(text) {
     await this.page.eval(`(() => { const c = document.getElementById('gif-caption'); c.textContent = ${JSON.stringify(text)}; c.style.display = ${JSON.stringify(text ? 'block' : 'none')}; })()`);
     if (this.frames.length) await this.frame(120);
+    this.stepDone();
   }
 
   /** Center of the first element matching `sel` (and containing `text`). */
@@ -139,6 +159,7 @@ class Recorder {
   }
 
   async click(sel, text = null, opts = {}) {
+    await this.settle();
     const p = await this.at(sel, text, opts.where);
     await this.move(p, opts.steps ?? 12);
     await this.page.eval(`(() => { const r = document.getElementById('gif-ripple'); r.style.left='${p.x}px'; r.style.top='${p.y}px'; r.style.opacity='1'; })()`);
@@ -147,9 +168,11 @@ class Recorder {
     await sleep(opts.wait ?? 250);
     await this.frame(160);
     await this.page.eval(`document.getElementById('gif-ripple')?.style.setProperty('opacity', '0')`);
+    this.stepDone();
   }
 
   async drag(fromSel, fromText, toSel, toText) {
+    await this.settle();
     const a = await this.at(fromSel, fromText);
     const b = await this.at(toSel, toText);
     await this.move(a, 12);
@@ -159,6 +182,7 @@ class Recorder {
     await this.page.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: b.x, y: b.y, button: 'left', buttons: 0, clickCount: 1 });
     await sleep(300);
     await this.frame(200);
+    this.stepDone();
   }
 
   async type(text, perChar = 45) {
@@ -174,6 +198,9 @@ class Recorder {
   async key(combo, wait = 300) {
     const parts = combo.split('+');
     const key = parts.pop();
+    // Moving the cursor is no step of its own.
+    const step = !/^(End|Home|Arrow)/.test(key) || parts.includes('Alt') || parts.includes('Ctrl');
+    if (step) await this.settle();
     const mods = (parts.includes('Alt') ? 1 : 0) | (parts.includes('Ctrl') ? 2 : 0) | (parts.includes('Shift') ? 8 : 0);
     const code = key.length === 1 ? `Key${key.toUpperCase()}` : key;
     const vk = key.length === 1 ? key.toUpperCase().charCodeAt(0) : { Enter: 13, ArrowUp: 38, ArrowDown: 40, ArrowLeft: 37, ArrowRight: 39, Escape: 27, Delete: 46, End: 35, Home: 36 }[key] ?? 0;
@@ -182,6 +209,7 @@ class Recorder {
     await this.page.send('Input.dispatchKeyEvent', { type: 'keyUp', ...base });
     await sleep(wait);
     await this.frame(160);
+    if (step) this.stepDone();
   }
 
   async wait(ms) {

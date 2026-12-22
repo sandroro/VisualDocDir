@@ -34,6 +34,16 @@ identifierRegister = true
 src = "doc/VDDMan"
 outputs = []
 
+# manuals of the standalone app and of the Vim/Neovim configurations, also the
+# sources of crates/vdd-app/README.md and editors/vim/README.md (DOC-003)
+[documents.VDDManApp]
+src = "doc/VDDManApp"
+outputs = ["pdf", "html"]
+
+[documents.VDDManVim]
+src = "doc/VDDManVim"
+outputs = ["pdf", "html"]
+
 # the manual followed by each schema document as an appendix, in the order of
 # deps (SCH-007)
 [documents.VDDHandbuch]
