@@ -21,8 +21,6 @@ use crate::host::{edit_url, Host};
 
 /// The page script: connects the editor (`window.vddHost`) with the server.
 const APP_JS: &str = include_str!("app.js");
-/// Script of the source editor (PLT-007).
-const SOURCE_JS: &str = include_str!("source.js");
 
 /// Style of the source editor (light and dark).
 const SOURCE_CSS: &str = "
@@ -42,25 +40,24 @@ body { margin: 0; display: flex; flex-direction: column; font-family: system-ui,
 button { font: inherit; padding: 0.2rem 0.7rem; cursor: pointer; }
 button.primary { background: var(--accent); color: #fff; border: 1px solid var(--accent); border-radius: 4px; }
 .src-path { font: 0.75rem ui-monospace, Consolas, monospace; color: var(--muted); padding: 0.2rem 0.8rem; }
-.src-wrap { flex: 1; display: flex; min-height: 0; overflow: auto; position: relative; border-top: 1px solid var(--border); }
-#src-gutter, #src-view, #src-text { font: 13px/1.5 ui-monospace, 'Cascadia Code', Consolas, monospace; tab-size: 4; font-variant-ligatures: none; margin: 0; padding: 0.5rem 0.6rem; white-space: pre; }
-#src-gutter { color: var(--hint); text-align: right; user-select: none; background: var(--line); border-right: 1px solid var(--border); min-width: 2.5rem; position: sticky; left: 0; z-index: 2; height: max-content; min-height: 100%; box-sizing: border-box; }
-#src-gutter .err { color: var(--kw); font-weight: 700; } #src-gutter .warn { color: var(--head); font-weight: 700; }
-.src-area { position: relative; flex: 1; min-width: max-content; }
-#src-view { position: relative; pointer-events: none; color: var(--fg); min-height: 100%; box-sizing: border-box; }
-#src-text { position: absolute; inset: 0; width: 100%; height: 100%; box-sizing: border-box; resize: none; border: none; outline: none; background: transparent; color: transparent; caret-color: var(--fg); overflow: hidden; }
-#src-text::selection { background: rgba(9, 105, 218, 0.25); color: transparent; }
+.src-edit { flex: 1; min-height: 0; border-top: 1px solid var(--border); }
+.src-edit .cm-editor { height: 100%; color: var(--fg); background: var(--bg); }
+.src-edit .cm-editor.cm-focused { outline: none; }
+.src-edit .cm-scroller { font: 13px/1.5 ui-monospace, 'Cascadia Code', Consolas, monospace; font-variant-ligatures: none; tab-size: 4; }
+.src-edit .cm-content { caret-color: var(--fg); }
+.src-edit .cm-cursor { border-left-color: var(--fg); }
+.src-edit .cm-gutters { color: var(--hint); background: var(--line); border-right: 1px solid var(--border); }
+.src-edit .cm-panels, .src-edit .cm-tooltip { color: var(--fg); background: var(--line); border-color: var(--border); }
+.src-edit .cm-tooltip-autocomplete .cm-completionDetail { opacity: 0.7; margin-left: 0.6rem; font-style: normal; }
+.src-edit .cm-tooltip-autocomplete > ul > li { padding: 0.2rem 0.6rem; }
+.src-edit .cm-tooltip-autocomplete > ul > li[aria-selected] { background: var(--accent); color: #fff; }
 .t-kw { color: var(--kw); } .t-str { color: var(--str); } .t-com { color: var(--com); font-style: italic; } .t-key { color: var(--key); }
-.t-link { color: var(--link); text-decoration: underline dotted; } .t-head { color: var(--head); font-weight: 700; } .t-em { font-style: italic; } .t-strong { font-weight: 700; }
+.t-link, .t-link span { color: var(--link); } .t-link { text-decoration: underline dotted; } .t-head { color: var(--head); font-weight: 700; } .t-em { font-style: italic; } .t-strong { font-weight: 700; } .t-strike { text-decoration: line-through; }
 .t-hint { color: var(--hint); font-style: italic; }
-.d-error { text-decoration: underline wavy #cf222e; text-underline-offset: 3px; } .d-warning { text-decoration: underline wavy #bf8700; text-underline-offset: 3px; } .d-info { text-decoration: underline dotted var(--accent); }
 .src-hover { min-height: 1.4rem; padding: 0.25rem 0.8rem; font-size: 0.85rem; border-top: 1px solid var(--border); white-space: pre-wrap; max-height: 6rem; overflow: auto; }
 .src-diags { list-style: none; margin: 0; padding: 0 0.8rem; max-height: 8rem; overflow: auto; font-size: 0.85rem; }
 .src-diags li { cursor: pointer; padding: 0.1rem 0; } .src-diags li:hover { text-decoration: underline; }
 .src-diags .error::before { content: '● '; color: #cf222e; } .src-diags .warning::before { content: '● '; color: #bf8700; } .src-diags .info::before { content: '● '; color: var(--accent); }
-.src-complete { position: fixed; z-index: 10; list-style: none; margin: 0; padding: 0.2rem 0; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,.18); max-height: 16rem; overflow: auto; min-width: 18rem; font-size: 0.85rem; }
-.src-complete li { padding: 0.2rem 0.7rem; cursor: pointer; white-space: nowrap; } .src-complete li.on { background: var(--accent); color: #fff; }
-.src-complete .detail { opacity: 0.7; margin-left: 0.6rem; }
 .src-help { color: var(--muted); font-size: 0.75rem; padding: 0.25rem 0.8rem; border-top: 1px solid var(--border); }
 [hidden] { display: none !important; }
 ";
@@ -460,7 +457,6 @@ impl Server {
                     Err(e) => Response::json(&json!({ "error": e })),
                 }
             }
-            ("GET", "/source.js") => Response::new(200, "text/javascript; charset=utf-8", SOURCE_JS),
             ("GET", "/start.js") => Response::new(200, "text/javascript; charset=utf-8", START_JS),
             ("GET", "/edit") => self.editor_page(req),
             ("POST", "/msg") => {
@@ -473,7 +469,7 @@ impl Server {
             ("GET", "/app.js") => Response::new(200, "text/javascript; charset=utf-8", APP_JS),
             ("GET", p) if p.starts_with("/media/") => {
                 let name = &p["/media/".len()..];
-                if !["editor.js", "editor.css"].contains(&name) {
+                if !["editor.js", "editor.css", "source.js"].contains(&name) {
                     return Response::new(404, "text/plain", "not found");
                 }
                 match std::fs::read(self.media.join(name)) {
@@ -810,14 +806,13 @@ impl Server {
             html_escape(&path.to_string_lossy())
         );
         let body = format!(
-            "<nav class=\"src-bar\"><a href=\"/\">◂ {}</a><span id=\"src-doc\"></span><span id=\"src-tabs\"></span><span class=\"space\"></span><span id=\"src-state\"></span><button id=\"src-visual\" hidden>{}</button><button id=\"src-save\" class=\"primary\" title=\"Strg+S\">{}</button></nav>\n<div id=\"src-path\" class=\"src-path\"></div>\n<div class=\"src-wrap\"><pre id=\"src-gutter\" aria-hidden=\"true\"></pre><div class=\"src-area\"><pre id=\"src-view\" aria-hidden=\"true\"></pre><textarea id=\"src-text\" spellcheck=\"false\" autocomplete=\"off\" wrap=\"off\" aria-label=\"{}\"></textarea></div></div>\n<div id=\"src-hover\" class=\"src-hover\" role=\"status\"></div>\n<ul id=\"src-diags\" class=\"src-diags\"></ul>\n<ul id=\"src-complete\" class=\"src-complete\" role=\"listbox\" hidden></ul>\n<footer class=\"src-help\">{}</footer>\n<script src=\"/source.js\"></script>",
+            "<nav class=\"src-bar\"><a href=\"/\">◂ {}</a><span id=\"src-doc\"></span><span id=\"src-tabs\"></span><span class=\"space\"></span><span id=\"src-state\"></span><button id=\"src-visual\" hidden>{}</button><button id=\"src-save\" class=\"primary\" title=\"Strg+S\">{}</button></nav>\n<div id=\"src-path\" class=\"src-path\"></div>\n<div id=\"src-edit\" class=\"src-edit\"></div>\n<div id=\"src-hover\" class=\"src-hover\" role=\"status\"></div>\n<ul id=\"src-diags\" class=\"src-diags\"></ul>\n<footer class=\"src-help\">{}</footer>\n<script src=\"/media/source.js\"></script>",
             t("Documents", "Dokumente"),
             t("Visual view", "Visuelle Ansicht"),
             t("Save", "Speichern"),
-            html_escape(&name),
             t(
-                "Ctrl+S save · Ctrl+Space complete (e.g. after dd:) · F12 or Ctrl+click go to the target · names behind links come from the language server",
-                "Strg+S speichern · Strg+Leertaste vervollständigen (z. B. nach dd:) · F12 oder Strg+Klick zum Ziel · Namen hinter Links liefert der Language Server"
+                "Ctrl+S save · Ctrl+F find and replace · Ctrl+Space complete (e.g. after dd:) · F12 or Ctrl+click go to the target · Alt+click or Ctrl+D more cursors",
+                "Strg+S speichern · Strg+F suchen und ersetzen · Strg+Leertaste vervollständigen (z. B. nach dd:) · F12 oder Strg+Klick zum Ziel · Alt+Klick oder Strg+D weitere Schreibmarken"
             ),
         );
         Self::page(&format!("{name} – VisualDocDir"), &lang, &head, &body)

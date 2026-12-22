@@ -147,6 +147,7 @@ fn server_lets_only_the_app_window_in() {
     let media = base.join("media");
     fs::create_dir_all(&media).unwrap();
     fs::write(media.join("editor.js"), "// editor").unwrap();
+    fs::write(media.join("source.js"), "// source editor").unwrap();
     let mut s = Server::new(h, media, "secret".into());
     let _listener = s.bind(0).unwrap();
     let hostname = format!("127.0.0.1:{}", s.port);
@@ -181,6 +182,7 @@ fn server_lets_only_the_app_window_in() {
 
     // Files: only the bundle and the workspace, with a sandbox CSP.
     assert_eq!(s.respond(&request("GET", "/media/editor.js", &ok, "")).status, 200);
+    assert_eq!(s.respond(&request("GET", "/media/source.js", &ok, "")).status, 200);
     assert_eq!(s.respond(&request("GET", "/media/../Cargo.toml", &ok, "")).status, 404);
     let txt = base.join("Spec/10_Intr/10_Txt/text.md").to_string_lossy().to_string();
     let r = s.respond(&request("GET", &format!("/file?path={}", vdd_app::server::url_encode(&txt)), &ok, ""));
@@ -377,7 +379,7 @@ fn source_editor_works_on_unsaved_text() {
     assert!(nav["url"].as_str().unwrap().starts_with("/source?path=") && nav["newWindow"] == true, "{nav}");
 
     let load = h.source_request(&json!({ "op": "load", "path": txt })).unwrap();
-    assert_eq!(load["lang"], "markdown");
+    assert_eq!(load["file"], "text.md");
     assert_eq!(load["siblings"], json!(["text.md", "name.txt"]));
     assert!(load["visual"].as_str().unwrap().starts_with("/edit?doc="));
     // Display name behind the link (inlay hint).
@@ -397,7 +399,7 @@ fn source_editor_works_on_unsaved_text() {
     assert_eq!(fs::read_to_string(&txt).unwrap(), "Neu.\n");
     let rs = base.join("src/main.rs");
     let l = h.source_request(&json!({ "op": "load", "path": rs })).unwrap();
-    assert_eq!((l["lang"].as_str(), l["crlf"].as_bool()), (Some("code"), Some(true)));
+    assert_eq!(l["crlf"].as_bool(), Some(true));
     assert!(l["analysis"]["hints"].as_array().unwrap().iter().any(|x| x["label"].as_str().unwrap().contains("Erster Absatz") || x["label"].as_str().unwrap().contains("Txt")), "{l}");
     h.source_request(&json!({ "op": "save", "path": rs, "text": "fn main() {}\n", "crlf": true })).unwrap();
     assert_eq!(fs::read_to_string(&rs).unwrap(), "fn main() {}\r\n");

@@ -11,6 +11,12 @@ call Nix/Docker – read [tools/AGENT.md](../tools/AGENT.md) before touching
   `npm test` rebuilds it first (the jsdom tests load the bundle); rebuild
   before packaging – the extension ships the bundle. The corpus tests need
   the submodule `external/DocDir` (`git submodule update --init`).
+- `editors/web/src/source.ts` (+ `sourcelang.ts`, `sourcelib.ts`) – source
+  editor of the standalone app (PLT-007) on CodeMirror 6, bundled into
+  `media/source.js` (not in the VSIX). Its page and style are in
+  `crates/vdd-app/src/server.rs` (`source_page`, `SOURCE_CSS`), its server
+  side in `source.rs`. Only LF ends a line there (`lineSeparator`), so pasted
+  CRLF must be converted (`clipboardInputFilter`).
 - `editors/vscode` – extension: `extension.ts` (commands), `editorPanel.ts`
   (webview host, message handling, RPC whitelist, plan execution with undo),
   `build.ts` (DocDir builds), `importer.ts` + `importlib.ts` (imports; pure

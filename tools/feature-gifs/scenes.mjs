@@ -126,7 +126,7 @@ export const SCENES = [
       await r.caption('An der Schreibmarke: die Anforderung im Wortlaut – F12 springt ins Dokument');
       await r.hold(1800);
       // New link above warnung_ausgeben: type dd: and pick the requirement.
-      await r.page.eval(`(() => { const a = document.getElementById('src-text'); const i = a.value.indexOf('void warnung_ausgeben'); a.focus(); a.setSelectionRange(i, i); })()`);
+      await r.page.eval(`(() => { const l = [...document.querySelectorAll('.cm-line')].find((x) => x.textContent.startsWith('void warnung_ausgeben')); document.querySelector('.cm-content').focus(); getSelection().collapse(l, 0); })()`);
       await r.key('Enter', 100);
       await r.key('ArrowUp', 100);
       await r.frame(200);

@@ -2,6 +2,14 @@
 
 Alle Komponenten (Rust-Crates, VS-Code-Extension, Web-Editor) tragen dieselbe Version.
 
+## 26.1.1 – 2026-12-22
+
+Quelltext-Editor der Standalone-Anwendung auf CodeMirror 6.
+
+- Quelltext-Editor (PLT-007): beruht jetzt auf CodeMirror 6 statt auf einem eigenen Textfeld. Neu sind Suchen und Ersetzen (Strg+F, auch mit regulären Ausdrücken), mehrere Schreibmarken (Alt+Klick, Strg+Alt+Pfeil hoch/runter, Strg+D) und Spaltenauswahl (Umschalt+Alt+Ziehen), Einklappen, Klammerpaare, Sprung zur nächsten Diagnose (F8) und Syntaxhervorhebung mit den Sprachmodi von CodeMirror. Anzeigenamen stehen direkt hinter ihrem Link statt am Zeilenende. Strg+Klick und F12 springen wie bisher zum Ziel.
+- Vervollständigung im Quelltext-Editor: findet alle Elemente der Collection (bisher nur die ersten 200) und Namen mit Umlauten; Auswahlfelder in `meta.yaml` werden mit dem ersten Wert eingefügt statt mit dem Rohtext des Platzhalters.
+- Eingefügter Text mit Windows-Zeilenenden wird im Quelltext-Editor mit LF übernommen.
+
 ## 26.1.0 – 2026-12-16
 
 Erste öffentliche Beta: Open-Source-Unterlagen und Standalone-Anwendung für Linux im Release.

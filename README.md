@@ -110,7 +110,7 @@ To package the VS Code extension yourself (Linux and Windows), see
 | `crates/vdd-lsp` | language server `vdd-lsp` for every editor |
 | `crates/vdd-cli` | command line tool `vdd` |
 | `crates/vdd-app` | standalone app (Tauri window or Chromium/Edge) |
-| `editors/web` | visual editor (ProseMirror) |
+| `editors/web` | visual editor (ProseMirror), source editor of the standalone app (CodeMirror) |
 | `editors/vscode` | VS Code extension |
 | `editors/vim` | Neovim and Vim/coc.nvim configurations |
 | `doc/` | requirements, manual and schema docs – DocDir documents themselves |

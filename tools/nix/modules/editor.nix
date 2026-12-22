@@ -1,4 +1,4 @@
-# Editor bundle (editor.js, editor.css) of editors/web, shipped with the app.
+# Editor bundle (editor.js, source.js, editor.css) of editors/web, shipped with the app.
 # The build script of editors/web writes it to ../vscode/media; npm packages
 # come from package-lock.json (importNpmLock, no hash to maintain).
 { config, ... }:
@@ -17,7 +17,7 @@ in
       preBuild = "mkdir -p ../vscode/media";
       installPhase = ''
         runHook preInstall
-        install -Dm644 -t $out ../vscode/media/editor.js ../vscode/media/editor.css
+        install -Dm644 -t $out ../vscode/media/editor.js ../vscode/media/source.js ../vscode/media/editor.css
         runHook postInstall
       '';
     };

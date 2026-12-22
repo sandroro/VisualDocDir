@@ -59,7 +59,7 @@ let
         mv $out/bin/vdd-app $out/bin/visualdocdir
         ln -s visualdocdir $out/bin/vdd-app
         share=$out/share/visualdocdir
-        install -Dm644 -t $share/media ${editor}/editor.js ${editor}/editor.css
+        install -Dm644 -t $share/media ${editor}/editor.js ${editor}/source.js ${editor}/editor.css
         cp -r templates $share/templates
         cp -r editors/vim $share/vim
         install -Dm644 crates/vdd-app/icons/icon.png $out/share/icons/hicolor/256x256/apps/visualdocdir.png

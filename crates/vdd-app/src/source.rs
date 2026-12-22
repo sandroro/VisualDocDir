@@ -3,7 +3,8 @@
 //! text files of the workspace (source code with DocDir links) with the
 //! language server's features – display names behind links (inlay hints),
 //! completion, diagnostics, hover and go to definition – computed by the
-//! same `State` as in VS Code, on the unsaved text of the page.
+//! same `State` as in VS Code, on the unsaved text of the page. The page is
+//! CodeMirror (`editors/web/src/source.ts`, bundle `media/source.js`).
 //!
 //! dd:urn:uuid:8f3cd720-6d3d-4579-98a5-d3ea979962b4?rel=implement
 
@@ -17,24 +18,6 @@ use crate::host::{edit_url, Host};
 
 /// Largest file the source editor opens.
 const MAX_SIZE: u64 = 4 * 1024 * 1024;
-
-/// Language of a file for highlighting.
-pub fn language(path: &Path) -> &'static str {
-    let name = path.file_name().map(|n| n.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
-    let ext = path.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
-    match (name.as_str(), ext.as_str()) {
-        ("relations.list" | "class.list", _) => "list",
-        (_, "md" | "markdown") => "markdown",
-        (_, "yaml" | "yml") => "yaml",
-        (_, "json") => "json",
-        (_, "plantuml" | "puml" | "pu" | "iuml") => "plantuml",
-        (_, "dot" | "gv") => "dot",
-        (_, "xml" | "html" | "xhtml" | "svg" | "rnc") => "xml",
-        (_, "sh" | "py" | "nix" | "toml" | "do" | "rb" | "pl" | "r" | "ps1") => "hash",
-        (_, "rs" | "ts" | "tsx" | "js" | "mjs" | "cjs" | "jsx" | "c" | "h" | "cpp" | "hpp" | "cc" | "cs" | "java" | "kt" | "go" | "swift" | "scala" | "dart") => "code",
-        _ => "text",
-    }
-}
 
 /// Whether a file is shown as text (not an image or archive).
 pub fn is_text(path: &Path) -> bool {
@@ -149,7 +132,6 @@ impl Host {
                 let mut v = json!({
                     "text": text.replace("\r\n", "\n"),
                     "crlf": crlf,
-                    "lang": language(&path),
                     "file": path.file_name().map(|n| n.to_string_lossy().to_string()),
                     "dir": path.parent(),
                     "siblings": self.siblings(&path),
@@ -190,7 +172,6 @@ impl Host {
                 };
                 let items: Vec<Value> = items
                     .into_iter()
-                    .take(200)
                     .map(|i| {
                         let edit = match &i.text_edit {
                             Some(lsp::CompletionTextEdit::Edit(e)) => json!({ "range": range(&e.range), "newText": e.new_text }),
