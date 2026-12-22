@@ -20,6 +20,7 @@ pub mod server;
 pub mod secrets;
 pub mod settings;
 pub mod source;
+pub mod theme;
 #[cfg(feature = "tauri")]
 pub mod shell;
 

@@ -4,6 +4,7 @@ Alle Komponenten (Rust-Crates, VS-Code-Extension, Web-Editor) tragen dieselbe Ve
 
 ## Unveröffentlicht
 
+- Dunkler Modus der Standalone-Anwendung (PLT-009, #18): „System / Hell / Dunkel“ auf der Startseite und in den Leisten der Editoren, sofort in allen Fenstern und gespeichert. Auch visueller Editor, Dialoge und Vorschau folgen; Export und Ausdruck bleiben hell. Vorgabe ist „System“: Wer das Betriebssystem dunkel eingestellt hat, sieht den visuellen Editor ab jetzt dunkel.
 - Kopieren und Einfügen (EDT-022): Listen, Code, Hervorhebungen und Links bleiben erhalten, auch zwischen Elementen, Dokumenten und Fenstern. Die Referenzdefinitionen eingefügter Links werden im Zielelement ergänzt. Bisher blieb nur der reine Text.
 - Werkzeugleiste (EDT-017): Lange Zeilen in Code und Tabellen machten die Seite breiter als das Fenster; beim horizontalen Scrollen verschwand die Werkzeugleiste. Jetzt scrollen sie in ihrem Block.
 - Vorschau (PRV-001): nur noch eine Bildlaufleiste. Links sind hervorgehoben und führen zum Ziel – im Dokument, in anderen Dokumenten und im Web, auch aus Tabellen und Zitaten. Zitate und Markdown in Tabellenzellen werden dargestellt statt als Quelltext gezeigt.
