@@ -149,7 +149,9 @@ How the project protects its supply chain:
   published. `SHA256SUMS.txt` lists the checksums:
   `sha256sum --ignore-missing -c SHA256SUMS.txt`.
 - **Updates are reviewed**: Dependabot proposes them at the earliest seven
-  days after their release, nothing is merged automatically.
+  days after their release. DocDir updates come from
+  [an own workflow](.github/workflows/docdir-update.yml), which checks origin
+  and content of each release first. Nothing is merged automatically.
 - **Accepted findings are public**, with the reason in
   [osv-scanner.toml](osv-scanner.toml).
 

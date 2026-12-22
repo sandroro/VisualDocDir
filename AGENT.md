@@ -27,8 +27,8 @@ doc/VDDReq        requirements spec (DocDir document)   doc/VDDMan  manual → e
 doc/VDDSchema*    generated schema docs                 schemas/    shipped RelaxNG meta schemas
 templates/        document templates                    tools/      offline image/cache, Jira mock, DOORS sample, feature GIFs, app package, Neovim test
 docdir.toml       documents of doc/ for DocDir: outputs, schemas, template (tools/docdir)
-external/DocDir   DocDir (fork sandroro/DocDir) as git submodule (same commit as flake.lock, DOCDIR_COMMIT and docs.yml)
-.github/workflows ci.yml (Linux, Windows, DocDir build), docs.yml (PDF/HTML of doc/), release.yml (tag v<version> → GitHub release), security.yml (NFR-008)
+external/DocDir   DocDir (fork sandroro/DocDir) as git submodule (same commit as flake.lock, DOCDIR_COMMIT and .github/actions/docdir)
+.github/workflows ci.yml (Linux, Windows, DocDir build), docs.yml (PDF/HTML of doc/), release.yml (tag v<version> → GitHub release), security.yml (NFR-008), docdir-update.yml (NFR-009)
 .github/rulesets  rules of main, develop (Git Flow, required checks) and tags v*, applied by apply.sh
 ```
 

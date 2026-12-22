@@ -28,12 +28,9 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      # Same commit as external/DocDir, flake.lock and DOCDIR_COMMIT (a test
-      # checks); the action uses the image sha-<commit>, which exists for
-      # commits published on main of the repository.
       - name: Build docdir.toml
         id: docdir
-        uses: sandroro/DocDir@b9368bdf3e8ba368179bb8ec1a2843ab614db8be # v1.0.0
+        uses: ./.github/actions/docdir # zizmor: ignore[self-repository] the pinned DocDir of this commit
         with:
           out: dist/docs
           # One job at a time: parallel PDF builds in the fresh container write

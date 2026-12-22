@@ -77,16 +77,21 @@ Applies to builds (`editors/vscode/src/build.ts`), imports (`importer.ts`,
 - `docdir.toml` lists the documents; `tools/docdir/vdd.tex` (ConTeXt, title
   page, header, footer), `vdd-pdf.xslt` and `vdd-html.xslt` (requirement
   heads, title page variables, HTML page) are the template.
-  `.github/workflows/docs.yml` builds it with the action `sandroro/DocDir`,
-  artifact `documents`. A new document under `doc/` needs an entry.
+  `.github/workflows/docs.yml` builds it with the action `sandroro/DocDir`
+  (pinned in `.github/actions/docdir`), artifact `documents`. A new document under `doc/` needs an entry.
 - Same build locally, without Nix and without network:
   `docker run --rm --network none -v "$PWD:/work" ghcr.io/sandroro/docdir:v1.0.0 build --out dist/docs -- --max-jobs 1`.
 - `--max-jobs 1`: the image has no ConTeXt format yet; parallel PDF builds
   write it at the same time ("Could not undump").
 - **Updating DocDir** changes together: `external/DocDir`, `flake.nix` +
-  `flake.lock`, `collection.flake.lock`, `DOCDIR_COMMIT`, the `uses:` line of
-  `docs.yml` (tests/ops.rs checks) and `schemas/docdir`. Only commits
-  published on `main` of the fork have an image `sha-<commit>`.
+  `flake.lock`, `collection.flake.lock`, `DOCDIR_COMMIT`, commit and
+  image digest in `.github/actions/docdir` (tests/ops.rs checks) and
+  `schemas/docdir`. `.github/workflows/docdir-update.yml` does it for each
+  release of the fork and opens a pull request (NFR-009); a new place that
+  names the version goes into `PINS` of `tools/docdir-update/update.mjs`.
+  By hand on a clean tree: `node tools/docdir-update/update.mjs prepare <dir>`
+  (Nix, `gh`; `SKIP_WAIT=true` without the waiting period), changes stay staged.
+  The job with write access never runs Nix or code of DocDir – keep it so.
 
 ## Offline (air-gapped)
 

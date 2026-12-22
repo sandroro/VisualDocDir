@@ -11,7 +11,7 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
-    # changes together with the submodule, the locks and the schemas (tools/AGENT.md)
+    # raised by docdir-update.yml together with the submodule, the locks and the schemas
     ignore:
       - dependency-name: sandroro/DocDir
     groups:
