@@ -8,10 +8,16 @@ import * as path from 'node:path';
 
 import { JSDOM } from 'jsdom';
 
-import { fitting, plainHover, snippetTemplate } from '../src/sourcelib';
+import { fitting, plainHover, snippetTemplate, withoutAltGr } from '../src/sourcelib';
 
 const bundle = path.resolve(__dirname, '../../../..', 'editors/vscode/media/source.js');
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+test('Windows: Ctrl+Alt+character stays free for AltGr', () => {
+  const keys = [{ key: 'Ctrl-Alt-[' }, { key: 'Mod-Alt-\\' }, { key: 'Ctrl-Alt-h' }, { key: 'Mod-Alt-ArrowUp' }, { key: 'Mod-[' }, { key: 'Alt-l' }, { key: 'Ctrl-Alt--' }, { key: 'Mod-Alt-x', win: 'Alt-x' }];
+  assert.deepEqual(withoutAltGr(keys, true).map((k) => k.key), ['Mod-Alt-ArrowUp', 'Mod-[', 'Alt-l', 'Mod-Alt-x']);
+  assert.equal(withoutAltGr(keys, false).length, keys.length);
+});
 
 test('completion items are filtered by what was typed after dd:', () => {
   const items = [

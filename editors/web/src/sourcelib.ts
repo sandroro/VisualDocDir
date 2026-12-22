@@ -72,3 +72,25 @@ export function plainHover(md: string | null): string {
     .replace(/^> ?/gm, '')
     .replace(/\n{2,}/g, '\n');
 }
+
+/** Key binding as far as `withoutAltGr` looks at it (CodeMirror `KeyBinding`). */
+export interface Binding {
+  key?: string;
+  win?: string;
+}
+
+/**
+ * Bindings without Ctrl+Alt+<character> on Windows. There Ctrl+Alt is AltGr:
+ * on a German keyboard Ctrl+Alt+8 types "[" and Ctrl+Alt+ß "\" – the default
+ * keymaps (fold all, indent selection) would swallow these characters.
+ */
+export function withoutAltGr<T extends Binding>(bindings: readonly T[], windows: boolean): T[] {
+  if (!windows) return [...bindings];
+  const typing = (key: string | undefined) => {
+    if (!key) return false;
+    const parts = key.split(/-(?!$)/);
+    const mods = parts.slice(0, -1);
+    return parts[parts.length - 1].length === 1 && mods.includes('Alt') && mods.some((m) => m === 'Ctrl' || m === 'Mod');
+  };
+  return bindings.filter((b) => !typing(b.win ?? b.key));
+}

@@ -9,6 +9,7 @@ Quelltext-Editor der Standalone-Anwendung auf CodeMirror 6.
 - Quelltext-Editor (PLT-007): beruht jetzt auf CodeMirror 6 statt auf einem eigenen Textfeld. Neu sind Suchen und Ersetzen (Strg+F, auch mit regulären Ausdrücken), mehrere Schreibmarken (Alt+Klick, Strg+Alt+Pfeil hoch/runter, Strg+D) und Spaltenauswahl (Umschalt+Alt+Ziehen), Einklappen, Klammerpaare, Sprung zur nächsten Diagnose (F8) und Syntaxhervorhebung mit den Sprachmodi von CodeMirror. Anzeigenamen stehen direkt hinter ihrem Link statt am Zeilenende. Strg+Klick und F12 springen wie bisher zum Ziel.
 - Vervollständigung im Quelltext-Editor: findet alle Elemente der Collection (bisher nur die ersten 200) und Namen mit Umlauten; Auswahlfelder in `meta.yaml` werden mit dem ersten Wert eingefügt statt mit dem Rohtext des Platzhalters.
 - Eingefügter Text mit Windows-Zeilenenden wird im Quelltext-Editor mit LF übernommen.
+- Unter Windows bleibt Strg+Alt+Zeichen im Quelltext-Editor frei für AltGr: `[`, `]` und `\` mit Strg+Alt getippt (deutsche Tastatur) werden eingefügt, statt alles ein- oder auszuklappen bzw. einzurücken.
 
 ## 26.1.0 – 2026-12-16
 

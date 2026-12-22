@@ -31,7 +31,7 @@ import {
 } from '@codemirror/view';
 
 import { highlight, indentFor, languageFor } from './sourcelang';
-import { fitting, Item, plainHover, Position, Range, snippetTemplate } from './sourcelib';
+import { fitting, Item, plainHover, Position, Range, snippetTemplate, withoutAltGr } from './sourcelib';
 
 interface Diag {
   range: Range;
@@ -358,7 +358,7 @@ function editor(info: Info): EditorView {
             },
           ]),
         ),
-        keymap.of([...completionKeymap, ...searchKeymap, ...historyKeymap, ...foldKeymap, ...defaultKeymap]),
+        keymap.of(withoutAltGr([...completionKeymap, ...searchKeymap, ...historyKeymap, ...foldKeymap, ...defaultKeymap], /Win/.test(navigator.platform))),
         EditorView.domEventHandlers({
           mousedown(e, v) {
             if (e.button !== 0 || e.altKey || !(e.ctrlKey || e.metaKey)) return false;
