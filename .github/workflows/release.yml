@@ -198,16 +198,21 @@ jobs:
           if [ $(( $(echo "$version" | cut -d. -f2) % 2 )) -eq 1 ]; then pre=--pre-release; fi
           mkdir store
           cd editors/vscode
-          mv server server-all
+          # Both servers outside the extension folder, else vsce packs them too.
+          all="$RUNNER_TEMP/server-all"
+          mv server "$all"
           # The static musl server also runs on Alpine.
           for t in win32-x64:vdd-lsp.exe linux-x64:vdd-lsp alpine-x64:vdd-lsp; do
             target=${t%%:*}
             mkdir server
-            cp "server-all/${t#*:}" server/
+            cp "$all/${t#*:}" server/
             npm run package:store -- --target "$target" $pre --out "../../store/visualdocdir-$version-$target.vsix"
+            # Exactly one language server in the package.
+            n=$(unzip -l "../../store/visualdocdir-$version-$target.vsix" | grep -c 'vdd-lsp' || true)
+            [ "$n" = 1 ] || { echo "::error::$target: $n language servers in the VSIX"; exit 1; }
             rm -r server
           done
-          mv server-all server
+          mv "$all" server
           ls -l ../../store
       - uses: actions/upload-artifact@v4
         with:
