@@ -22,8 +22,8 @@ runs:
   using: composite
   steps:
     - id: docdir
-      uses: sandroro/DocDir@b9368bdf3e8ba368179bb8ec1a2843ab614db8be # v1.0.0
+      uses: sandroro/DocDir@15770bd50c6582e5e28bd1d0a35ad0d393e83622 # v1.1.0
       with:
         out: ${{ inputs.out }}
         args: ${{ inputs.args }}
-        image: ghcr.io/sandroro/docdir@sha256:fbed7d47a25050909b12e787b21b68051d5e61955651f89640d5f55e56896f13
+        image: ghcr.io/sandroro/docdir@sha256:db69446a42859ee8dc06ecd4430c243790bb733f0f240cfd03d96d6df64db38d

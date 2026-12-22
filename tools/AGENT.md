@@ -80,7 +80,7 @@ Applies to builds (`editors/vscode/src/build.ts`), imports (`importer.ts`,
   `.github/workflows/docs.yml` builds it with the action `sandroro/DocDir`
   (pinned in `.github/actions/docdir`), artifact `documents`. A new document under `doc/` needs an entry.
 - Same build locally, without Nix and without network:
-  `docker run --rm --network none -v "$PWD:/work" ghcr.io/sandroro/docdir:v1.0.0 build --out dist/docs -- --max-jobs 1`.
+  `docker run --rm --network none -v "$PWD:/work" ghcr.io/sandroro/docdir:v1.1.0 build --out dist/docs -- --max-jobs 1`.
 - `--max-jobs 1`: the image has no ConTeXt format yet; parallel PDF builds
   write it at the same time ("Could not undump").
 - **Updating DocDir** changes together: `external/DocDir`, `flake.nix` +
