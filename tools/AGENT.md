@@ -72,6 +72,22 @@ Applies to builds (`editors/vscode/src/build.ts`), imports (`importer.ts`,
   installer, X server via `xvfb-run`); normally DocDir's gather service
   provides the `data/doors-*` branch and VisualDocDir only fetches it.
 
+## PDF and HTML of doc/ (DOC-006)
+
+- `docdir.toml` lists the documents; `tools/docdir/vdd.tex` (ConTeXt, title
+  page, header, footer), `vdd-pdf.xslt` and `vdd-html.xslt` (requirement
+  heads, title page variables, HTML page) are the template.
+  `.github/workflows/docs.yml` builds it with the action `sandroro/DocDir`,
+  artifact `documents`. A new document under `doc/` needs an entry.
+- Same build locally, without Nix and without network:
+  `docker run --rm --network none -v "$PWD:/work" ghcr.io/sandroro/docdir:v1.0.0 build --out dist/docs -- --max-jobs 1`.
+- `--max-jobs 1`: the image has no ConTeXt format yet; parallel PDF builds
+  write it at the same time ("Could not undump").
+- **Updating DocDir** changes together: `external/DocDir`, `flake.nix` +
+  `flake.lock`, `collection.flake.lock`, `DOCDIR_COMMIT`, the `uses:` line of
+  `docs.yml` (tests/ops.rs checks) and `schemas/docdir`. Only commits
+  published on `main` of the fork have an image `sha-<commit>`.
+
 ## Offline (air-gapped)
 
 - `tools/offline/make-image.sh` → image `visualdocdir/docdir-nix:<docdir12>`
@@ -129,7 +145,7 @@ Applies to builds (`editors/vscode/src/build.ts`), imports (`importer.ts`,
   no `specialArgs`), `editor.nix` (bundle via `importNpmLock`),
   `visualdocdir.nix` (`visualdocdir`, `visualdocdir-browser`,
   `modules.nixos.visualdocdir`, `modules.homeManager.visualdocdir`),
-  `devshell.nix`, `docs.nix` (`legacyPackages.x86_64-linux.doc.*`,
+  `devshell.nix`, `docs.nix` (reads `docdir.toml`; `legacyPackages.x86_64-linux.doc.*`,
   `VDDReq-html` …). A new feature is a new file; helpers that are not modules
   go under a `_`-prefixed path (import-tree skips them).
 - Crates from `Cargo.lock`, npm packages from `package-lock.json` – no
@@ -178,7 +194,7 @@ Applies to builds (`editors/vscode/src/build.ts`), imports (`importer.ts`,
   packages via `package.sh` / `package-linux.sh`.
 - `.github/workflows/ci.yml`: Linux (tests, clippy `-D warnings`, `vdd check
   doc`, web/extension tests, license check, Neovim `stable` test), DocDir
-  build (PRs and main only), Windows (GNU toolchain, MinGW from MSYS2 as
+  build (PRs, develop and main only), Windows (GNU toolchain, MinGW from MSYS2 as
   `MINGW_BIN` for `package.sh`, tests, VSIX + zip as artifacts).
 - `.github/workflows/release.yml` on tag `v*`: musl server (Linux) → Windows
   package and VSIX with both servers, Linux app tar.gz (`package-linux.sh`

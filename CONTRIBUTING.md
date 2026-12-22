@@ -94,13 +94,44 @@ code --install-extension visualdocdir-<version>.vsix
 Windows (Git Bash, GNU toolchain): the same steps with
 `cp ../../target/release/vdd-lsp.exe server/`.
 
+## Branches (Git Flow)
+
+| Branch | From | Into | Merge |
+| --- | --- | --- | --- |
+| `feature/<topic>`, `bugfix/<topic>` | `develop` | `develop` | squash |
+| `release/<version>` | `develop` | `main`, then `develop` | merge commit, then squash |
+| `hotfix/<version>` | `main` | `main`, then `develop` | merge commit, then squash |
+
+- `develop` is the state of the next version. It changes by pull request
+  only, **squash merge only**: one commit per pull request, its title is the
+  commit message.
+- `main` holds the published versions. It changes by pull request from
+  `release/*` or `hotfix/*` only, with a merge commit; the CI refuses other
+  branches.
+- The rules are stored in [.github/rulesets](.github/rulesets) and applied to
+  the repository with `.github/rulesets/apply.sh`.
+
+Release:
+
+1. `git switch -c release/26.1.1 origin/develop`, then
+   `git merge origin/main`. A squash into `develop` does not record that
+   the last release came back; this merge does, and avoids conflicts later.
+2. Bump the version, rename the section `## Unveröffentlicht` of the
+   CHANGELOG to `## <version> – <date>`; from now on only fixes.
+3. Pull request to `main`, merge commit, then publish (see below).
+4. Pull request of the same branch to `develop`, squash. Do not delete the
+   branch before.
+
+A hotfix runs the same way from `main`, without step 1's merge.
+
 ## Pull requests
 
-1. Fork the repository and create a branch from `main`.
+1. Fork the repository and create a branch `feature/<topic>` from `develop`;
+   the target of the pull request is `develop`.
 2. Keep a pull request focused on one topic; add or update tests.
 3. Update `doc/VDDReq`/`doc/VDDMan` when behaviour changes and regenerate
    the extension README.
-4. Add a line to the topmost section of [CHANGELOG.md](CHANGELOG.md)
+4. Add a line to the section `## Unveröffentlicht` of [CHANGELOG.md](CHANGELOG.md)
    (German is preferred; English is fine – maintainers may translate).
 5. Make sure the checks above pass and describe *what* and *why* in the
    pull request template.

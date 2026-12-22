@@ -1,0 +1,55 @@
+# The documents of doc/ as PDF and HTML (DOC-006), built with the action of
+# DocDir in its Docker image from docdir.toml. The result is the artifact
+# "documents" of the run.
+# dd:urn:uuid:c87dffe1-3c10-43f2-adaf-0ecbac38a50a?rel=implement
+name: Documents
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop, 'release/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  documents:
+    name: Documents (DocDir action)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # Same commit as external/DocDir, flake.lock and DOCDIR_COMMIT (a test
+      # checks); the action uses the image sha-<commit>, which exists for
+      # commits published on main of the repository.
+      - name: Build docdir.toml
+        id: docdir
+        uses: sandroro/DocDir@b9368bdf3e8ba368179bb8ec1a2843ab614db8be # v1.0.0
+        with:
+          out: dist/docs
+          # One job at a time: parallel PDF builds in the fresh container write
+          # the same ConTeXt format file, one then reads it half-written.
+          args: -- --print-build-logs --max-jobs 1
+      - name: Every document has its PDF and HTML
+        env:
+          OUT: ${{ steps.docdir.outputs.out }}
+        run: |
+          for dir in doc/*/; do
+            name=$(basename "$dir")
+            for f in "$OUT/$name/pdf/$name.pdf" "$OUT/$name/html/$name.html"; do
+              test -s "$f" || { echo "::error::missing: $f (documents are listed in docdir.toml)"; exit 1; }
+            done
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: documents
+          path: ${{ steps.docdir.outputs.out }}
+          retention-days: 30

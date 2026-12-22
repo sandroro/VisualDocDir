@@ -116,7 +116,8 @@ To package the VS Code extension yourself (Linux and Windows), see
 | `doc/` | requirements, manual and schema docs – DocDir documents themselves |
 | `templates/`, `schemas/` | document templates, fragment types, metadata schemas |
 | `tools/` | Nix modules, offline image, release and test helpers |
-| `external/DocDir` | DocDir as git submodule (reference, not modified) |
+| `docdir.toml`, `tools/docdir` | the documents of `doc/` as PDF and HTML: outputs and template |
+| `external/DocDir` | DocDir as git submodule ([sandroro/DocDir](https://github.com/sandroro/DocDir), a fork with command line, Docker image and GitHub action) |
 
 ## Contributing, security, conduct
 

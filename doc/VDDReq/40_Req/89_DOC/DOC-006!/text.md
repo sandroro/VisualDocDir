@@ -1,0 +1,3 @@
+Die Dokumente unter `doc/` müssen in der CI bei jedem Pull-Request und jedem Stand von `develop` und `main` mit der GitHub-Action von DocDir als PDF und HTML gebaut und als Artefakt bereitgestellt werden.
+
+Dokumente, Ausgaben, Schemata und Vorlagen beschreibt die `docdir.toml` im Repository-Root; der Nix-Build der Dokumente liest dieselbe Datei. Eine eigene Vorlage (`tools/docdir`) gibt PDF und HTML das Erscheinungsbild von VisualDocDir und zeigt zu jeder Anforderung Kurztext, Status und Priorität. Die Action, das Submodule `external/DocDir`, die `flake.lock` und die unterstützte DocDir-Version müssen denselben DocDir-Stand verwenden; ein automatisierter Test stellt das sicher.
