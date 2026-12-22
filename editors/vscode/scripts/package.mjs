@@ -11,46 +11,19 @@
 // the subdirectory editors/vscode.
 //
 // Further options: --target <platform> (platform-specific VSIX, e.g.
-// linux-x64, win32-x64), --pre-release, --out <file>.
+// linux-x64, win32-x64), --pre-release, --out <file>. The options are built
+// in vsixoptions.mjs (tested in test/package.test.mjs).
+// dd:urn:uuid:f70380de-c6bf-4139-a0f1-747c6440a2e0?rel=implement
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+
+import { vsixOptions } from './vsixoptions.mjs';
 
 const require = createRequire(import.meta.url);
 const { createVSIX } = require('@vscode/vsce');
 
 const dir = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const manifest = require(path.join(dir, 'package.json'));
-const args = process.argv.slice(2);
 
-function value(name) {
-  const i = args.indexOf(name);
-  if (i < 0) return undefined;
-  const v = args[i + 1];
-  if (!v || v.startsWith('--')) throw new Error(`${name} needs a value`);
-  return v;
-}
-
-const known = ['--store', '--pre-release', '--target', '--out'];
-for (const a of args) {
-  if (a.startsWith('--') && !known.includes(a)) throw new Error(`unknown option ${a} (known: ${known.join(', ')})`);
-}
-
-const store = args.includes('--store');
-const options = {
-  cwd: dir,
-  skipLicense: true,
-  target: value('--target'),
-  preRelease: args.includes('--pre-release'),
-  packagePath: value('--out'),
-};
-if (store) {
-  const repo = manifest.repository.url.replace(/\.git$/, '');
-  const ref = `v${manifest.version}`;
-  options.baseContentUrl = `${repo}/blob/${ref}/editors/vscode/`;
-  options.baseImagesUrl = `${repo}/raw/${ref}/editors/vscode/`;
-} else {
-  options.rewriteRelativeLinks = false;
-}
-
-await createVSIX(options);
+await createVSIX(vsixOptions(process.argv.slice(2), manifest, dir));
