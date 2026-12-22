@@ -175,7 +175,7 @@ jobs:
         run: |
           set -e
           r=$(readlink -f result)
-          for f in bin/visualdocdir bin/vdd-app bin/vdd-lsp bin/vdd share/visualdocdir/media/editor.js share/visualdocdir/media/editor.css \
+          for f in bin/visualdocdir bin/vdd-app bin/vdd-lsp bin/vdd share/visualdocdir/media/editor.js share/visualdocdir/media/source.js share/visualdocdir/media/editor.css \
                    share/visualdocdir/vim/nvim/visualdocdir.lua share/applications/visualdocdir.desktop share/icons/hicolor/256x256/apps/visualdocdir.png; do
             test -e "$r/$f" || { echo "missing: $f"; exit 1; }
           done

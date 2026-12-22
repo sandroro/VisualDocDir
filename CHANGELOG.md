@@ -2,8 +2,15 @@
 
 Alle Komponenten (Rust-Crates, VS-Code-Extension, Web-Editor) tragen dieselbe Version.
 
-## Unveröffentlicht
+## 26.1.1 – 2026-12-22
 
+Quelltext-Editor der Standalone-Anwendung auf CodeMirror 6, DocDir 1.1.0, PDF und HTML der Projektdokumentation, Sicherheit der Lieferkette.
+
+- Quelltext-Editor (PLT-007): beruht jetzt auf CodeMirror 6 statt auf einem eigenen Textfeld. Neu sind Suchen und Ersetzen (Strg+F, auch mit regulären Ausdrücken), mehrere Schreibmarken (Alt+Klick, Strg+Alt+Pfeil hoch/runter, Strg+D) und Spaltenauswahl (Umschalt+Alt+Ziehen), Einklappen, Klammerpaare, Sprung zur nächsten Diagnose (F8) und Syntaxhervorhebung mit den Sprachmodi von CodeMirror. Anzeigenamen stehen direkt hinter ihrem Link statt am Zeilenende. Strg+Klick und F12 springen wie bisher zum Ziel.
+- Vervollständigung im Quelltext-Editor: findet alle Elemente der Collection (bisher nur die ersten 200) und Namen mit Umlauten; Auswahlfelder in `meta.yaml` werden mit dem ersten Wert eingefügt statt mit dem Rohtext des Platzhalters.
+- Eingefügter Text mit Windows-Zeilenenden wird im Quelltext-Editor mit LF übernommen.
+- Unter Windows bleibt Strg+Alt+Zeichen im Quelltext-Editor frei für AltGr: `[`, `]` und `\` mit Strg+Alt getippt (deutsche Tastatur) werden eingefügt, statt alles ein- oder auszuklappen bzw. einzurücken.
+- Standalone-Anwendung unter Windows: Zugangsdaten speichern und der Ordnerdialog funktionieren auch, wenn die Anwendung aus PowerShell 7 gestartet wurde (Windows PowerShell erbte dessen Modulpfad und konnte `ConvertTo-SecureString` nicht laden).
 - DocDir 1.1.0 (Commit `15770bd`, ENV-004): Submodule, Flake, neue Collections, Schemas und die Action der CI.
 - DocDir kommt aus dem Fork `sandroro/DocDir`, Version 1.0.0 (ENV-004): Submodule, Flake und neue Collections verwenden Commit `b9368bd` mit aktuellem nixpkgs statt des Stands von 2023. Bestehende Collections behalten ihren in `flake.lock` festgelegten Stand. Offline-Image und Binary-Cache müssen für neue Collections neu erstellt werden.
 - PDF und HTML der Projektdokumentation (DOC-006): Die CI baut alle Dokumente unter `doc/` mit der GitHub-Action von DocDir aus der neuen `docdir.toml` und stellt sie als Artefakt `documents` bereit. Eine eigene Vorlage (`tools/docdir`) bringt Titelseite, Kopf- und Fußzeile und Farben von VisualDocDir und zeigt an jeder Anforderung Kurztext, Status und Priorität.

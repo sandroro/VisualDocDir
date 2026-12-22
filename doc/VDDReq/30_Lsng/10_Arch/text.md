@@ -9,6 +9,9 @@ Language Server (`vdd-lsp`, Rust)
 Visueller Editor (`vdd-editor`, TypeScript, Webview)
 ~ Ein auf ProseMirror basierender Editor, der ein Dokument als fortlaufenden Text darstellt und jede Änderung über den Kern als Fragment-Operation in die WorkingDir schreibt. Er wird in VS Code, JetBrains (JCEF) und der Standalone-Anwendung (Tauri) identisch eingebettet.
 
+Quelltext-Editor (TypeScript, Standalone-Anwendung)
+~ Ein auf CodeMirror 6 basierender Editor für die Quelldateien; Anzeigenamen, Vervollständigung, Diagnosen und Sprungziele liefert der Language Server im Programm.
+
 Build-Backend
 ~ Führt die echte DocDir-Pipeline über natives Nix oder einen Docker-Container aus.
 

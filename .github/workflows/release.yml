@@ -108,7 +108,7 @@ jobs:
           r="$RUNNER_TEMP/prefix"
           mkdir -p "$r"
           tar -xzf "dist/VisualDocDir-$version-linux-x64.tar.gz" -C "$r" --strip-components=1
-          for f in bin/visualdocdir bin/vdd-app bin/vdd-lsp bin/vdd share/visualdocdir/media/editor.js share/visualdocdir/media/editor.css \
+          for f in bin/visualdocdir bin/vdd-app bin/vdd-lsp bin/vdd share/visualdocdir/media/editor.js share/visualdocdir/media/source.js share/visualdocdir/media/editor.css \
                    share/visualdocdir/vim/nvim/visualdocdir.lua share/applications/visualdocdir.desktop \
                    share/icons/hicolor/256x256/apps/visualdocdir.png share/doc/visualdocdir/THIRD_PARTY_LICENSES.txt; do
             test -e "$r/$f" || { echo "missing: $f"; exit 1; }

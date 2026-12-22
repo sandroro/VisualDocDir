@@ -8,5 +8,5 @@
     "outDir": "out-test",
     "skipLibCheck": true
   },
-  "include": ["src/markdown.ts", "src/convert.ts", "src/schema.ts", "test"]
+  "include": ["src/markdown.ts", "src/convert.ts", "src/schema.ts", "src/sourcelib.ts", "test"]
 }

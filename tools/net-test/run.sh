@@ -38,7 +38,7 @@ until curl -s -o /dev/null "http://127.0.0.1:$port/ping"; do
   sleep 0.1
 done
 
-node "$root/tools/net-test/check.mjs" "http://127.0.0.1:$port/?token=$token" "$root/crates/vdd-core/src/proc.rs"
+node "$root/tools/net-test/check.mjs" "http://127.0.0.1:$port/?token=$token" "$root/doc/VDDMan/05_Vrwrt/text.md"
 # The app ends by itself once no page asks any more (--idle-exit). The
 # idle time covers a slow first start of the browser (CI runners).
 i=0

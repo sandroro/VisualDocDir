@@ -1,5 +1,6 @@
 node_modules/
 media/editor.*
+media/source.js
 out/
 server/
 *.vsix

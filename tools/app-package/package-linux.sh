@@ -50,7 +50,7 @@ EOF
 chmod 755 "$out/bin/visualdocdir"
 
 share="$out/share/visualdocdir"
-install -m644 editors/vscode/media/editor.js editors/vscode/media/editor.css "$share/media/"
+install -m644 editors/vscode/media/editor.js editors/vscode/media/source.js editors/vscode/media/editor.css "$share/media/"
 cp -r templates "$share/templates"
 cp -r editors/vim "$share/vim"
 install -Dm644 crates/vdd-app/icons/icon.png "$out/share/icons/hicolor/256x256/apps/visualdocdir.png"
