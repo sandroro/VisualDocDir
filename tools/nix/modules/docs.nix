@@ -1,11 +1,11 @@
-# The DocDir documents of this repository: requirements (VDDReq), manual
-# (VDDMan, source of editors/vscode/README.md) and the schema docs, as
+# The DocDir documents of this repository: requirements (VDDReq), manuals
+# (VDDMan, VDDManApp, VDDManVim, sources of the READMEs) and the schema docs, as
 # described by docdir.toml (documents, schemas, templates; DOC-006) – the
 # same file .github/workflows/docs.yml builds with the action of DocDir.
 # They build with DocDir's own nixpkgs (input docdir/nixpkgs), not with the
 # nixpkgs of the app, so that they use the same pipeline as every collection.
 #
-#   legacyPackages.x86_64-linux.doc.<VDDReq|VDDMan|VDDSchema*>.<stage>
+#   legacyPackages.x86_64-linux.doc.<VDDReq|VDDMan*|VDDSchema*>.<stage>
 #   packages.x86_64-linux.VDDReq-html … (short names)
 { inputs, ... }:
 let

@@ -1,1 +1,1 @@
-# VisualDocDir
+# VisualDocDir für VS Code

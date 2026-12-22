@@ -61,9 +61,11 @@ The most important rules:
 - **UUIDs are identity.** Every fragment has a `name.txt` with a
   `urn:uuid:` v4. Never copy or regenerate one; new fragments get a fresh UUID.
 - **Requirements first.** New behaviour gets or updates a requirement in
-  `doc/VDDReq` and is described in the manual `doc/VDDMan`. The extension
-  README is generated from the manual – edit the manual, then run
-  `cargo run -q -p vdd-cli -- export-md doc/VDDMan --context doc -o editors/vscode/README.md`.
+  `doc/VDDReq` and is described in the manual it concerns: `doc/VDDMan` (VS Code,
+  visual editor), `doc/VDDManApp` (standalone app) or `doc/VDDManVim`. The
+  READMEs are generated from the manuals – edit the manual, then run
+  `cargo run -q -p vdd-cli -- export-md doc/VDDMan --context doc -o editors/vscode/README.md`
+  (the others: [doc/AGENT.md](doc/AGENT.md)).
 - **Air-gapped target networks.** No telemetry and no downloads at
   runtime. External programs and URLs go through one place only
   (`vdd_core::proc`, `editors/vscode/src/proc.ts`); a test enforces it.
@@ -133,7 +135,7 @@ A hotfix runs the same way from `main`, without step 1's merge.
    the target of the pull request is `develop`.
 2. Keep a pull request focused on one topic; add or update tests.
 3. Update `doc/VDDReq`/`doc/VDDMan` when behaviour changes and regenerate
-   the extension README.
+   the README of the manual.
 4. Add a line to the section `## Unveröffentlicht` of [CHANGELOG.md](CHANGELOG.md)
    (German is preferred; English is fine – maintainers may translate).
 5. Make sure the checks above pass and describe *what* and *why* in the

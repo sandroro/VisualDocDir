@@ -11,4 +11,4 @@ IDs unterschiedlicher Stellenzahl auf einer Ebene meldet VisualDocDir als Warnun
 - **Erwähnungen im Klartext**, z. B. „siehe SN-05“ in einem Text, einem Kurztitel oder einem Quellcode-Kommentar neben einem DocDir-Link, jeweils mit Datei, Zeile und alt → neu. Jede Erwähnung lässt sich abwählen. Referenzlabels wie `[][SN-05]` bleiben, sie benennen den Link nur im Text.
 - Der Hinweis, dass nicht geladene Dokumente – etwa andere Collections – nicht geprüft werden.
 
-**Tauschen** benennt beide Verzeichnisse über einen temporären Namen mit `git mv` um, ändert die gewählten Erwähnungen und protokolliert den Tausch in `.vdd/lineage.jsonl`; **Rückgängig** stellt alles in einem Schritt wieder her. In Vim und Neovim zeigt `:VddSwapUp`/`:VddSwapDown` die Vorschau, `:VddSwapUp replace` (Erwähnungen mitändern) oder `keep` tauscht.
+**Tauschen** benennt beide Verzeichnisse über einen temporären Namen mit `git mv` um, ändert die gewählten Erwähnungen und protokolliert den Tausch in `.vdd/lineage.jsonl`; **Rückgängig** stellt alles in einem Schritt wieder her.

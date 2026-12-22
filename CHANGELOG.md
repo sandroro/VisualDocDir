@@ -2,6 +2,15 @@
 
 Alle Komponenten (Rust-Crates, VS-Code-Extension, Web-Editor) tragen dieselbe Version.
 
+## Unveröffentlicht
+
+- Kopieren und Einfügen (EDT-022): Listen, Code, Hervorhebungen und Links bleiben erhalten, auch zwischen Elementen, Dokumenten und Fenstern. Die Referenzdefinitionen eingefügter Links werden im Zielelement ergänzt. Bisher blieb nur der reine Text.
+- Werkzeugleiste (EDT-017): Lange Zeilen in Code und Tabellen machten die Seite breiter als das Fenster; beim horizontalen Scrollen verschwand die Werkzeugleiste. Jetzt scrollen sie in ihrem Block.
+- Vorschau (PRV-001): nur noch eine Bildlaufleiste. Links sind hervorgehoben und führen zum Ziel – im Dokument, in anderen Dokumenten und im Web, auch aus Tabellen und Zitaten. Zitate und Markdown in Tabellenzellen werden dargestellt statt als Quelltext gezeigt.
+- Weblinks öffnen im visuellen Editor mit Strg+Klick. Im Offline-Modus zeigt die Standalone-Anwendung die Adresse zum Kopieren, statt nichts zu tun.
+- Eigene Handbücher für die Standalone-Anwendung (`VDDManApp`) und für Vim/Neovim (`VDDManVim`), je mit eigener README (DOC-003); die README der VS-Code-Extension beschreibt nur noch die Extension.
+- Feature-GIFs (DOC-004): Jeder Bedienschritt bleibt mindestens 1,2 Sekunden stehen, bevor der nächste folgt.
+
 ## 26.1.1 – 2026-12-22
 
 Quelltext-Editor der Standalone-Anwendung auf CodeMirror 6, DocDir 1.1.0, PDF und HTML der Projektdokumentation, Sicherheit der Lieferkette.

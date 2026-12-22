@@ -8,5 +8,3 @@
 **Enter** in einem Eingabefeld oder **Anlegen** legt das Fragment an; wie jede Strukturänderung lässt es sich rückgängig machen. Das Ergebnis ist ein gewöhnliches DocDir-Fragment: `name.txt` mit neuer URN, `meta.yaml` mit `date` und den eingegebenen Feldern, `text.md`.
 
 **⋯ → Anordnen → Als Fragmenttyp speichern…** macht aus einem Fragment samt Unterfragmenten einen Fragmenttyp des Projekts in `.vdd/types/`; die Überschrift wird zu `{{title}}`, URNs werden nicht übernommen, die Metadatenfelder fragt der Dialog künftig ab.
-
-**Vim und Neovim:** `:VddNew Typ [Titel]` legt ein Fragment eines Typs nach dem aktuellen an (z. B. `:VddNew Anforderung Neustart`); Typen ohne Überschrift bietet die Code-Aktion „Neu nach …“ an.
