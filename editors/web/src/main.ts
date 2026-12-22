@@ -12,12 +12,13 @@ import { Command, EditorState, Plugin, TextSelection, Transaction } from 'prosem
 import { EditorView, NodeView } from 'prosemirror-view';
 
 import { blocksToMarkdown, markdownToBlocks, Originals } from './convert';
-import { menu, MenuItem, toast } from './dialog';
+import { h, menu, MenuItem, modal, toast } from './dialog';
 import * as features from './features';
 import { editHtmlTable, editTable, findHtmlTable, parseMarkdownTable, serializeMarkdownTable } from './tables';
 import { NavPane, nextComment } from './nav';
 import { pickTarget } from './picker';
 import * as rpc from './rpc';
+import { addDefs, clipboard } from './clipboard';
 import { schema } from './schema';
 import * as structure from './structure';
 import { jiraToDom } from './jira';
@@ -728,6 +729,40 @@ function toggleSource(index: number) {
   labelAutorefs();
 }
 
+/** Model entry of a link written in the editor, until the model is refreshed. */
+function newLink(f: DocFragment, raw: string, label: string, targetUrn: string, target: { name: string | null; label?: string | null; rel?: string | null; kind?: string | null }): DocLink {
+  return {
+    kind: 'text',
+    file: f.contentFile ?? 'text.md',
+    start: { line: 0, col_utf16: 0, byte: 0 },
+    end: { line: 0, col_utf16: 0, byte: 0 },
+    raw,
+    label,
+    rel: target.rel ?? null,
+    targetUrn,
+    resolved: true,
+    targetName: target.name,
+    targetLabel: target.label ?? null,
+    targetKind: target.kind ?? null,
+  } as DocLink;
+}
+
+/** Clipboard with formatting and link definitions (EDT-022). */
+const clipboardPlugin = () =>
+  clipboard({
+    links: (index) => model?.fragments[index]?.links ?? [],
+    added(index, label, url, info) {
+      const f = model?.fragments[index];
+      const urn = /urn:uuid:[0-9a-f-]+/i.exec(url)?.[0];
+      if (f && urn) f.links.push(newLink(f, url, label, urn, { ...info, rel: /[?&]rel=([^&#]+)/.exec(url)?.[1] }));
+    },
+  });
+
+/** Plugins of the editor; also used when the shortcuts change. */
+function plugins(): Plugin[] {
+  return [globalKeys(), history(), clipboardPlugin(), listTyping(() => inText()), textKeys(), keymap(baseKeymap)];
+}
+
 /** Inserts a DocDir link at the cursor: `[][Label]`, or `[text][Label]`
  *  around the selection, plus the reference definition (REF-003). */
 async function insertLink() {
@@ -743,14 +778,9 @@ async function insertLink() {
 
   // Label: alias of the target, unique among the fragment's definitions.
   let tr = view.state.tr;
-  let frag = tr.doc.child(index);
-  let defsPos = -1;
-  let defs: { label: string; url: string; space: string }[] = [];
-  frag.forEach((child, offset) => {
-    if (child.type.name === 'refdefs') {
-      defsPos = posOf(tr.doc, index) + 1 + offset;
-      defs = child.attrs.defs;
-    }
+  const defs: { label: string; url: string; space: string }[] = [];
+  tr.doc.child(index).forEach((child) => {
+    if (child.type.name === 'refdefs') defs.push(...child.attrs.defs);
   });
   const base = (picked.target.aliasPath.split('/').pop() ?? 'Ref').replace(/!$/, '') || 'Ref';
   const taken = new Set([...defs.map((d) => d.label.toLowerCase()), ...f.links.map((l) => (l.label ?? '').toLowerCase())]);
@@ -759,31 +789,12 @@ async function insertLink() {
   const url = `dd:${picked.target.urn}${picked.rel ? `?rel=${picked.rel}` : ''}`;
 
   // Show the speaking name right away (the model is refreshed on save).
-  f.links.push({
-    kind: 'text',
-    file: f.contentFile ?? 'text.md',
-    start: { line: 0, col_utf16: 0, byte: 0 },
-    end: { line: 0, col_utf16: 0, byte: 0 },
-    raw: url,
-    label,
-    rel: picked.rel,
-    targetUrn: picked.target.urn,
-    resolved: true,
-    targetName: picked.target.name,
-    targetLabel: null,
-    targetKind: picked.target.kind,
-  });
+  f.links.push(newLink(f, url, label, picked.target.urn, { name: picked.target.name, rel: picked.rel, kind: picked.target.kind }));
 
   if (empty) tr = tr.replaceSelectionWith(schema.nodes.autoref.create({ ref: label }), false);
   else tr = tr.addMark(from, to, schema.marks.link.create({ form: 'full', ref: label }));
   const def = { label, url, space: ' ' };
-  if (defsPos >= 0) {
-    defsPos = tr.mapping.map(defsPos);
-    tr = tr.setNodeMarkup(defsPos, undefined, { ...tr.doc.nodeAt(defsPos)!.attrs, defs: [...defs, def] });
-  } else {
-    frag = tr.doc.child(index);
-    tr = tr.insert(posOf(tr.doc, index) + frag.nodeSize - 1, schema.nodes.refdefs.create({ defs: [def], after: '\n' }));
-  }
+  tr = addDefs(tr, index, [def]);
   view.dispatch(tr.scrollIntoView());
   labelAutorefs();
 }
@@ -818,6 +829,7 @@ const ctx: features.Ctx = {
   openFragment: (dir) => host.post({ type: 'openFragment', dir }),
   refreshMarkers: () => refreshMarkers(),
   showDocDir: (urn) => host.post({ type: 'showDocDir', urn }),
+  openLink: (target) => host.post(/^urn:/i.test(target) ? { type: 'openUrn', urn: target } : { type: 'openOrigin', url: target }),
 };
 
 /** Index of the fragment containing the selection. */
@@ -888,7 +900,7 @@ function globalKeys() {
 /** Applies changed shortcuts: text keymap and toolbar labels. */
 function applyKeybindings(map: Record<string, string> | null | undefined) {
   keyTable.setOverrides(map);
-  if (view) view.updateState(view.state.reconfigure({ plugins: [globalKeys(), history(), listTyping(() => inText()), textKeys(), keymap(baseKeymap)] }));
+  if (view) view.updateState(view.state.reconfigure({ plugins: plugins() }));
   if (toolbar) {
     const fresh = new Toolbar(tools(), lang.startsWith('de'));
     toolbar.dom.replaceWith(fresh.dom);
@@ -1263,7 +1275,7 @@ function render(m: DocumentModel) {
   header.append(el('h1', 'vdd-title', m.name), el('div', 'vdd-subtitle', m.alias));
   const state = EditorState.create({
     doc: buildDoc(m),
-    plugins: [globalKeys(), history(), listTyping(() => inText()), textKeys(), keymap(baseKeymap)],
+    plugins: plugins(),
   });
   view?.destroy();
   view = new EditorView(root, {
@@ -1280,6 +1292,7 @@ function render(m: DocumentModel) {
       const before = view.state.doc;
       view.updateState(view.state.apply(tr));
       if (tr.docChanged && !tr.getMeta('vdd-external')) trackChanges(before, view.state.doc);
+      if (tr.docChanged && ['paste', 'drop'].includes(tr.getMeta('uiEvent'))) labelAutorefs();
       toolbar?.update();
       if (tr.selectionSet) nav?.setCurrent(currentFragment(view.state));
     },
@@ -1318,7 +1331,10 @@ function render(m: DocumentModel) {
         const target = (me.target as Element).closest?.('.vdd-link, .vdd-autoref');
         if (!target || !(me.ctrlKey || me.metaKey)) return false;
         const l = findLink(fragmentIndexOf(target), target.getAttribute('data-ref') || null, target.getAttribute('data-href') || null);
+        const href = target.getAttribute('data-href') ?? '';
         if (l) follow(l);
+        // Web links open in the browser (the host refuses them offline).
+        else if (/^https?:/i.test(href)) host.post({ type: 'openOrigin', url: href });
         return true;
       },
     },
@@ -1402,6 +1418,30 @@ function posOf(doc: PMNode, index: number): number {
   return pos;
 }
 
+/** Offline mode (ENV-006): the address to copy instead of an opened browser. */
+function showOfflineLink(url: string) {
+  modal((close) => {
+    const address = h('input', { type: 'text', readonly: 'readonly', value: url, class: 'vdd-offline-link' }) as HTMLInputElement;
+    const copy = h('button', { class: 'vdd-primary' }, t('Copy address', 'Adresse kopieren'));
+    copy.addEventListener('click', () => {
+      address.select();
+      document.execCommand('copy');
+      close();
+      toast(t('Address copied.', 'Adresse kopiert.'));
+    });
+    const done = h('button', {}, t('Close', 'Schließen'));
+    done.addEventListener('click', close);
+    return h(
+      'div',
+      {},
+      h('h2', {}, t('Offline mode', 'Offline-Modus')),
+      h('p', {}, t('Web links are not opened in the offline mode. The address:', 'Im Offline-Modus werden keine Weblinks geöffnet. Die Adresse:')),
+      address,
+      h('div', { class: 'vdd-buttons' }, done, copy),
+    );
+  });
+}
+
 host.onMessage((msg) => {
   switch (msg.type) {
     case 'load':
@@ -1450,6 +1490,9 @@ host.onMessage((msg) => {
       break;
     case 'flush':
       flush();
+      break;
+    case 'offlineLink':
+      showOfflineLink(msg.url);
       break;
   }
 });

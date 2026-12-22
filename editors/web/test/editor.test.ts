@@ -367,6 +367,7 @@ test('source toggle, link insertion and structural undo', async (t) => {
   const sn15 = m.fragments.find((f: any) => f.alias === 'SN-15');
   // jsdom has no layout; ProseMirror asks for coordinates when scrolling.
   const rect = () => ({ top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0 });
+  w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
   w.Range.prototype.getClientRects = () => [];
   w.Range.prototype.getBoundingClientRect = rect;
   w.Element.prototype.getClientRects = () => [];
@@ -446,6 +447,7 @@ test('navigation pane, search and toolbar', async (t) => {
   const w = dom.window as any;
   w.Element.prototype.scrollIntoView = () => {};
   const rect = () => ({ top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0 });
+  w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
   w.Range.prototype.getClientRects = () => [];
   w.Range.prototype.getBoundingClientRect = rect;
   w.Element.prototype.getClientRects = () => [];
@@ -536,6 +538,7 @@ test('phase 2: meta form, insert menu, views, preview, outline drag and drop, sp
   const w = dom.window as any;
   w.Element.prototype.scrollIntoView = () => {};
   const rect = () => ({ top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0 });
+  w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
   w.Range.prototype.getClientRects = () => [];
   w.Range.prototype.getBoundingClientRect = rect;
   w.Element.prototype.getClientRects = () => [];
@@ -678,8 +681,10 @@ test('phase 2: meta form, insert menu, views, preview, outline drag and drop, sp
   const preview = doc.querySelector('.vdd-preview');
   assert.ok(preview.querySelector('.vdd-preview-toc li'), 'toc');
   assert.ok(preview.textContent.includes(m.fragments.find((f: any) => f.kind === 'section' && f.depth === 1).name));
+  assert.ok(doc.documentElement.classList.contains('vdd-preview-open'), 'only the preview scrolls');
   click(button('.vdd-preview-bar button', 'Vorschau schließen'));
   assert.equal(doc.querySelector('.vdd-preview'), null);
+  assert.ok(!doc.documentElement.classList.contains('vdd-preview-open'));
 
   // Outline drag and drop: drop into the middle moves the section inside (EDT-012).
   const entries = Array.from(doc.querySelectorAll('.vdd-outline-entry')) as any[];
@@ -723,6 +728,7 @@ test('phase 3: rendered diagrams, build messages, DocDir view', async (t) => {
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
   w.Element.prototype.scrollIntoView = () => {};
+  w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
   w.Range.prototype.getClientRects = () => [];
   w.Range.prototype.getBoundingClientRect = () => ({ top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0 });
   w.Element.prototype.getClientRects = () => [];
@@ -792,6 +798,7 @@ test('imported Jira issues: read only, Jira markup, link to the issue (IMP-004)'
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
   w.Element.prototype.scrollIntoView = () => {};
+  w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
   w.Range.prototype.getClientRects = () => [];
   w.Range.prototype.getBoundingClientRect = () => ({ top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0 });
   w.Element.prototype.getClientRects = () => [];
@@ -830,6 +837,7 @@ test('phase 4: relation chips, graph with suspect relation, matrix, coverage, im
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
   w.Element.prototype.scrollIntoView = () => {};
+  w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
   w.Range.prototype.getClientRects = () => [];
   w.Range.prototype.getBoundingClientRect = () => ({ top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0 });
   w.Element.prototype.getClientRects = () => [];
@@ -1042,6 +1050,7 @@ test('unify names of a document (STR-013)', async (t) => {
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
   w.Element.prototype.scrollIntoView = () => {};
+  w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
   w.Range.prototype.getClientRects = () => [];
   w.Range.prototype.getBoundingClientRect = () => ({ top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0 });
   w.Element.prototype.getClientRects = () => [];
@@ -1086,6 +1095,7 @@ test('hovering a link shows a tip and leaves the document unchanged', async (t) 
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
   w.Element.prototype.scrollIntoView = () => {};
+  w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
   w.Range.prototype.getClientRects = () => [];
   w.Range.prototype.getBoundingClientRect = () => ({ top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0 });
   w.Element.prototype.getClientRects = () => [];
@@ -1123,6 +1133,7 @@ test('keyboard shortcuts: defaults, own keys, overview (EDT-019)', async (t) => 
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
   w.Element.prototype.scrollIntoView = () => {};
+  w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
   w.Range.prototype.getClientRects = () => [];
   w.Range.prototype.getBoundingClientRect = () => ({ top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0 });
   w.Element.prototype.getClientRects = () => [];
@@ -1186,6 +1197,7 @@ test('code locations referencing a fragment (TRC-006)', async (t) => {
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
   w.Element.prototype.scrollIntoView = () => {};
+  w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
   w.Range.prototype.getClientRects = () => [];
   w.Range.prototype.getBoundingClientRect = () => ({ top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0 });
   w.Element.prototype.getClientRects = () => [];
@@ -1218,6 +1230,7 @@ test('comment navigation and comment list (EDT-018)', async (t) => {
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
   w.Element.prototype.scrollIntoView = () => {};
+  w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
   w.Range.prototype.getClientRects = () => [];
   w.Range.prototype.getBoundingClientRect = () => ({ top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0 });
   w.Element.prototype.getClientRects = () => [];
@@ -1274,6 +1287,7 @@ test('margin clicks keep the cursor; build pre-check registers a copied document
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
   w.Element.prototype.scrollIntoView = () => {};
+  w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
   w.Range.prototype.getClientRects = () => [];
   w.Range.prototype.getBoundingClientRect = () => ({ top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0 });
   w.Element.prototype.getClientRects = () => [];
@@ -1334,6 +1348,7 @@ test('bulleted and numbered lists: toolbar, shortcut state, typing "- " (EDT-021
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
   w.Element.prototype.scrollIntoView = () => {};
+  w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
   w.Range.prototype.getClientRects = () => [];
   w.Range.prototype.getBoundingClientRect = () => ({ top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0 });
   w.Element.prototype.getClientRects = () => [];
@@ -1410,6 +1425,7 @@ test('sort prefixes: ask once whether to widen, remember the answer (STR-002)', 
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
   w.Element.prototype.scrollIntoView = () => {};
+  w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
   w.Range.prototype.getClientRects = () => [];
   w.Range.prototype.getBoundingClientRect = () => ({ top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0 });
   w.Element.prototype.getClientRects = () => [];
@@ -1486,4 +1502,118 @@ test('sort prefixes: ask once whether to widen, remember the answer (STR-002)', 
   overlayButton('Abbrechen').click();
   await sleep(20);
   assert.equal(executed().length, 3);
+});
+
+/** Editor with Markdown fragments `sources`; `links` per fragment. */
+function smallEditor(sources: string[], links: any[][] = []) {
+  const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
+  const w = dom.window as any;
+  w.document.getSelection = w.document.getSelection ?? (() => null);
+  w.Element.prototype.scrollIntoView = () => {};
+  w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
+  w.Range.prototype.getClientRects = () => [];
+  w.Range.prototype.getBoundingClientRect = () => ({ left: 0, right: 0, top: 0, bottom: 0 });
+  const sent: any[] = [];
+  let receive: (msg: any) => void = () => {};
+  w.vddHost = { post: (msg: any) => sent.push(msg), onMessage: (cb: any) => (receive = cb) };
+  w.eval(fs.readFileSync(bundle, 'utf8'));
+  const fragments = sources.map((source, i) => ({
+    urn: `urn:uuid:0000000${i}`, dir: `/d/${i}`, relPath: i ? `${i}` : '', aliasPath: `D/${i}`, alias: `${i}`, name: `F${i}`, kind: i ? 'text' : 'document', depth: i ? 1 : 0,
+    content: { kind: 'markdown' }, contentFile: 'text.md', source, links: links[i] ?? [], incomingLinks: [], incoming: 0, codeRefs: [], annotations: [], views: [], classes: [], relations: [], placeholders: [], meta: {}, number: null,
+  }));
+  receive({ type: 'load', model: { urn: null, alias: 'D', name: 'D', dir: '/d', fragments }, lang: 'de' });
+  const start = (i: number) => {
+    let pos = 0;
+    for (let k = 0; k < i; k++) pos += w.vddView.state.doc.child(k).nodeSize;
+    return pos;
+  };
+  const select = (a: number, b: number) => {
+    const T = w.vddView.state.selection.constructor;
+    w.vddView.dispatch(w.vddView.state.tr.setSelection(T.create(w.vddView.state.doc, a, b)));
+  };
+  /** Selects from the first to the last text position of block `block` … `to` in fragment `i`. */
+  const selectBlocks = (i: number, block: number, to = block) => {
+    const f = w.vddView.state.doc.child(i);
+    let a = start(i) + 1;
+    for (let k = 0; k < block; k++) a += f.child(k).nodeSize;
+    let b = a;
+    for (let k = block; k <= to; k++) b += f.child(k).nodeSize;
+    const R = w.vddView.state.doc;
+    const T = w.vddView.state.selection.constructor;
+    select(T.near(R.resolve(a), 1).from, T.near(R.resolve(b), -1).to);
+  };
+  const copy = (): string => w.vddView.serializeForClipboard(w.vddView.state.selection.content()).dom.innerHTML;
+  const saved = async (i: number): Promise<string> => {
+    await sleep(650);
+    return sent.filter((s) => s.type === 'save' && s.dir === `/d/${i}`).pop()?.text;
+  };
+  return { w, sent, receive, select, selectBlocks, copy, saved, start };
+}
+
+const docLink = (label: string, urn: string, targetName: string) => ({ kind: 'text', label, raw: `dd:${urn}`, targetUrn: urn, resolved: true, targetName, targetLabel: null, rel: null });
+
+test('copy and paste keeps formatting and link definitions (EDT-022)', async () => {
+  const u1 = 'urn:uuid:11111111-1111-4111-8111-111111111111';
+  const u2 = 'urn:uuid:22222222-2222-4222-8222-222222222222';
+  const e = smallEditor(
+    [
+      '# D\n',
+      `Ein **fettes** __Wort__, \`code\` und [Text][Ref] sowie [][Ref].\n\n1. eins\n2. zwei ~~weg~~\n\n~~~sh\na\n  b\n~~~\n\n[Ref]: dd:${u1}\n`,
+      `Ziel\n\n[Ref]: dd:${u2}\n`,
+      'Leer\n',
+    ],
+    [[], [docLink('Ref', u1, 'Eins')], [docLink('Ref', u2, 'Zwei')], []],
+  );
+  e.selectBlocks(1, 0, 2);
+  const html = e.copy();
+  assert.ok(html.includes('Eins'), 'speaking name for other programs');
+  // Into a fragment without the label.
+  e.selectBlocks(3, 0);
+  e.w.vddView.pasteHTML(html);
+  assert.equal(await e.saved(3), `Ein **fettes** __Wort__, \`code\` und [Text][Ref] sowie [][Ref].\n\n1. eins\n2. zwei ~~weg~~\n\n~~~sh\na\n  b\n~~~\n\n[Ref]: dd:${u1}\n`);
+  assert.equal(e.w.document.querySelector('[data-index="3"] .vdd-autoref').textContent, 'Eins');
+  // The label means another target there: the pasted links get a new one.
+  e.selectBlocks(1, 0);
+  const para = e.copy();
+  e.selectBlocks(2, 0);
+  e.w.vddView.pasteHTML(para);
+  assert.equal(await e.saved(2), `Ein **fettes** __Wort__, \`code\` und [Text][Ref2] sowie [][Ref2].\n\n[Ref]: dd:${u2}\n[Ref2]: dd:${u1}\n`);
+});
+
+test('paste from other programs is reduced to Markdown (EDT-022)', async () => {
+  const e = smallEditor(['# D\n', 'Alt\n']);
+  e.selectBlocks(1, 0);
+  e.w.vddView.pasteHTML('<p>Ein <b>fettes </b>Wort, <a href="https://a.b/x(1)">Link</a> <a href="javascript:x()">nein</a> <code>a`b</code></p><ul><li>eins</li><li><p><i>zwei</i></p></li></ul>');
+  assert.equal(await e.saved(1), 'Ein **fettes** Wort, [Link](https://a.b/x%281%29) nein ``a`b``\n\n- eins\n- *zwei*\n');
+  // Definitions with an unsafe target are not taken over.
+  e.selectBlocks(1, 0);
+  e.w.vddView.pasteHTML('<p>x <a class="vdd-link" data-ref="R" data-url="javascript:x()">y</a></p>');
+  assert.ok(!(await e.saved(1)).includes('javascript'));
+});
+
+test('links of the preview are marked and open their target (PRV-001)', () => {
+  const u = 'urn:uuid:11111111-1111-4111-8111-111111111111';
+  const e = smallEditor(
+    ['# D\n', `Web [Seite](https://a.b/c), intern [][In], fremd [Fremd][Out].\n\n| A | B |\n| --- | --- |\n| [Zelle](https://a.b/d) | x |\n\n> Zitat <https://a.b/e>\n\n[In]: dd:urn:uuid:00000002\n[Out]: dd:${u}\n`, 'Ziel\n'],
+    [[], [docLink('In', 'urn:uuid:00000002', 'F2'), docLink('Out', u, 'Anderes')]],
+  );
+  const doc = e.w.document;
+  doc.body.dispatchEvent(new e.w.KeyboardEvent('keydown', { bubbles: true, key: 'p', code: 'KeyP', altKey: true }));
+  const links = Array.from(doc.querySelectorAll('.vdd-preview-fragment a')) as any[];
+  const by = (text: string) => links.find((a) => a.textContent === text);
+  assert.ok(links.every((a) => a.hasAttribute('href')), links.map((a) => a.outerHTML).join('\n'));
+  assert.equal(by('F2').getAttribute('href'), '#f2');
+  const click = (a: any) => {
+    const ev = new e.w.MouseEvent('click', { bubbles: true, cancelable: true });
+    a.dispatchEvent(ev);
+    assert.ok(ev.defaultPrevented);
+  };
+  click(by('F2'));
+  assert.ok(doc.querySelector('#f2').classList.contains('vdd-flash'));
+  for (const t of ['Seite', 'Zelle', 'https://a.b/e', 'Fremd']) click(by(t));
+  assert.equal(e.sent.filter((s) => s.type === 'openOrigin').map((s) => s.url).join(' '), 'https://a.b/c https://a.b/d https://a.b/e');
+  assert.equal(e.sent.find((s) => s.type === 'openUrn')?.urn, u);
+  // Offline the host answers with the address to copy (ENV-006).
+  e.receive({ type: 'offlineLink', url: 'https://a.b/c' });
+  assert.equal(doc.querySelector('.vdd-offline-link').value, 'https://a.b/c');
 });
