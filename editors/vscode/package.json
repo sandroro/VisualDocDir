@@ -2,7 +2,7 @@
   "name": "visualdocdir",
   "displayName": "VisualDocDir",
   "description": "%ext.description%",
-  "version": "26.1.0",
+  "version": "26.1.1",
   "publisher": "visualdocdir",
   "license": "GPL-3.0-or-later",
   "repository": {

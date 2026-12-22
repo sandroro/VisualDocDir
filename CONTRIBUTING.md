@@ -112,7 +112,8 @@ GitHub (options `--target <platform>`, `--pre-release`, `--out <file>`).
 
 Maintainers bump the version and publish releases (tag `v<version>` on
 `main`, or a manual start of the Release workflow on `main` with *publish*
-checked, which creates the tag; see [tools/AGENT.md](tools/AGENT.md)); contributors do not need to.
+checked, which creates the tag; the same run publishes to the VS Code
+Marketplace and Open VSX; see [tools/AGENT.md](tools/AGENT.md)); contributors do not need to.
 
 ## License of contributions
 

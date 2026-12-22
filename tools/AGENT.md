@@ -192,6 +192,12 @@ Applies to builds (`editors/vscode/src/build.ts`), imports (`importer.ts`,
   `workflow_dispatch` on `main` with input `publish` creates the tag
   `v<Cargo version>` on the built commit (refused if it exists) and the
   release – a tag created by the workflow token starts no second run.
+- **Stores**: the Windows job also builds one VSIX per platform with
+  `npm run package:store` (win32-x64, linux-x64, alpine-x64 with the static
+  musl server; README images pinned to `v<version>`); job `store` publishes
+  them with `vsce` (secret `VSCE_PAT`, Azure DevOps PAT *Marketplace →
+  Manage*) and `ovsx` (`OVSX_PAT`), `--skip-duplicate`, pre-release from the
+  package. Dry run: `verify-pat` only. Missing secret → warning, store skipped.
 - Signing: `tools/release/sign.ps1` (Authenticode via
   `Set-AuthenticodeSignature`) loads the PFX from the secrets
   `WINDOWS_CERT_PFX` (base64) / `WINDOWS_CERT_PASSWORD` in memory only;
