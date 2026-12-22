@@ -97,6 +97,11 @@ code --install-extension visualdocdir-<version>.vsix
 Windows (Git Bash, GNU toolchain): the same steps with
 `cp ../../target/release/vdd-lsp.exe server/`.
 
+`npm run package` keeps the README's image links relative, so the extension
+page works offline. `npm run package:store` builds the VSIX for the VS Code
+Marketplace and Open VSX: links point to the release tag `v<version>` on
+GitHub (options `--target <platform>`, `--pre-release`, `--out <file>`).
+
 ## Branches (Git Flow)
 
 | Branch | From | Into | Merge |
@@ -143,7 +148,8 @@ A hotfix runs the same way from `main`, without step 1's merge.
 
 Maintainers bump the version and publish releases (tag `v<version>` on
 `main`, or a manual start of the Release workflow on `main` with *publish*
-checked, which creates the tag; see [tools/AGENT.md](tools/AGENT.md)); contributors do not need to.
+checked, which creates the tag; the same run publishes to the VS Code
+Marketplace and Open VSX; see [tools/AGENT.md](tools/AGENT.md)); contributors do not need to.
 
 ## License of contributions
 

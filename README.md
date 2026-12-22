@@ -70,6 +70,11 @@ Every release on [GitHub Releases](https://github.com/sandroro/VisualDocDir/rele
 code --install-extension visualdocdir-<version>.vsix
 ```
 
+With internet access, install the extension from the
+[VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=visualdocdir.visualdocdir)
+or [Open VSX](https://open-vsx.org/extension/visualdocdir/visualdocdir)
+(betas are pre-releases there).
+
 **Linux standalone app.** The archive is laid out like an installation
 prefix (`bin/`, `share/`). It needs WebKitGTK 4.1 (Debian/Ubuntu:
 `libwebkit2gtk-4.1-0`; Fedora: `webkit2gtk4.1`):

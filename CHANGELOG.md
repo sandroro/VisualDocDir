@@ -11,6 +11,8 @@ Alle Komponenten (Rust-Crates, VS-Code-Extension, Web-Editor) tragen dieselbe Ve
 - Weblinks öffnen im visuellen Editor mit Strg+Klick. Im Offline-Modus zeigt die Standalone-Anwendung die Adresse zum Kopieren, statt nichts zu tun.
 - Eigene Handbücher für die Standalone-Anwendung (`VDDManApp`) und für Vim/Neovim (`VDDManVim`), je mit eigener README (DOC-003); die README der VS-Code-Extension beschreibt nur noch die Extension.
 - Feature-GIFs (DOC-004): Jeder Bedienschritt bleibt mindestens 1,2 Sekunden stehen, bevor der nächste folgt.
+- Store-Veröffentlichung (NFR-007): Das Release baut je Plattform eine VSIX (Windows, Linux, Alpine – jeweils nur mit dem eigenen Language Server) und veröffentlicht sie im VS Code Marketplace (Secret `VSCE_PAT`) und bei Open VSX (`OVSX_PAT`); Beta-Versionen erscheinen dort als Vorabversion. Fehlt ein Token, wird der Store mit Warnung übersprungen; der Probelauf prüft nur die Tokens.
+- README-Bilder im Store: `npm run package:store` setzt die Bildlinks auf den Release-Tag (`…/raw/v<Version>/editors/vscode/…`); `npm run package` behält relative Links, damit die Erweiterungsseite im abgeschotteten Netz die Bilder zeigt.
 
 ## 26.1.1 – 2026-12-22
 

@@ -63,6 +63,8 @@ Die Extension wird als VSIX-Datei ausgeliefert und enthält den Language Server 
 code --install-extension visualdocdir-<version>.vsix
 ```
 
+Mit Internetzugang lässt sich die Extension auch direkt im VS Code Marketplace (in VS Code: Erweiterungen, Suche nach „VisualDocDir“) bzw. bei Open VSX (VSCodium u. a.) installieren; Beta-Versionen erscheinen dort als Vorabversion („Switch to Pre-Release Version“). Die Store-Pakete enthalten nur den Language Server der eigenen Plattform.
+
 Zum Bauen der DocDir-Ausgaben (PDF, HTML) wird wie bisher Nix benötigt, unter Windows über Docker oder WSL.
 
 Jede Version steht unter **GitHub Releases** des Projekts zum Download bereit:
