@@ -1,5 +1,5 @@
 # CI build (NFR-007): tests on Linux and Windows for every push and pull
-# request; the DocDir build test (NFR-003) for pull requests and main.
+# request; the DocDir build test (NFR-003) for pull requests, develop and main.
 # dd:urn:uuid:f70380de-c6bf-4139-a0f1-747c6440a2e0?rel=implement
 name: CI
 
@@ -7,7 +7,7 @@ on:
   push:
     branches: ['**']
   pull_request:
-    branches: [main]
+    branches: [main, develop, 'release/**']
   workflow_dispatch:
 
 permissions:
@@ -22,6 +22,22 @@ env:
   CARGO_INCREMENTAL: 0
 
 jobs:
+  git-flow:
+    name: Git Flow (main only from release/* and hotfix/*)
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - env:
+          HEAD: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          if [ "$HEAD_REPO" = "$GITHUB_REPOSITORY" ]; then
+            case "$HEAD" in release/*|hotfix/*) exit 0 ;; esac
+          fi
+          echo "::error::main only takes release/* and hotfix/* of this repository, the target of other branches is develop (CONTRIBUTING.md, Branches)"
+          exit 1
+
   linux:
     name: Linux (tests, clippy, Neovim, licenses)
     runs-on: ubuntu-24.04
@@ -100,7 +116,7 @@ jobs:
 
   docdir-build:
     name: DocDir build of generated documents (NFR-003)
-    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:

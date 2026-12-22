@@ -1,0 +1,146 @@
+% PDF template of the VisualDocDir documents (DOC-006), used by docdir.toml.
+% DocDir reads it after the setup `dd_default`, once per article; it only
+% changes what differs from there. The variables vdd_* and the macro
+% \vddRequirement are filled by vdd-pdf.xslt.
+
+% --- Colours of the app icon (assets/icon) -------------------------------
+\definecolor[vddNavy][x=051737]
+\definecolor[vddCyan][x=1FB6C6]
+\definecolor[vddLink][x=0B6E80]
+\definecolor[vddTint][x=E6F3F6]
+\definecolor[vddGrey][x=5B6B7F]
+% table heads, code blocks, generated links and margin notes of DocDir
+\definecolor[bgDark][vddTint]
+\definecolor[textMuted][vddGrey]
+\definecolor[generatedLink][vddLink]
+\setupinteraction[color=vddLink,contrastcolor=vddLink]
+
+% --- Logo: the icon as vector graphic, a template cannot load image files -
+\startuniqueMPgraphic{vddlogo}
+  numeric u; u := OverlayWidth/100;
+  color navy, cyan, tint;
+  navy := (5/255,23/255,55/255); cyan := (31/255,182/255,198/255); tint := (174/255,238/255,243/255);
+  path tile, page, fold, folder;
+  % tile with a thin rim, visible on the navy title page
+  tile := unitsquare smoothed 0.18 scaled (100u);
+  fill tile withcolor navy;
+  draw tile scaled 0.98 shifted (u,u) withpen pencircle scaled (1.2u) withcolor cyan;
+  page := (28u,12u)--(83u,12u)--(83u,70u)--(65u,88u)--(28u,88u)--cycle;
+  fill page withcolor white;
+  fold := (65u,88u)--(65u,70u)--(83u,70u)--cycle;
+  fill fold withcolor cyan;
+  % the directory tree
+  folder := (0,0)--(18u,0)--(18u,12u)--(9u,12u)--(7u,15u)--(0,15u)--cycle;
+  draw (21u,64u)--(21u,24u) withpen pencircle scaled (2u) withcolor cyan;
+  for y = 24, 38, 52:
+    draw (21u,y*u)--(32u,y*u) withpen pencircle scaled (2u) withcolor cyan;
+    fill folder scaled 0.75 shifted (31u,(y-5)*u) withcolor cyan;
+  endfor;
+  fill folder scaled 1.3 shifted (13u,63u) withcolor cyan;
+  % the text
+  fill (unitsquare xscaled (30u) yscaled (42u)) shifted (49u,18u) withcolor navy;
+  for y = 53, 46, 32, 25:
+    draw (53u,y*u)--(if (y=46) or (y=25): 67u else: 74u fi,y*u) withpen pencircle scaled (2u) withcolor tint;
+  endfor;
+  draw (53u,39u)--(70u,39u) withpen pencircle scaled (2.4u) withcolor cyan;
+\stopuniqueMPgraphic
+\defineoverlay[vddlogo][\uniqueMPgraphic{vddlogo}]
+\def\vddLogo#1{\framed[frame=off,offset=overlay,width=#1,height=#1,background=vddlogo]{}}
+
+% --- Labels --------------------------------------------------------------
+\setuplabeltext[de][
+  dd_page=Seite,
+  dd_roi=Verzeichnis der IDs,
+  dd_doc_end={},
+  vdd_document=Dokument,
+  vdd_date=Stand,
+  vdd_revision=Revision,
+  vdd_licence=Lizenz]
+\setuplabeltext[en][
+  dd_page=Page,
+  dd_toc=Table of Contents,
+  dd_roi=Index of IDs,
+  dd_doc_end={},
+  vdd_document=Document,
+  vdd_date=As of,
+  vdd_revision=Revision,
+  vdd_licence=License]
+
+% --- Text ----------------------------------------------------------------
+\setupbodyfont[10pt]
+\setuphead[section][color=vddNavy,style={\bf\switchtobodyfont[18pt]},after={\blank[big]}]
+\setuphead[subsection][color=vddNavy,style={\bf\switchtobodyfont[14pt]}]
+\setuphead[subsubsection][color=vddNavy,style={\bf\switchtobodyfont[12pt]}]
+\setuphead[subsubsubsection,subsubsubsubsection,subsubsubsubsubsection][color=vddNavy]
+\setuphead[title][color=vddNavy,style={\bf\switchtobodyfont[16pt]}]
+\setupitemize[each][color=vddLink]
+\setupxtable[framecolor=vddGrey,rulethickness=.3pt]
+
+% Head of a requirement: short text, status and priority; the ID stands in
+% the margin (DocDir, aliasScope article).
+% #1 short text  #2 colour of the status  #3 status  #4 priority
+\definecolor[vddDone][x=1D7A46]
+\definecolor[vddOpen][x=B36B00]
+\definecolor[vddDropped][x=8A2B2B]
+\def\vddRequirement#1#2#3#4{%
+  \blank[medium]%
+  \noindentation
+  {\bf\color[vddNavy]{#1}}\hfill
+  {\switchtobodyfont[8pt]\color[#2]{#3}\doifnot{#4}{}{\doifnot{#3}{}{ · }\color[vddGrey]{#4}}}%
+  \par\blank[small,samepage]}
+
+% --- Header and footer ---------------------------------------------------
+\def\ddHeader{\startsetups[headertext]\stopsetups}
+\def\ddFooter{\startsetups[footertext]\stopsetups}
+
+\def\ddHeaderSection{%
+  \startsetups[headertext]
+    \framed[frame=off,bottomframe=on,framecolor=vddCyan,rulethickness=.8pt,
+      width=\textwidth,offset=0pt,boffset=1.5mm,align=normal]
+      {\switchtobodyfont[8pt]\lower1.4mm\hbox{\vddLogo{6mm}}\hskip2mm
+       \color[vddNavy]{\namedstructurevariable{part}{title}}\hfill}
+  \stopsetups}
+
+\def\ddFooterSection{%
+  \startsetups[footertext]
+    \switchtobodyfont[8pt]\color[vddGrey]{%
+      \doifnot{\namedstructureuservariable{part}{vdd_date}}{}
+        {\labeltext{vdd_date} \namedstructureuservariable{part}{vdd_date}\quad}%
+      GPL-3.0-or-later\hfill
+      \labeltext{dd_page} \pagenumber{} \labeltext{dd_of} \totalnumberofpages}
+  \stopsetups}
+
+% --- Title page ----------------------------------------------------------
+% Without DocDir's label "For internal use only": the documents are public.
+\startuniqueMPgraphic{vddcover}
+  StartPage;
+    path band;
+    band := (0,PaperHeight)--(PaperWidth,PaperHeight)--(PaperWidth,.52PaperHeight)--(0,.46PaperHeight)--cycle;
+    fill band withcolor (5/255,23/255,55/255);
+    draw (0,.46PaperHeight)--(PaperWidth,.52PaperHeight) withpen pencircle scaled 3pt withcolor (31/255,182/255,198/255);
+  StopPage;
+\stopuniqueMPgraphic
+\defineoverlay[vddcover][\uniqueMPgraphic{vddcover}]
+
+\def\vddCoverRow#1#2{\doifnot{#2}{}{%
+  \dontleavehmode\hbox to 32mm{\color[vddGrey]{\labeltext{#1}}\hss}#2\par\blank[small]}}
+
+\def\ddTitlePage{%
+  \setupbackgrounds[page][background=vddcover]%
+  \start
+  \setupalign[flushleft,nothyphenated]%
+  \blank[12mm,force]%
+  \noindentation\vddLogo{32mm}%
+  \blank[4mm]%
+  \dontleavehmode\vbox to 51mm{%
+    \hsize\textwidth\vss
+    \switchtobodyfont[26pt]\setupinterlinespace[line=32pt]\bf\raggedright
+    \color[white]{\namedstructurevariable{part}{title}}\endgraf}%
+  \blank[69mm]%
+  \vddCoverRow{vdd_document}{\namedstructureuservariable{part}{vdd_alias}}%
+  \vddCoverRow{vdd_date}{\namedstructureuservariable{part}{vdd_date}}%
+  \vddCoverRow{vdd_revision}{{\tt\namedstructureuservariable{part}{vdd_revision}}}%
+  \vddCoverRow{vdd_licence}{GPL-3.0-or-later}%
+  \stop
+  \page
+  \setupbackgrounds[page][background=]}

@@ -331,6 +331,22 @@ fn relations_and_meta_json() {
     assert_eq!(errors(&ws), Vec::<String>::new());
 }
 
+/// The documents in the CI build with the action of the DocDir VisualDocDir
+/// supports; docdir.toml describes every document of `doc/` (DOC-006).
+///
+/// dd:urn:uuid:c87dffe1-3c10-43f2-adaf-0ecbac38a50a?rel=verify
+#[test]
+fn docs_workflow_uses_the_supported_docdir() {
+    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let workflow = text(&repo.join(".github/workflows/docs.yml"));
+    assert!(workflow.contains(&format!("uses: sandroro/DocDir@{} ", vdd_core::DOCDIR_COMMIT)), "docs.yml uses another DocDir");
+    let config = text(&repo.join("docdir.toml"));
+    for e in std::fs::read_dir(repo.join("doc")).unwrap().flatten().filter(|e| e.path().join("name.txt").is_file()) {
+        let src = format!("src = \"doc/{}\"", e.file_name().to_string_lossy());
+        assert!(config.contains(&src), "docdir.toml: {src} is missing");
+    }
+}
+
 /// The lock of new collections pins the same DocDir and nixpkgs as the
 /// repository's flake.lock, which builds VisualDocDir's own documents and
 /// fills the offline image (ENV-001, ENV-002).
