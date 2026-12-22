@@ -42,6 +42,8 @@ jobs:
         run: |
           for dir in doc/*/; do
             name=$(basename "$dir")
+            # the manual is built with its appendices
+            [ "$name" != VDDMan ] || name=VDDHandbuch
             for f in "$OUT/$name/pdf/$name.pdf" "$OUT/$name/html/$name.html"; do
               test -s "$f" || { echo "::error::missing: $f (documents are listed in docdir.toml)"; exit 1; }
             done

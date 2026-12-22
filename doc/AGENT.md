@@ -2,7 +2,8 @@
 
 `doc/VDDReq` (requirements specification), `doc/VDDMan` (user manual, source
 of the extension README), `doc/VDDSchema*` (generated schema docs). All are
-DocDir WorkingDirs. See the root [AGENT.md](../AGENT.md) for global rules.
+DocDir WorkingDirs. `tools/docdir/VDDHandbuch` collects the manual and the
+schema docs, which `docdir.toml` builds as its appendices. See the root [AGENT.md](../AGENT.md) for global rules.
 
 ## Editing
 

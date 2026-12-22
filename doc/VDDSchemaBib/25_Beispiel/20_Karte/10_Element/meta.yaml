@@ -1,0 +1,5 @@
+shortText: The TeXbook
+bib:type: book
+bib:author: Donald E. Knuth
+bib:publisher: Addison-Wesley
+bib:date: "1984"
