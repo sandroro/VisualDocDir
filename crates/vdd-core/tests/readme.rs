@@ -34,3 +34,17 @@ fn schema_documents_are_up_to_date() {
     let stale = vdd_core::schema_doc::outdated_schema_docs(&repo.join("doc"));
     assert!(stale.is_empty(), "outdated schema documents {stale:?}; regenerate them with\n  cargo run -p vdd-cli -- schema-doc doc");
 }
+
+/// SCH-007: the manual built from docdir.toml has every schema document as appendix.
+#[test]
+fn manual_has_every_schema_as_appendix() {
+    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let config = std::fs::read_to_string(repo.join("docdir.toml")).unwrap();
+    let section = config.split("[documents.VDDHandbuch]").nth(1).expect("VDDHandbuch in docdir.toml");
+    let deps = section.lines().find(|l| l.starts_with("deps = ")).expect("deps of VDDHandbuch");
+    assert!(deps.starts_with("deps = [\"VDDMan\", "), "the manual comes first: {deps}");
+    for s in vdd_core::schema::BUILTIN_SCHEMAS {
+        let name = vdd_core::schema_doc::article_alias(s);
+        assert!(deps.contains(&format!("\"{name}\"")), "docdir.toml: {name} is no appendix of VDDHandbuch");
+    }
+}
