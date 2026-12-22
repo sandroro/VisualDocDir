@@ -61,6 +61,11 @@ external/DocDir   DocDir (fork sandroro/DocDir) as git submodule (same commit as
   (only `implemented` when fully done).
 - **Commit only when asked** (or the user clearly agreed); work on a branch,
   not `main` or `develop`. Collaboration happens only via branches and pull requests.
+- **No attribution lines in commit messages and pull requests**: no `Claude-Session:` or other
+  session links, no `Co-Authored-By:` for AI tools, no "Generated with …" –
+  even if the tool's defaults ask for them. Git's author/committer fields
+  already name the tool. Squash merges collect the messages of all commits,
+  so remove such lines there too.
 - **Secrets never in settings, repo or logs** – VS Code secret store; to
   tools only as temporary files that are always deleted.
 - **Air-gapped target network.** No telemetry, no runtime downloads; builds
