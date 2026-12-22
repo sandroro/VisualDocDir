@@ -41,6 +41,7 @@ cargo run -q -p vdd-cli -- check doc                 # 0 errors, 0 warnings
 (cd editors/web && npm ci && npm test)
 (cd editors/vscode && npm ci && npm test)
 node tools/licenses/generate.mjs --check             # after dependency changes: run without --check
+tools/security/check.sh                              # needs Nix; after changes of workflows or dependencies
 ```
 
 ## How the code is organised
@@ -109,7 +110,9 @@ Windows (Git Bash, GNU toolchain): the same steps with
   `release/*` or `hotfix/*` only, with a merge commit; the CI refuses other
   branches.
 - The rules are stored in [.github/rulesets](.github/rulesets) and applied to
-  the repository with `.github/rulesets/apply.sh`.
+  the repository with `.github/rulesets/apply.sh`: pull requests, required
+  checks, and release tags `v*` that nobody can move or delete. The names of
+  the required checks are the job names of the workflows – rename both together.
 
 Release:
 

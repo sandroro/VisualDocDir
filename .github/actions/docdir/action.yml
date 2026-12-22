@@ -1,0 +1,29 @@
+# The pinned DocDir of the CI: same commit as external/DocDir, flake.lock and
+# DOCDIR_COMMIT (a test checks), image by digest, tags can be moved.
+# Raised by .github/workflows/docdir-update.yml, whose token must not change
+# files of .github/workflows; so the pin is here.
+name: DocDir (pinned)
+description: Builds docdir.toml with the DocDir VisualDocDir supports
+
+inputs:
+  out:
+    description: output directory, relative to the workspace
+    required: true
+  args:
+    description: further arguments of docdir build
+    default: ''
+
+outputs:
+  out:
+    description: output directory, relative to the workspace
+    value: ${{ steps.docdir.outputs.out }}
+
+runs:
+  using: composite
+  steps:
+    - id: docdir
+      uses: sandroro/DocDir@b9368bdf3e8ba368179bb8ec1a2843ab614db8be # v1.0.0
+      with:
+        out: ${{ inputs.out }}
+        args: ${{ inputs.args }}
+        image: ghcr.io/sandroro/docdir@sha256:fbed7d47a25050909b12e787b21b68051d5e61955651f89640d5f55e56896f13

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Applies the branch rules of this directory (Git Flow, see CONTRIBUTING.md)
+# Applies the branch and tag rules of this directory (see CONTRIBUTING.md)
 # to the repository: creates each ruleset or updates the one of the same
 # name. Needs gh and admin rights.
 #   .github/rulesets/apply.sh [owner/repository]

@@ -338,8 +338,9 @@ fn relations_and_meta_json() {
 #[test]
 fn docs_workflow_uses_the_supported_docdir() {
     let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let workflow = text(&repo.join(".github/workflows/docs.yml"));
-    assert!(workflow.contains(&format!("uses: sandroro/DocDir@{} ", vdd_core::DOCDIR_COMMIT)), "docs.yml uses another DocDir");
+    assert!(text(&repo.join(".github/workflows/docs.yml")).contains("uses: ./.github/actions/docdir "), "docs.yml does not use the pinned DocDir");
+    let action = text(&repo.join(".github/actions/docdir/action.yml"));
+    assert!(action.contains(&format!("uses: sandroro/DocDir@{} ", vdd_core::DOCDIR_COMMIT)), "the action uses another DocDir");
     let config = text(&repo.join("docdir.toml"));
     for e in std::fs::read_dir(repo.join("doc")).unwrap().flatten().filter(|e| e.path().join("name.txt").is_file()) {
         let src = format!("src = \"doc/{}\"", e.file_name().to_string_lossy());

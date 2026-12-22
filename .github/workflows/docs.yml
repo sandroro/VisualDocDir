@@ -11,8 +11,7 @@ on:
     branches: [main, develop, 'release/**']
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: docs-${{ github.ref }}
@@ -21,18 +20,17 @@ concurrency:
 jobs:
   documents:
     name: Documents (DocDir action)
+    permissions:
+      contents: read # checkout
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      # Same commit as external/DocDir, flake.lock and DOCDIR_COMMIT (a test
-      # checks); the action uses the image sha-<commit>, which exists for
-      # commits published on main of the repository.
       - name: Build docdir.toml
         id: docdir
-        uses: sandroro/DocDir@b9368bdf3e8ba368179bb8ec1a2843ab614db8be # v1.0.0
+        uses: ./.github/actions/docdir # zizmor: ignore[self-repository] the pinned DocDir of this commit
         with:
           out: dist/docs
           # One job at a time: parallel PDF builds in the fresh container write
@@ -50,7 +48,7 @@ jobs:
               test -s "$f" || { echo "::error::missing: $f (documents are listed in docdir.toml)"; exit 1; }
             done
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: documents
           path: ${{ steps.docdir.outputs.out }}

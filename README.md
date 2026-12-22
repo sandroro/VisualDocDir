@@ -2,6 +2,11 @@
 
 # VisualDocDir
 
+[![CI](https://github.com/sandroro/VisualDocDir/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sandroro/VisualDocDir/actions/workflows/ci.yml)
+[![Security](https://github.com/sandroro/VisualDocDir/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/sandroro/VisualDocDir/actions/workflows/security.yml)
+[![Documents](https://github.com/sandroro/VisualDocDir/actions/workflows/docs.yml/badge.svg?branch=main)](https://github.com/sandroro/VisualDocDir/actions/workflows/docs.yml)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
+
 Visual, Word-like editing of [DocDir](https://github.com/HENSOLDT-MDS-Division/DocDir)
 documents – for VS Code, Vim/Neovim and as a standalone app for Windows and Linux.
 
@@ -118,6 +123,40 @@ To package the VS Code extension yourself (Linux and Windows), see
 | `tools/` | Nix modules, offline image, release and test helpers |
 | `docdir.toml`, `tools/docdir` | the documents of `doc/` as PDF and HTML: outputs and template |
 | `external/DocDir` | DocDir as git submodule ([sandroro/DocDir](https://github.com/sandroro/DocDir), a fork with command line, Docker image and GitHub action) |
+
+## Checks
+
+These checks run for every pull request and for every state of `develop`
+and `main`; the badges above show the last run on `main`.
+
+| Check | What it verifies | Workflow |
+| --- | --- | --- |
+| Tests | Rust, web editor and extension on Linux and Windows, Neovim end to end, clippy without warnings | [CI](.github/workflows/ci.yml) |
+| DocDir build | generated and edited documents still build with DocDir | [CI](.github/workflows/ci.yml) |
+| No network access | the app opens no connections except to `127.0.0.1`; the isolation and firewall rules block | [CI](.github/workflows/ci.yml) |
+| Licenses | [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt) matches the bundled components | [CI](.github/workflows/ci.yml) |
+| Documents | requirements and manual have no errors, PDF and HTML of all documents build | [CI](.github/workflows/ci.yml), [Documents](.github/workflows/docs.yml) |
+| Workflows | syntax and security of the GitHub workflows (`actionlint`, `zizmor`) | [Security](.github/workflows/security.yml) |
+| Credentials | no passwords, keys or tokens in the git history (`gitleaks`) | [Security](.github/workflows/security.yml) |
+| Known vulnerabilities | Rust and npm dependencies against [OSV](https://osv.dev) (`osv-scanner`), also weekly | [Security](.github/workflows/security.yml) |
+
+How the project protects its supply chain:
+
+- **Pinned**: GitHub actions are fixed to a commit, dependencies by lock files.
+- **Least privilege**: workflow tokens have no permissions except those a
+  job names; only the job that publishes a release can write.
+- **Releases without caches**, so that no other run can change what is
+  published. `SHA256SUMS.txt` lists the checksums:
+  `sha256sum --ignore-missing -c SHA256SUMS.txt`.
+- **Updates are reviewed**: Dependabot proposes them at the earliest seven
+  days after their release. DocDir updates come from
+  [an own workflow](.github/workflows/docdir-update.yml), which checks origin
+  and content of each release first. Nothing is merged automatically.
+- **Accepted findings are public**, with the reason in
+  [osv-scanner.toml](osv-scanner.toml).
+
+The security checks run locally with `tools/security/check.sh` (needs Nix).
+To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 ## Contributing, security, conduct
 

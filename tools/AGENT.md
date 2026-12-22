@@ -77,16 +77,22 @@ Applies to builds (`editors/vscode/src/build.ts`), imports (`importer.ts`,
 - `docdir.toml` lists the documents; `tools/docdir/vdd.tex` (ConTeXt, title
   page, header, footer), `vdd-pdf.xslt` and `vdd-html.xslt` (requirement
   heads, title page variables, HTML page) are the template.
-  `.github/workflows/docs.yml` builds it with the action `sandroro/DocDir`,
-  artifact `documents`. A new document under `doc/` needs an entry.
+  `.github/workflows/docs.yml` builds it with the action `sandroro/DocDir`
+  (pinned in `.github/actions/docdir`), artifact `documents`. A new document under `doc/` needs an entry.
 - Same build locally, without Nix and without network:
   `docker run --rm --network none -v "$PWD:/work" ghcr.io/sandroro/docdir:v1.0.0 build --out dist/docs -- --max-jobs 1`.
 - `--max-jobs 1`: the image has no ConTeXt format yet; parallel PDF builds
   write it at the same time ("Could not undump").
 - **Updating DocDir** changes together: `external/DocDir`, `flake.nix` +
-  `flake.lock`, `collection.flake.lock`, `DOCDIR_COMMIT`, the `uses:` line of
-  `docs.yml` (tests/ops.rs checks) and `schemas/docdir`. Only commits
-  published on `main` of the fork have an image `sha-<commit>`.
+  `flake.lock`, `collection.flake.lock`, `DOCDIR_COMMIT`, commit and
+  image digest in `.github/actions/docdir` (tests/ops.rs checks) and
+  `schemas/docdir`. `.github/workflows/docdir-update.yml` does it for each
+  release of the fork and opens a pull request (NFR-009); a new place that
+  names the version goes into `PINS` of `tools/docdir-update/update.mjs`.
+  By hand on a clean tree: `node tools/docdir-update/update.mjs prepare <dir>`
+  (Nix, `gh`; `SKIP_WAIT=true` without the waiting period), changes stay staged.
+  A release without a valid attestation of its image is refused (v1.0.0 has none).
+  The job with write access never runs Nix or code of DocDir – keep it so.
 
 ## Offline (air-gapped)
 
@@ -193,9 +199,21 @@ Applies to builds (`editors/vscode/src/build.ts`), imports (`importer.ts`,
   The VSIX gets `LICENSE` + the file via `npm run build:legal`, the app
   packages via `package.sh` / `package-linux.sh`.
 - `.github/workflows/ci.yml`: Linux (tests, clippy `-D warnings`, `vdd check
-  doc`, web/extension tests, license check, Neovim `stable` test), DocDir
+  doc`, web/extension tests, license check, Neovim test with a pinned version and checksum), DocDir
   build (PRs, develop and main only), Windows (GNU toolchain, MinGW from MSYS2 as
   `MINGW_BIN` for `package.sh`, tests, VSIX + zip as artifacts).
+- `.github/workflows/security.yml` (NFR-008) runs `tools/security/check.sh`:
+  actionlint, zizmor (pedantic), gitleaks over the history, osv-scanner over
+  `Cargo.lock` and `package-lock.json`, with the tools of the flake's nixpkgs.
+  Rules for workflows: actions pinned to a commit with the version as
+  comment, `permissions: {}` at the top and named rights with a reason per
+  job, `persist-credentials: false`, `${{ }}` values only through `env`, no
+  caches in `release.yml`. Accept a vulnerability only with a reason in
+  `osv-scanner.toml`. A job that is a required check is listed by its name
+  in `.github/rulesets/*.json`.
+- Dependencies: Dependabot (`.github/dependabot.yml`) proposes updates seven
+  days after their release; by hand the same: `npm install --before=<date>`.
+  GitHub reads this file and the weekly schedule from the default branch only.
 - `.github/workflows/release.yml` on tag `v*`: musl server (Linux) → Windows
   package and VSIX with both servers, Linux app tar.gz (`package-linux.sh`
   on ubuntu-22.04, smoke test of the unpacked archive) → `gh release create`
