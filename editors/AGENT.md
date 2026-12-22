@@ -66,6 +66,13 @@ call Nix/Docker – read [tools/AGENT.md](../tools/AGENT.md) before touching
   submenu label is the marker.
 - jsdom tests: objects from the webview realm fail `assert.deepEqual`
   against test-realm literals – compare fields (`assert.equal(x.url, …)`).
+- **Packaging via `scripts/package.mjs`** (vsce API, not the CLI):
+  `npm run package` keeps README links relative (images from the installed
+  extension, works offline – GitHub release); `npm run package:store` makes
+  them absolute, pinned to the tag `v<version>` under `editors/vscode/`
+  (Marketplace/Open VSX show the README from the VSIX; vsce's own guess
+  `…/raw/HEAD/images/…` misses the subdirectory). Options `--target`,
+  `--pre-release`, `--out`.
 - `vsce package` warns about unbundled JS – expected; keep `test/**`, `src/**`
   out via `.vscodeignore`.
 - Windows: `fs.chmodSync`/modes are mostly ignored; temporary credential

@@ -94,6 +94,11 @@ code --install-extension visualdocdir-<version>.vsix
 Windows (Git Bash, GNU toolchain): the same steps with
 `cp ../../target/release/vdd-lsp.exe server/`.
 
+`npm run package` keeps the README's image links relative, so the extension
+page works offline. `npm run package:store` builds the VSIX for the VS Code
+Marketplace and Open VSX: links point to the release tag `v<version>` on
+GitHub (options `--target <platform>`, `--pre-release`, `--out <file>`).
+
 ## Pull requests
 
 1. Fork the repository and create a branch from `main`.

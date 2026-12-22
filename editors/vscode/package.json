@@ -539,7 +539,8 @@
   "scripts": {
     "compile": "tsc -p .",
     "watch": "tsc -watch -p .",
-    "package": "vsce package --no-rewrite-relative-links --skip-license",
+    "package": "node scripts/package.mjs",
+    "package:store": "node scripts/package.mjs --store",
     "build:editor": "npm --prefix ../web run build",
     "vscode:prepublish": "npm run build:editor && npm run build:templates && npm run build:legal && npm run compile",
     "build:templates": "node -e \"const fs=require('fs');fs.rmSync('templates',{recursive:true,force:true});fs.cpSync('../../templates','templates',{recursive:true})\"",
