@@ -29,7 +29,7 @@ pub mod workspace;
 
 /// DocDir commit VisualDocDir is built and tested against (ENV-004);
 /// same as the submodule `external/DocDir` and the input of `flake.nix`.
-pub const DOCDIR_COMMIT: &str = "b9368bdf3e8ba368179bb8ec1a2843ab614db8be";
+pub const DOCDIR_COMMIT: &str = "15770bd50c6582e5e28bd1d0a35ad0d393e83622";
 
 pub use check::{check, CheckOptions, Diagnostic, Severity};
 pub use revisions::Revisions;

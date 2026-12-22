@@ -4,6 +4,7 @@ Alle Komponenten (Rust-Crates, VS-Code-Extension, Web-Editor) tragen dieselbe Ve
 
 ## Unveröffentlicht
 
+- DocDir 1.1.0 (Commit `15770bd`, ENV-004): Submodule, Flake, neue Collections, Schemas und die Action der CI.
 - DocDir kommt aus dem Fork `sandroro/DocDir`, Version 1.0.0 (ENV-004): Submodule, Flake und neue Collections verwenden Commit `b9368bd` mit aktuellem nixpkgs statt des Stands von 2023. Bestehende Collections behalten ihren in `flake.lock` festgelegten Stand. Offline-Image und Binary-Cache müssen für neue Collections neu erstellt werden.
 - PDF und HTML der Projektdokumentation (DOC-006): Die CI baut alle Dokumente unter `doc/` mit der GitHub-Action von DocDir aus der neuen `docdir.toml` und stellt sie als Artefakt `documents` bereit. Eine eigene Vorlage (`tools/docdir`) bringt Titelseite, Kopf- und Fußzeile und Farben von VisualDocDir und zeigt an jeder Anforderung Kurztext, Status und Priorität.
 - Handbuch mit Anhängen (SCH-007): Die CI baut `VDDHandbuch.pdf` – das Handbuch, danach jedes Metadaten-Schema als eigener Anhang A bis E mit Titelseite und Inhaltsverzeichnis. Das Handbuch allein bleibt als Nix-Paket `VDDMan-pdf`.

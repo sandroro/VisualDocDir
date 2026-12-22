@@ -33,9 +33,7 @@ jobs:
         uses: ./.github/actions/docdir # zizmor: ignore[self-repository] the pinned DocDir of this commit
         with:
           out: dist/docs
-          # One job at a time: parallel PDF builds in the fresh container write
-          # the same ConTeXt format file, one then reads it half-written.
-          args: -- --print-build-logs --max-jobs 1
+          args: -- --print-build-logs
       - name: Every document has its PDF and HTML
         env:
           OUT: ${{ steps.docdir.outputs.out }}

@@ -26,7 +26,7 @@
   inputs = {
     # Pinned to the same commit as the submodule external/DocDir.
     # Air-gapped: nix build --override-input docdir git+file:///path/to/DocDir
-    docdir.url = "github:sandroro/DocDir/b9368bdf3e8ba368179bb8ec1a2843ab614db8be";
+    docdir.url = "github:sandroro/DocDir/15770bd50c6582e5e28bd1d0a35ad0d393e83622";
     nixpkgs.url = "github:nixos/nixpkgs?ref=nixos-26.11";
     flake-parts = {
       url = "github:hercules-ci/flake-parts";
