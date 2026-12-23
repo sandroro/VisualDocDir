@@ -63,6 +63,8 @@ pub const RPC_METHODS: &[&str] = &[
     "vdd/planSaveType",
     "vdd/swapImpact",
     "vdd/planSwapIds",
+    "vdd/promoteInfo",
+    "vdd/planPromote",
     "vdd/planDeclareSchema",
     "vdd/relationTypes",
     "vdd/lineageOf",

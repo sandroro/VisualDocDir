@@ -63,6 +63,7 @@
   "cfg.keys.move.indent": "Einrücken (in das vorige Fragment) – Standard `Alt-ArrowRight`",
   "cfg.keys.move.outdent": "Ausrücken – Standard `Alt-ArrowLeft`",
   "cfg.keys.fragment.duplicate": "Fragment duplizieren – Standard `Mod-d`",
+  "cfg.keys.fragment.promote": "Tabelle, Bild oder Diagramm in eigenes Fragment… – Standard `Alt-o`",
   "cfg.keys.fragment.menu": "Fragment-Menü – Standard `Alt-e`",
   "cfg.keys.fragment.meta": "Meta und Relationen des Fragments… – Standard `Alt-m`",
   "cfg.keys.fragment.annotate": "Annotation (Kommentar) hinzufügen… – Standard `Alt-a`",

@@ -15,6 +15,7 @@ pub mod code_req;
 pub mod state;
 pub mod trace_req;
 pub mod types_req;
+pub mod promote_req;
 pub mod swap_req;
 mod symbols;
 
@@ -397,6 +398,8 @@ pub fn dispatch(state: &State, method: &str, raw: serde_json::Value) -> Option<s
             "vdd/planSaveTemplate" => ok(state.plan_save_template(&p(raw)?))?,
             "vdd/swapImpact" => ok(state.swap_impact(&p(raw)?))?,
             "vdd/planSwapIds" => ok(state.plan_swap_ids(&p(raw)?))?,
+            "vdd/promoteInfo" => ok(state.promote_info(&p(raw)?))?,
+            "vdd/planPromote" => ok(state.plan_promote(&p(raw)?))?,
             "vdd/newFragmentForm" => ok(state.new_fragment_form(&p(raw)?))?,
             "vdd/planSaveType" => ok(state.plan_save_type(&p(raw)?))?,
             "vdd/planImport" => ok(state.plan_import(&p(raw)?))?,

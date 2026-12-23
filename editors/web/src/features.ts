@@ -6,6 +6,7 @@
 
 import { confirm, h, MenuItem, modal, prompt, toast } from './dialog';
 import { exportHtml, renderPreview } from './preview';
+import { promoteObject } from './promote';
 import * as rpc from './rpc';
 import { FragmentRef, fragmentSearch } from './search';
 import * as keys from './keys';
@@ -437,6 +438,16 @@ function convertItems(ctx: Ctx, index: number): MenuItem[] {
     if (next && next.depth === f.depth && next.content.kind === 'markdown' && !children(m, next).length) {
       out.push({ label: t('Merge with next', 'Mit nächstem zusammenführen'), run: () => void mergeNext(ctx, index) });
     }
+    // The menu takes the focus: remember the object at the cursor now.
+    const parts = ctx.objectParts(index);
+    if (parts) {
+      out.push({
+        label: t('Into its own fragment…', 'In eigenes Fragment…'),
+        tip: t('table, image or diagram at the cursor, with caption and name', 'Tabelle, Bild oder Diagramm am Cursor, mit Beschriftung und Name'),
+        hint: key(ctx, 'fragment.promote'),
+        run: () => void promoteObject(ctx, index, parts),
+      });
+    }
   }
   const body = (f.source ?? '').split('\n').filter((l) => !/^\[[^\]]+\]:\s/.test(l)).join('\n').trimEnd();
   if (f.content.kind === 'csv' || isSplitParent(m, f, 'table-row')) out.push({ label: t('Edit table…', 'Tabelle bearbeiten…'), run: () => void editTableOf(ctx, f) });
@@ -561,6 +572,7 @@ export async function showHistory(ctx: Ctx, f: DocFragment): Promise<void> {
     merge: ['merged', 'zusammengeführt'],
     delete: ['deleted', 'gelöscht'],
     'widen-ids': ['IDs widened', 'IDs erweitert'],
+    promote: ['object converted into its own fragment', 'Objekt in eigenes Fragment umgewandelt'],
     'join-table': ['table rows joined', 'Tabellenzeilen zusammengeführt'],
     'join-list': ['list items joined', 'Listenelemente zusammengeführt'],
   };

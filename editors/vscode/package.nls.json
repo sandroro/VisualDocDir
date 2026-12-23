@@ -63,6 +63,7 @@
   "cfg.keys.move.indent": "Indent (into the previous fragment) – default `Alt-ArrowRight`",
   "cfg.keys.move.outdent": "Outdent – default `Alt-ArrowLeft`",
   "cfg.keys.fragment.duplicate": "Duplicate fragment – default `Mod-d`",
+  "cfg.keys.fragment.promote": "Table, image or diagram into its own fragment… – default `Alt-o`",
   "cfg.keys.fragment.menu": "Fragment menu – default `Alt-e`",
   "cfg.keys.fragment.meta": "Meta data and relations of the fragment… – default `Alt-m`",
   "cfg.keys.fragment.annotate": "Add annotation (comment)… – default `Alt-a`",

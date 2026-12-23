@@ -48,6 +48,8 @@ const RPC_METHODS = new Set([
   'vdd/planSaveType',
   'vdd/swapImpact',
   'vdd/planSwapIds',
+  'vdd/promoteInfo',
+  'vdd/planPromote',
   'vdd/planDeclareSchema',
   'vdd/relationTypes',
   'vdd/lineageOf',

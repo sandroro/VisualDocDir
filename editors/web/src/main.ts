@@ -16,7 +16,9 @@ import { h, menu, MenuItem, modal, toast } from './dialog';
 import * as features from './features';
 import { editHtmlTable, editTable, findHtmlTable, parseMarkdownTable, serializeMarkdownTable } from './tables';
 import { NavPane, nextComment } from './nav';
+import { parse, serializeBody } from './markdown';
 import { pickTarget } from './picker';
+import { isObject, objectAt, Parts, promoteObject } from './promote';
 import * as rpc from './rpc';
 import { addDefs, clipboard } from './clipboard';
 import { schema } from './schema';
@@ -637,6 +639,17 @@ class RawView implements NodeView {
           }),
         );
       }
+      // … and become fragments of their own (STR-018).
+      if (node.attrs.reason === 'table' && isObject(node.textContent)) {
+        head.append(
+          actionButton(t('Into its own fragment…', 'In eigenes Fragment…'), () => {
+            const at = getPos();
+            if (at === undefined || !view) return;
+            const $at = view.state.doc.resolve(at);
+            void promoteObject(ctx, $at.index(0), objectParts($at.index(0), $at.index(1)));
+          }),
+        );
+      }
       this.dom.append(head);
     }
     if (node.attrs.reason === 'html' || node.attrs.reason === 'placeholder') {
@@ -816,6 +829,43 @@ function splitParts(index: number): [string, string] | null {
   return a && b ? [a, b] : null;
 }
 
+/**
+ * Table, image or diagram of fragment `index` with the Markdown around it
+ * (STR-018): the block `block`, the one at the cursor or the only one.
+ */
+function objectParts(index: number, block?: number): Parts | null {
+  const node = view?.state.doc.child(index);
+  if (!view || !node?.attrs.md) return null;
+  const $from = view.state.selection.$from;
+  const here = $from.index(0) === index;
+  const texts: string[] = [];
+  let cursor = block ?? -1;
+  if (isSource(index)) {
+    // Blocks of the Markdown source; the cursor is an offset in it.
+    let end = 0;
+    for (const b of parse(node.textContent)) {
+      const start = end;
+      const text = serializeBody(b) + b.after;
+      end += text.length;
+      if (here && $from.depth > 1 && $from.parentOffset >= start && $from.parentOffset <= end) cursor = texts.length;
+      texts.push(text);
+    }
+  } else {
+    node.forEach((b) => texts.push(blocksToMarkdown(node.copy(PMFragment.from(b)), originals)));
+    if (block === undefined && here) cursor = $from.index(1);
+  }
+  const at = objectAt(texts, cursor);
+  if (at < 0) return null;
+  const join = (from: number, to: number) => {
+    if (isSource(index)) return texts.slice(from, to).join('');
+    const blocks: PMNode[] = [];
+    node.forEach((b, _, i) => i >= from && i < to && blocks.push(b));
+    return blocks.length ? blocksToMarkdown(node.copy(PMFragment.fromArray(blocks)), originals) : '';
+  };
+  const trim = (s: string) => s.replace(/^(?:[ \t]*\n)+/, '').trimEnd();
+  return { before: trim(join(0, at)), object: trim(texts[at]), after: trim(join(at + 1, texts.length)) };
+}
+
 /** Context for structure operations and further functions. */
 const ctx: features.Ctx = {
   model: () => model!,
@@ -825,6 +875,7 @@ const ctx: features.Ctx = {
   toggleSource,
   insertLink: () => void insertLink(),
   splitParts,
+  objectParts,
   jump: (index) => jump(index),
   openFragment: (dir) => host.post({ type: 'openFragment', dir }),
   refreshMarkers: () => refreshMarkers(),
@@ -943,6 +994,9 @@ function runAction(id: string, index?: number): boolean {
       return true;
     case 'fragment.menu':
       menu(toolButton('fragment'), features.fragmentMenuItems(ctx, i));
+      return true;
+    case 'fragment.promote':
+      void promoteObject(ctx, i, objectParts(i));
       return true;
     case 'fragment.meta':
       void features.metaForm(ctx, f);

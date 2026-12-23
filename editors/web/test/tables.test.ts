@@ -62,4 +62,7 @@ test('CSV captions are written in DocDir format (row of empty fields, padded cap
   assert.equal(back.rows.length, 1);
   // The older form (empty line, single field) is still read.
   assert.equal(parseCsv('H1,H2\nA,B\n\nAlt\n').caption, 'Alt');
+  // One column: a blank line would be skipped and the caption read as a row.
+  assert.equal(serializeCsv({ header: ['A'], rows: [['1']], caption: 'C' }), 'A\n1\n""\nC\n');
+  assert.equal(parseCsv('A\n1\n""\nC\n').caption, 'C');
 });

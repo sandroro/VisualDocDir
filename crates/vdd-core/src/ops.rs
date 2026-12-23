@@ -26,16 +26,16 @@ fn re(cell: &'static OnceLock<Regex>, pattern: &str) -> &'static Regex {
     cell.get_or_init(|| Regex::new(pattern).expect("valid regex"))
 }
 
-fn read(path: &Path) -> PlanResult<String> {
+pub(crate) fn read(path: &Path) -> PlanResult<String> {
     fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))
 }
 
 /// Replaces the whole content of `path` (read as `old`).
-fn replace_file(path: &Path, old: &str, new: String) -> TextEdit {
+pub(crate) fn replace_file(path: &Path, old: &str, new: String) -> TextEdit {
     edit(path, old, 0, old.len(), new)
 }
 
-fn log(plan: &mut Plan, file: Option<PathBuf>, entry: serde_json::Value) {
+pub(crate) fn log(plan: &mut Plan, file: Option<PathBuf>, entry: serde_json::Value) {
     if let Some(f) = file {
         plan.lineage.push(entry.to_string());
         plan.lineage_file = Some(f);
@@ -72,7 +72,7 @@ fn redirect(ws: &Workspace, targets: &[FragmentId], urn: &str, skip: &HashSet<Fr
     Ok(out)
 }
 
-fn markdown_file(ws: &Workspace, id: FragmentId) -> Option<PathBuf> {
+pub(crate) fn markdown_file(ws: &Workspace, id: FragmentId) -> Option<PathBuf> {
     let f = ws.get(id);
     (matches!(f.content, Content::Markdown) && f.content_file.as_deref() == Some("text.md")).then(|| f.dir.join("text.md"))
 }
@@ -86,13 +86,37 @@ fn is_def(line: &str) -> Option<(String, String)> {
     Some((c[1].to_string(), c[2].trim().to_string()))
 }
 
-/// Body lines and reference definitions of a Markdown text.
-fn split_defs(text: &str) -> (String, Vec<(String, String)>) {
+/// Body lines and reference definitions of a Markdown text. Lines in code
+/// blocks are text; indented lines after a footnote belong to it.
+pub(crate) fn split_defs(text: &str) -> (String, Vec<(String, String)>) {
     let mut body = Vec::new();
-    let mut defs = Vec::new();
+    let mut defs: Vec<(String, String)> = Vec::new();
+    let mut fence: Option<String> = None;
+    let mut footnote = false;
     for line in text.lines() {
+        let marks: String = line.trim_start().chars().take_while(|c| matches!(c, '`' | '~')).collect();
+        if let Some(open) = &fence {
+            if marks.starts_with(open.as_str()) {
+                fence = None;
+            }
+            body.push(line);
+            continue;
+        }
+        if footnote && line.starts_with("    ") {
+            let last = defs.last_mut().expect("a footnote came before");
+            last.1.push('\n');
+            last.1.push_str(line);
+            continue;
+        }
+        footnote = false;
+        if marks.len() >= 3 && !line.trim_start()[marks.len()..].contains('`') {
+            fence = Some(marks);
+        }
         match is_def(line) {
-            Some(d) => defs.push(d),
+            Some(d) => {
+                footnote = d.0.starts_with('^');
+                defs.push(d);
+            }
             None => body.push(line),
         }
     }
@@ -100,12 +124,12 @@ fn split_defs(text: &str) -> (String, Vec<(String, String)>) {
 }
 
 /// Whether `body` uses reference label `label` (`[x][L]`, `[L][]`, `[L]`).
-fn uses(body: &str, label: &str) -> bool {
+pub(crate) fn uses(body: &str, label: &str) -> bool {
     body.to_lowercase().contains(&format!("[{}]", label.to_lowercase()))
 }
 
 /// Union of definitions; an error if one label has two different targets.
-fn merge_defs(sets: &[&[(String, String)]]) -> PlanResult<Vec<(String, String)>> {
+pub(crate) fn merge_defs(sets: &[&[(String, String)]]) -> PlanResult<Vec<(String, String)>> {
     let mut out: Vec<(String, String)> = Vec::new();
     for set in sets {
         for (l, u) in set.iter() {
@@ -120,7 +144,7 @@ fn merge_defs(sets: &[&[(String, String)]]) -> PlanResult<Vec<(String, String)>>
 }
 
 /// Body plus the definitions it uses.
-fn with_defs(body: &str, defs: &[(String, String)]) -> String {
+pub(crate) fn with_defs(body: &str, defs: &[(String, String)]) -> String {
     let used: Vec<String> = defs.iter().filter(|(l, _)| uses(body, l)).map(|(l, u)| format!("[{l}]: {u}")).collect();
     let mut s = body.trim_end().to_string();
     if !used.is_empty() {
@@ -635,7 +659,7 @@ pub fn csv_line(cells: &[String]) -> String {
         .join(",")
 }
 
-type Table = (Vec<String>, Vec<Vec<String>>, Option<String>);
+pub(crate) type Table = (Vec<String>, Vec<Vec<String>>, Option<String>);
 
 /// Header, rows and caption of a `text.csv` (DocDir: caption after a row of empty fields;
 /// a single empty line is read too).
@@ -652,7 +676,7 @@ fn parse_csv_table(text: &str) -> Table {
 }
 
 /// Header and rows of a text that consists of one Markdown pipe table.
-fn parse_md_table(text: &str) -> Option<Table> {
+pub(crate) fn parse_md_table(text: &str) -> Option<Table> {
     let lines: Vec<&str> = text.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
     if lines.len() < 2 || !lines.iter().all(|l| l.starts_with('|')) {
         return None;

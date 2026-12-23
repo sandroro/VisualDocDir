@@ -72,7 +72,8 @@ export function serializeCsv(t: Table): string {
   if (t.caption?.trim()) {
     const n = Math.max(1, t.header.length);
     const empty = Array<string>(n - 1).fill('');
-    s += `${csvLine(['', ...empty])}\n${csvLine([t.caption.trim(), ...empty])}\n`;
+    // One column: `""`, as DocDir skips blank lines.
+    s += `${n === 1 ? '""' : csvLine(['', ...empty])}\n${csvLine([t.caption.trim(), ...empty])}\n`;
   }
   return s;
 }

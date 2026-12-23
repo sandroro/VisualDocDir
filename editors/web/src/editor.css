@@ -1114,3 +1114,9 @@ html.vdd-preview-open, html.vdd-preview-open body { overflow: hidden; }
 .vdd-swap-row code { white-space: pre-wrap; overflow-wrap: anywhere; }
 .vdd-swap-row del { color: var(--vscode-gitDecoration-deletedResourceForeground, #c0392b); }
 .vdd-swap-row ins { color: var(--vscode-gitDecoration-addedResourceForeground, #2e7d32); text-decoration: none; margin-left: 0.2em; }
+
+/* Object into its own fragment (STR-018) */
+.vdd-promote-result { margin: 0.3em 0; padding: 0; list-style: none; }
+.vdd-promote-result li { padding: 0.15rem 0; }
+.vdd-promote-result .vdd-promote-child { padding-left: 1.4rem; }
+.vdd-promote-result .vdd-hint { display: inline; }

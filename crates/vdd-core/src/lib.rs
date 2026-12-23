@@ -16,6 +16,7 @@ pub mod naming;
 pub mod numbering;
 pub mod ops;
 pub mod proc;
+pub mod promote;
 pub mod revisions;
 pub mod schema;
 pub mod schema_doc;
