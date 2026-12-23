@@ -345,24 +345,30 @@ function actionButton(label: string, run: () => void): HTMLElement {
 }
 
 /** Output of the last DocDir build (EDT-008, CHK-002). */
-let rendered: { available: boolean; time: string | null; objects: Record<string, string> } = { available: false, time: null, objects: {} };
+let rendered: { available: boolean; time: string | number | null; objects: Record<string, string> } = { available: false, time: null, objects: {} };
 let buildMessages: Record<string, { message: string; severity: string }[]> = {};
 /** Diagrams edited since the last build. */
 const editedSinceBuild = new Set<string>();
 
+/** Picture of a diagram drawn by DocDir, for the editor and the preview. */
+function renderedObject(f: DocFragment): { src: string; outdated: boolean } | null {
+  const src = f.urn ? rendered.objects[f.urn] : undefined;
+  return src ? { src, outdated: editedSinceBuild.has(f.urn!) } : null;
+}
+
 /** Rendered image of a diagram from the last HTML build, or a hint. */
 function fillDiagramPreview(side: HTMLElement, f: DocFragment, ext: string) {
   side.textContent = '';
-  const src = f.urn ? rendered.objects[f.urn] : undefined;
+  const drawn = renderedObject(f);
   const name = objectType(ext)?.name ?? ext;
-  if (src) {
+  if (drawn) {
     const img = document.createElement('img');
-    img.src = src;
+    img.src = drawn.src;
     img.alt = f.name;
     side.append(img);
     const when = rendered.time ? new Date(rendered.time).toLocaleString() : '';
     side.append(el('div', 'vdd-note', `${name} · ${t(`rendered by the DocDir build ${when}`, `gerendert vom DocDir-Build ${when}`)}`));
-    if (f.urn && editedSinceBuild.has(f.urn)) {
+    if (drawn.outdated) {
       side.append(el('div', 'vdd-note vdd-stale', t('Source changed since – build again to update.', 'Quelltext seitdem geändert – neu bauen zum Aktualisieren.')));
     }
   } else {
@@ -887,6 +893,7 @@ const ctx: features.Ctx = {
   openFragment: (dir) => host.post({ type: 'openFragment', dir }),
   refreshMarkers: () => refreshMarkers(),
   showDocDir: (urn) => host.post({ type: 'showDocDir', urn }),
+  rendered: renderedObject,
   openLink: (target) => host.post(/^urn:/i.test(target) ? { type: 'openUrn', urn: target } : { type: 'openOrigin', url: target }),
 };
 
@@ -1514,12 +1521,14 @@ host.onMessage((msg) => {
       lang = msg.lang;
       document.documentElement.lang = lang.startsWith('de') ? 'de' : 'en';
       render(msg.model);
+      features.refreshPreview();
       break;
     case 'keybindings':
       applyKeybindings(msg.map);
       break;
     case 'update':
       update(msg.model);
+      features.refreshPreview();
       if (msg.focus) focusFragment(msg.focus);
       break;
     case 'focus': {
@@ -1542,7 +1551,9 @@ host.onMessage((msg) => {
     case 'buildOutput':
       rendered = { available: msg.available, time: msg.time, objects: msg.objects };
       editedSinceBuild.clear();
+      (msg.outdated ?? []).forEach((urn) => editedSinceBuild.add(urn));
       refreshDiagramPreviews();
+      features.refreshPreview();
       break;
     case 'buildMessages':
       buildMessages = msg.messages;

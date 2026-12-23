@@ -160,8 +160,8 @@ export type HostMessage =
   | { type: 'gitStatus'; status: GitStatus }
   /** State of a DocDir build of this document (PRV-002). */
   | { type: 'buildState'; state: 'running' | 'finished' | 'failed' | 'cancelled'; what: string }
-  /** Rendered objects of the last HTML build by URN (EDT-008). */
-  | { type: 'buildOutput'; available: boolean; time: string | null; objects: Record<string, string> }
+  /** Rendered objects of the last HTML build by URN (EDT-008); `outdated`: sources changed since. */
+  | { type: 'buildOutput'; available: boolean; time: string | number | null; objects: Record<string, string>; outdated?: string[] }
   /** Errors and annotations of the last build by URN (CHK-002). */
   | { type: 'buildMessages'; messages: Record<string, { message: string; severity: string }[]> }
   /** A web link was not opened in the offline mode (ENV-006). */

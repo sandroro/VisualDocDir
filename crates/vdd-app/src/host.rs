@@ -760,8 +760,14 @@ impl Host {
         };
         let (_, objects) = buildlog::index_html(&file);
         let objects: serde_json::Map<String, Value> = objects.iter().filter_map(|(u, p)| Some((u.clone(), json!(self.served(&dir, p)?)))).collect();
-        let time = std::fs::metadata(&file).and_then(|m| m.modified()).ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_millis() as u64);
-        json!({ "type": "buildOutput", "available": true, "time": time, "objects": objects })
+        let time = docdir::build_time(&dir, &file);
+        // Objects changed since, also outside of the editor.
+        let changed = |p: &PathBuf| std::fs::metadata(p).ok().as_ref().and_then(docdir::modified_ms) > time;
+        let outdated: Vec<String> = match (time, self.state.document(doc)) {
+            (Some(_), Some(m)) => m.fragments.iter().filter(|f| f.object_path.as_ref().is_some_and(changed)).filter_map(|f| f.urn.clone()).collect(),
+            _ => Vec::new(),
+        };
+        json!({ "type": "buildOutput", "available": true, "time": time, "objects": objects, "outdated": outdated })
     }
 
     /// Messages for window `sid` about a build of `doc` it has not seen yet.

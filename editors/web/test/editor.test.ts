@@ -745,6 +745,30 @@ test('phase 3: rendered diagrams, build messages, DocDir view', async (t) => {
   // Rendered object of the last build appears beside the source (EDT-008).
   receive({ type: 'buildOutput', available: true, time: '2026-11-25T12:00:00Z', objects: { [diagram.urn]: 'data:image/svg+xml,<svg/>' } });
   assert.equal(preview().querySelector('img').getAttribute('src'), 'data:image/svg+xml,<svg/>');
+  assert.ok(!preview().querySelector('.vdd-stale'));
+  // The preview shows the same picture and follows the next build (PRV-001).
+  const press = (init: any) => doc.body.dispatchEvent(new w.KeyboardEvent('keydown', { bubbles: true, ...init }));
+  press({ key: 'p', code: 'KeyP', altKey: true });
+  const reading = doc.querySelector('.vdd-preview');
+  const img = () => Array.from(reading.querySelectorAll('img') as any[]).find((i: any) => i.getAttribute('src').startsWith('data:image/svg')) as any;
+  assert.equal(img().getAttribute('src'), 'data:image/svg+xml,<svg/>');
+  assert.ok(!reading.querySelector('pre.vdd-preview-diagram'), 'no source text');
+  assert.ok(!reading.textContent.includes('Quelltext wurde seitdem'));
+  reading.scrollTop = 120;
+  receive({ type: 'buildOutput', available: true, time: 1764072000000, objects: { [diagram.urn]: 'data:image/svg+xml,<svg id="2"/>' }, outdated: [diagram.urn] });
+  assert.equal(img().getAttribute('src'), 'data:image/svg+xml,<svg id="2"/>');
+  assert.equal(reading.scrollTop, 120);
+  assert.ok(reading.textContent.includes('Quelltext wurde seitdem geändert'), 'changed outside of the editor');
+  assert.ok(preview().querySelector('.vdd-stale'));
+  // The saved file contains the picture.
+  (Array.from(reading.querySelectorAll('button')) as any[]).find((b) => b.textContent.startsWith('Als HTML')).dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  await sleep(20);
+  assert.ok(sent.find((s) => s.type === 'saveHtml').html.includes('src="data:image/svg+xml,'));
+  // Without a picture the source stays, with a hint.
+  receive({ type: 'buildOutput', available: false, time: null, objects: {}, outdated: [] });
+  assert.ok(reading.querySelector('pre.vdd-preview-diagram').textContent.includes('@startuml'));
+  assert.ok(reading.textContent.includes('Der nächste HTML-Build zeichnet dieses Diagramm.'));
+  (Array.from(reading.querySelectorAll('button')) as any[]).find((b) => b.textContent === 'Vorschau schließen').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
   // "Build HTML" in the preview asks the host to build.
   (Array.from(preview().querySelectorAll('button')) as any[]).find((b) => b.textContent === 'HTML bauen').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
   assert.ok(sent.some((s) => s.type === 'build' && s.stage === 'html'));

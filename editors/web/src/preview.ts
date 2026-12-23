@@ -16,6 +16,8 @@ export interface PreviewOptions {
   hidden(index: number): boolean;
   /** Image sources: webview URIs in the editor, file paths in the export. */
   imageSrc(f: DocFragment): string | null;
+  /** Picture of a diagram drawn by the last DocDir build (EDT-008). */
+  rendered(f: DocFragment): { src: string; outdated: boolean } | null;
 }
 
 const serializer = DOMSerializer.fromSchema(schema);
@@ -266,13 +268,20 @@ export function renderPreview(m: DocumentModel, o: PreviewOptions): HTMLElement 
         break;
       }
       case 'object': {
-        const img = o.imageSrc(f);
-        if (img && isPicture(f.content.ext)) {
+        const picture = isPicture(f.content.ext);
+        const drawn = picture ? null : o.rendered(f);
+        const src = picture ? o.imageSrc(f) : drawn?.src;
+        if (src) {
           const image = el('img');
-          image.src = img;
+          image.src = src;
           image.alt = f.name;
+          if (drawn) image.className = 'vdd-preview-drawn';
           sec.append(image);
-        } else sec.append(el('pre', 'vdd-preview-diagram', f.objectSource ?? `${f.content.ext}: ${f.contentFile ?? ''}`));
+          if (drawn?.outdated) sec.append(el('div', 'vdd-preview-note', t('Diagram of the last DocDir build, its source has changed since.', 'Diagramm aus dem letzten DocDir-Build, der Quelltext wurde seitdem geändert.')));
+        } else {
+          sec.append(el('pre', 'vdd-preview-diagram', f.objectSource ?? `${f.content.ext}: ${f.contentFile ?? ''}`));
+          if (!picture) sec.append(el('div', 'vdd-preview-note', t('The next HTML build draws this diagram.', 'Der nächste HTML-Build zeichnet dieses Diagramm.')));
+        }
         break;
       }
       case 'reference': {

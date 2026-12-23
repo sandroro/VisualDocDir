@@ -27,6 +27,8 @@ export interface Ctx extends Context {
   showDocDir(urn: string | null): void;
   /** Opens an element of another document (`urn:…`) or a web address. */
   openLink(target: string): void;
+  /** Picture of a diagram drawn by the last DocDir build (EDT-008). */
+  rendered(f: DocFragment): { src: string; outdated: boolean } | null;
 }
 
 // ------------------------------------------------------------------ state
@@ -601,12 +603,37 @@ export async function showHistory(ctx: Ctx, f: DocFragment): Promise<void> {
 
 // ---------------------------------------------------------------- preview
 
+/** Redraws the open preview, if there is one. */
+let redrawPreview: (() => void) | null = null;
+
+/** Follows a build or a changed document, keeps the scroll position (PRV-001). */
+export function refreshPreview(): void {
+  if (document.querySelector('.vdd-preview')) redrawPreview?.();
+}
+
+/** Loads a picture as data URI; null if the host does not serve it. */
+async function dataUri(src: string): Promise<string | null> {
+  if (src.startsWith('data:')) return src;
+  try {
+    const r = await fetch(src);
+    if (!r.ok) return null;
+    const blob = await r.blob();
+    return await new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return null;
+  }
+}
+
 /** Read-only HTML preview of the document (PRV-001). */
 export function showPreview(ctx: Ctx): void {
   const { t } = ctx;
   ctx.flush();
-  const m = ctx.model();
-  const hidden = (i: number) => hiddenByView(m, i);
+  const hidden = (i: number) => hiddenByView(ctx.model(), i);
   document.querySelector('.vdd-preview')?.remove();
   // Only the preview scrolls: the editor behind it would show its own scrollbars.
   document.documentElement.classList.add('vdd-preview-open');
@@ -619,7 +646,15 @@ export function showPreview(ctx: Ctx): void {
   close.addEventListener('click', closePreview);
   const save = h('button', {}, t('Save as HTML…', 'Als HTML speichern…'));
   save.addEventListener('click', async () => {
-    const html = exportHtml(m, { t, hidden, imageSrc: (f) => (f.objectPath ? `file:///${f.objectPath.replace(/\\/g, '/').replace(/^\//, '')}` : null) });
+    const m = ctx.model();
+    // Diagrams are embedded: the build directory changes with the next build.
+    const drawn = new Map<DocFragment, { src: string; outdated: boolean }>();
+    for (const f of m.fragments) {
+      const r = ctx.rendered(f);
+      const src = r && (await dataUri(r.src));
+      if (r && src) drawn.set(f, { ...r, src });
+    }
+    const html = exportHtml(m, { t, hidden, imageSrc: (f) => (f.objectPath ? `file:///${f.objectPath.replace(/\\/g, '/').replace(/^\//, '')}` : null), rendered: (f) => drawn.get(f) ?? null });
     if (await rpc.saveHtml(`${m.alias}.html`, html)) toast(t('HTML saved.', 'HTML gespeichert.'));
   });
   const bar = h(
@@ -630,7 +665,13 @@ export function showPreview(ctx: Ctx): void {
     save,
     close,
   );
-  overlay.append(bar, renderPreview(m, { t, hidden, imageSrc: (f) => f.objectUri ?? null }));
+  const draw = () => renderPreview(ctx.model(), { t, hidden, imageSrc: (f) => f.objectUri ?? null, rendered: ctx.rendered });
+  overlay.append(bar, draw());
+  redrawPreview = () => {
+    const top = overlay.scrollTop;
+    overlay.querySelector('.vdd-preview-doc')?.replaceWith(draw());
+    overlay.scrollTop = top;
+  };
   overlay.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closePreview();
   });

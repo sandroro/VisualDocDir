@@ -353,6 +353,8 @@ export async function build(docDir: string, docAlias: string, stage: string, log
       }
       const out = backend === 'nix' ? path.join(outDir, 'result') : outDir;
       const main = findOutput(out, stage, alias);
+      // Read by htmlBuild: objects changed after this are outdated (EDT-008).
+      fs.writeFileSync(`${outDir}.time`, `${started}\n`);
       log.appendLine(`[VisualDocDir ${stamp()}] finished: ${main ?? out}`);
       return result('ok', main ?? out);
     },

@@ -970,7 +970,8 @@ html.vdd-preview-open, html.vdd-preview-open body { overflow: hidden; }
 .vdd-preview-doc caption, .vdd-preview-doc figcaption { font-style: italic; caption-side: bottom; }
 .vdd-preview-toc ul { list-style: none; padding-left: 0; }
 .vdd-preview-note { color: var(--vdd-muted); font-style: italic; font-size: 0.85em; }
-.vdd-preview-diagram { background: var(--vdd-raw-bg); padding: 0.5rem; }
+pre.vdd-preview-diagram { background: var(--vdd-raw-bg); padding: 0.5rem; }
+.vdd-preview-drawn { background: #fff; } /* drawn for white paper */
 .vdd-preview-doc img { max-width: 100%; }
 
 /* Nested context menus */
