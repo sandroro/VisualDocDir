@@ -150,9 +150,14 @@ fn formatting_csv_cannot_hold_is_kept_as_markdown() {
     let one = plan_promote(&ws, req(&ws), &parts("x", "| A |\n| --- |\n| 1 |", ""), &caption("Eins"), &[], None).unwrap();
     assert!(one.creates.iter().any(|c| c.text.as_deref() == Some("A\n1\n\"\"\nEins\n")), "{:?}", one.creates);
 
-    // Grid tables, tables with an empty row, a pipe in code or surplus cells
+    // A pipe in a cell stays there (EDT-006).
+    let pipes = parts("x", "| A | B |\n| --- | --- |\n| `c|d` | e |\n| f&#124;g | h |", "");
+    let plan = plan_promote(&ws, req(&ws), &pipes, &caption("P"), &[], None).unwrap();
+    assert!(plan.creates.iter().any(|c| c.text.as_deref() == Some("A,B\n`c|d`,e\nf|g,h\n,\nP,\n")), "{:?}", plan.creates);
+
+    // Grid tables, tables with an empty row or surplus cells
     // have no CSV form that reads the same.
-    for t in ["+---+---+\n| a | b |\n+===+===+\n| 1 | 2 |\n+---+---+", "| A |\n| --- |\n|  |\n| 1 |", "| A | B |\n| --- | --- |\n| `c|d` | e |", "| A | B |\n| --- | --- |\n| ``c|d`` |", "| A |\n| --- |\n| 1 | 2 |"] {
+    for t in ["+---+---+\n| a | b |\n+===+===+\n| 1 | 2 |\n+---+---+", "| A |\n| --- |\n|  |\n| 1 |", "| A |\n| --- |\n| 1 | 2 |"] {
         assert_eq!(promotion(&ws, req(&ws), &parts("x", t, "")).unwrap().formats, [TableFormat::Markdown], "{t}");
         let csv = Options { format: Some(TableFormat::Csv), ..Default::default() };
         assert!(plan_promote(&ws, req(&ws), &parts("x", t, ""), &csv, &[], None).is_err());

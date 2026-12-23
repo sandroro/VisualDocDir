@@ -663,7 +663,7 @@ pub(crate) type Table = (Vec<String>, Vec<Vec<String>>, Option<String>);
 
 /// Header, rows and caption of a `text.csv` (DocDir: caption after a row of empty fields;
 /// a single empty line is read too).
-fn parse_csv_table(text: &str) -> Table {
+pub(crate) fn parse_csv_table(text: &str) -> Table {
     let lines: Vec<&str> = text.trim_end_matches('\n').split('\n').collect();
     let empty = lines.iter().position(|l| csv_cells(l).iter().all(|c| c.trim().is_empty()));
     let rows: Vec<Vec<String>> = lines[..empty.unwrap_or(lines.len())].iter().map(|l| csv_cells(l)).collect();
@@ -681,26 +681,7 @@ pub(crate) fn parse_md_table(text: &str) -> Option<Table> {
     if lines.len() < 2 || !lines.iter().all(|l| l.starts_with('|')) {
         return None;
     }
-    let cells = |l: &str| -> Vec<String> {
-        let inner = l.trim().trim_start_matches('|');
-        let inner = inner.strip_suffix('|').unwrap_or(inner);
-        let mut out = vec![String::new()];
-        let mut escaped = false;
-        for c in inner.chars() {
-            match c {
-                '\\' if !escaped => escaped = true,
-                '|' if !escaped => out.push(String::new()),
-                c => {
-                    if escaped && c != '|' {
-                        out.last_mut().unwrap().push('\\');
-                    }
-                    escaped = false;
-                    out.last_mut().unwrap().push(c);
-                }
-            }
-        }
-        out.into_iter().map(|c| c.trim().to_string()).collect()
-    };
+    let cells = crate::md_table::row_cells;
     if !cells(lines[1]).iter().all(|c| !c.is_empty() && c.chars().all(|x| matches!(x, '-' | ':' | ' '))) {
         return None;
     }

@@ -392,9 +392,8 @@ fn table(block: &str, before: &mut String, after: &mut String, defs: &[(String, 
     let mut csv_losses = Vec::new();
     let cells = ops::parse_md_table(&markdown).and_then(|(header, body, _)| {
         let n = header.len();
-        // Pandoc keeps `a|b` in code together and drops cells beyond the
-        // header: as CSV such rows would read differently.
-        if body.iter().any(|r| r.len() > n) || rows.iter().any(|l| pipe_in_code(l)) {
+        // Pandoc drops cells beyond the header: as CSV they would show up.
+        if body.iter().any(|r| r.len() > n) {
             return None;
         }
         let mut all = vec![header];
@@ -418,31 +417,6 @@ fn table(block: &str, before: &mut String, after: &mut String, defs: &[(String, 
         all.into_iter().map(|r| r.iter().map(|c| csv_cell(&inline_refs(c, defs))).collect()).collect()
     });
     Object { kind: ObjectKind::Table, caption, losses, body: Body::Table { markdown, csv, csv_losses } }
-}
-
-/// Whether a table row has a `|` inside a code span.
-fn pipe_in_code(line: &str) -> bool {
-    let mut rest = line;
-    while let Some(start) = rest.find('`') {
-        let fence = rest[start..].chars().take_while(|c| *c == '`').count();
-        let body = &rest[start + fence..];
-        // The span ends at a run of the same length.
-        let mut at = 0;
-        let end = loop {
-            let Some(i) = body[at..].find('`').map(|i| i + at) else { break None };
-            let run = body[i..].chars().take_while(|c| *c == '`').count();
-            if run == fence {
-                break Some(i);
-            }
-            at = i + run;
-        };
-        match end {
-            Some(end) if body[..end].contains('|') => return true,
-            Some(end) => rest = &body[end + fence..],
-            None => rest = body,
-        }
-    }
-    false
 }
 
 /// Reference links as inline links: a CSV file has no definitions.

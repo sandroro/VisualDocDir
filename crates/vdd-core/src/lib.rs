@@ -11,6 +11,7 @@ pub mod export_md;
 pub mod implicit;
 pub mod import;
 pub mod links;
+pub mod md_table;
 pub mod model;
 pub mod naming;
 pub mod numbering;

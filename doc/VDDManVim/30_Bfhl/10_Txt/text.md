@@ -3,14 +3,14 @@ Sie wirken auf das Fragment der Datei, in der die Schreibmarke steht:
 | Befehl | Wirkung |
 |---|---|
 | `:VddSection Titel` | neuer Abschnitt nach dem Fragment |
-| `:VddSwapUp` / `:VddSwapDown` `[replace\|keep]` | ID mit der vorherigen/nächsten tauschen; ohne Argument zuerst die Vorschau (Links, Erwähnungen) |
+| `:VddSwapUp` / `:VddSwapDown` `[replace|keep]` | ID mit der vorherigen/nächsten tauschen; ohne Argument zuerst die Vorschau (Links, Erwähnungen) |
 | `:VddNew Typ [Titel]` | neues Fragment eines Fragmenttyps (`.vdd/types`, siehe Handbuch `VDDMan`) |
 | `:VddSubsection Titel` | neuer Abschnitt als letztes Unterfragment |
 | `:VddUp`, `:VddDown` | auf derselben Ebene verschieben |
 | `:VddIndent`, `:VddOutdent` | ein- und ausrücken |
 | `:VddSplit` | `text.md` ab der Zeile der Schreibmarke in ein neues Fragment teilen |
 | `:VddMerge` | mit dem folgenden Fragment zusammenführen |
-| `:VddDelete [remove\|break]` | löschen; zeigen Links darauf, entfernt `remove` sie (Linktext bleibt), `break` lässt sie unaufgelöst |
+| `:VddDelete [remove|break]` | löschen; zeigen Links darauf, entfernt `remove` sie (Linktext bleibt), `break` lässt sie unaufgelöst |
 | `:VddWidenIds` | nummerierte IDs der Ebene um eine Stelle erweitern |
 | `:VddLink` | DocDir-Link im Kommentar per Suche einfügen (siehe „Links im Quellcode“) |
 

@@ -8,7 +8,7 @@ import { JSDOM } from 'jsdom';
 const dom = new JSDOM('<!DOCTYPE html><body></body>');
 Object.assign(globalThis, { document: dom.window.document, window: dom.window });
 
-import { editHtmlTable, findHtmlTable, parseCsv, serializeCsv } from '../src/tables';
+import { editHtmlTable, findHtmlTable, mdCell, mdCells, parseCsv, parseMarkdownTable, serializeCsv, serializeMarkdownTable } from '../src/tables';
 
 const SRC = `<p>Intro</p>
 <table>
@@ -65,4 +65,31 @@ test('CSV captions are written in DocDir format (row of empty fields, padded cap
   // One column: a blank line would be skipped and the caption read as a row.
   assert.equal(serializeCsv({ header: ['A'], rows: [['1']], caption: 'C' }), 'A\n1\n""\nC\n');
   assert.equal(parseCsv('A\n1\n""\nC\n').caption, 'C');
+});
+
+// Same cases as in crates/vdd-core/src/md_table.rs, checked with DocDir's Pandoc.
+test('Markdown table cells as Pandoc reads them', () => {
+  const cases: [string, string[]][] = [
+    ['| `c|d` | e |', ['`c|d`', 'e']],
+    ['| ``a`|b`` | c |', ['``a`|b``', 'c']],
+    ['| a ` b | c ` d | e |', ['a ` b | c ` d', 'e']],
+    ['| \\`a|b` | c |', ['\\`a', 'b`', 'c']],
+    ['| a\\\\|b | c |', ['a\\\\', 'b', 'c']],
+    ['| `a\\`|b` | c |', ['`a\\`', 'b`', 'c']],
+    ['| ` | a |', ['`', 'a']],
+    ['| a &#124; b | `&#124;` |', ['a | b', '`&#124;`']],
+    ['|| b |', ['', 'b']],
+    ['| a | |', ['a', '']],
+    ['| c\\|d | e |', ['c|d', 'e']],
+  ];
+  for (const [line, cells] of cases) assert.deepEqual(mdCells(line), cells, line);
+});
+
+test('a | typed into a cell stays in the cell', () => {
+  for (const [cell, source] of [['a|b', 'a&#124;b'], ['`a|b` | c', '`a|b` &#124; c'], ['a ` b', 'a \\` b'], ['a\\|b', 'a\\&#124;b']]) assert.equal(mdCell(cell), source);
+  const text = serializeMarkdownTable({ header: ['A', 'B'], rows: [['x|y', '`c|d`']], caption: null });
+  assert.equal(text, '| A | B |\n| --- | --- |\n| x&#124;y | `c|d` |');
+  assert.deepEqual(parseMarkdownTable(text)!.rows, [['x|y', '`c|d`']]);
+  // Rows of earlier versions are repaired by saving them.
+  assert.equal(serializeMarkdownTable(parseMarkdownTable('| A |\n| --- |\n| x\\|y |')!), '| A |\n| --- |\n| x&#124;y |');
 });
