@@ -2,7 +2,9 @@
 
 Alle Komponenten (Rust-Crates, VS-Code-Extension, Web-Editor) tragen dieselbe Version.
 
-## Unveröffentlicht
+## 26.1.1 – 2026-12-23
+
+Erste Version im VS Code Marketplace und bei Open VSX; dunkler Modus der Standalone-Anwendung, Kopieren und Einfügen mit Formatierung, Quelltext-Editor auf CodeMirror 6, DocDir 1.1.0, PDF und HTML der Projektdokumentation, Sicherheit der Lieferkette.
 
 - Dunkler Modus der Standalone-Anwendung (PLT-009, #18): „System / Hell / Dunkel“ auf der Startseite und in den Leisten der Editoren, sofort in allen Fenstern und gespeichert. Auch visueller Editor, Dialoge und Vorschau folgen; Export und Ausdruck bleiben hell. Vorgabe ist „System“: Wer das Betriebssystem dunkel eingestellt hat, sieht den visuellen Editor ab jetzt dunkel.
 - Kopieren und Einfügen (EDT-022): Listen, Code, Hervorhebungen und Links bleiben erhalten, auch zwischen Elementen, Dokumenten und Fenstern. Die Referenzdefinitionen eingefügter Links werden im Zielelement ergänzt. Bisher blieb nur der reine Text.
@@ -13,11 +15,6 @@ Alle Komponenten (Rust-Crates, VS-Code-Extension, Web-Editor) tragen dieselbe Ve
 - Feature-GIFs (DOC-004): Jeder Bedienschritt bleibt mindestens 1,2 Sekunden stehen, bevor der nächste folgt.
 - Store-Veröffentlichung (NFR-007): Das Release baut je Plattform eine VSIX (Windows, Linux, Alpine – jeweils nur mit dem eigenen Language Server) und veröffentlicht sie im VS Code Marketplace (Secret `VSCE_PAT`) und bei Open VSX (`OVSX_PAT`); Beta-Versionen erscheinen dort als Vorabversion. Fehlt ein Token, wird der Store mit Warnung übersprungen; der Probelauf prüft nur die Tokens.
 - README-Bilder im Store: `npm run package:store` setzt die Bildlinks auf den Release-Tag (`…/raw/v<Version>/editors/vscode/…`); `npm run package` behält relative Links, damit die Erweiterungsseite im abgeschotteten Netz die Bilder zeigt.
-
-## 26.1.1 – 2026-12-22
-
-Quelltext-Editor der Standalone-Anwendung auf CodeMirror 6, DocDir 1.1.0, PDF und HTML der Projektdokumentation, Sicherheit der Lieferkette.
-
 - Quelltext-Editor (PLT-007): beruht jetzt auf CodeMirror 6 statt auf einem eigenen Textfeld. Neu sind Suchen und Ersetzen (Strg+F, auch mit regulären Ausdrücken), mehrere Schreibmarken (Alt+Klick, Strg+Alt+Pfeil hoch/runter, Strg+D) und Spaltenauswahl (Umschalt+Alt+Ziehen), Einklappen, Klammerpaare, Sprung zur nächsten Diagnose (F8) und Syntaxhervorhebung mit den Sprachmodi von CodeMirror. Anzeigenamen stehen direkt hinter ihrem Link statt am Zeilenende. Strg+Klick und F12 springen wie bisher zum Ziel.
 - Vervollständigung im Quelltext-Editor: findet alle Elemente der Collection (bisher nur die ersten 200) und Namen mit Umlauten; Auswahlfelder in `meta.yaml` werden mit dem ersten Wert eingefügt statt mit dem Rohtext des Platzhalters.
 - Eingefügter Text mit Windows-Zeilenenden wird im Quelltext-Editor mit LF übernommen.
