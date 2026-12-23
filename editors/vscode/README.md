@@ -89,6 +89,7 @@ Vor der Weitergabe ins abgeschottete Netz lassen sich die Dateien mit `sha256sum
 ## Visueller Editor
 
 Der Editor zeigt ein Dokument (DocDir-Artikel) als fortlaufenden Text.
+Überschriften sind wie in Vorschau und HTML-Export nach der Gliederungstiefe abgestuft, und der Text hat dieselbe Breite, Schrift und denselben Zeilenabstand.
 Links neben jedem Element stehen seine Nummer (z. B. `3.2`), sein Alias und – falls vorhanden – die Zahl der eingehenden Links (`⇠ 3`).
 Ein Klick auf den Rand öffnet die Datei des Elements im Texteditor.
 
@@ -323,6 +324,10 @@ Neue und geänderte Elemente sind am Rand und in der Gliederung farbig markiert 
 
 **👁** (Alt+P) zeigt das Dokument ohne DocDir-Build als Leseansicht: Nummerierung, Inhalts-, Abbildungs- und Tabellenverzeichnis, beschriftete Links und der erwartete Inhalt der Platzhalter. Ein View-Filter gilt auch hier. „Als HTML speichern…“ schreibt die Vorschau als eigenständige HTML-Datei. Links sind hervorgehoben: Ziele im Dokument werden angesprungen, Elemente anderer Dokumente und Weblinks geöffnet (Weblinks nicht im Offline-Modus). Verbindlich bleibt der DocDir-Export.
 
+Das Aussehen entspricht dem HTML-Export von DocDir: Die Vorschau verwendet dessen Stylesheet, mit Überschriften nach Gliederungstiefe sowie IDs und Aliasen am Rand. Vorlagen der Collection (Farben, Kopf von Anforderungen, Titelseite) wendet nur DocDir selbst an.
+
+**Diagramme** zeigt die Vorschau mit der Grafik aus dem letzten HTML-Build, also so, wie DocDir sie in HTML und PDF verwendet; ein neuer Build aktualisiert die geöffnete Vorschau. Wurde der Quelltext seitdem geändert, trägt die Grafik die Beschriftung „veraltet“. Ohne Build steht dort ein Platzhalter, in dem sich der Quelltext aufklappen lässt. Beim Speichern als HTML werden die Grafiken eingebettet.
+
 ## Neue Dokumente und Vorlagen
 
 **VisualDocDir: Neues Dokument aus Vorlage…** (auch im Kontextmenü eines Ordners) legt ein Dokument aus einer Vorlage an: Anforderungsspezifikation, Schnittstellenbeschreibung, Testspezifikation, Technische Notiz oder leeres Dokument. Die Vorlagen enthalten Gliederung, Abkürzungsverzeichnis, anzuwendende Dokumente, Trace-Tabellen und die nötigen Schemata.
@@ -445,7 +450,7 @@ Einstellungen unter `visualdocdir.build`: Backend (`auto`, `nix`, `docker`), Doc
 
 **DocDir-Ansicht:** **⧉** in der Werkzeugleiste oder ⋯ → „In DocDir-Ansicht zeigen“ öffnet daneben den HTML-Export des letzten Builds an genau diesem Element. Gibt es noch keinen, bietet VisualDocDir an, ihn zu bauen; nach jedem Build wird die Ansicht aktualisiert.
 
-**Diagramme:** Neben dem Quelltext zeigt der Editor die Grafik aus dem letzten HTML-Build. Wurde der Quelltext seitdem geändert, weist er darauf hin; „HTML bauen“ aktualisiert die Grafik.
+**Diagramme:** Neben dem Quelltext zeigt der Editor die Grafik aus dem letzten HTML-Build. Wurde der Quelltext seitdem geändert, auch in einem anderen Programm, weist er darauf hin; „HTML bauen“ aktualisiert die Grafik.
 
 Damit Elementliste und Build-Annotationen verfügbar sind, schaltet die `flake.nix` die DocDir-Stufen `list` und `log-annotations` zu; neue Collections von VisualDocDir tun das automatisch.
 

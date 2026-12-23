@@ -675,11 +675,20 @@ test('phase 2: meta form, insert menu, views, preview, outline drag and drop, sp
   // (all fragments without a view stay visible)
   assert.ok(!frag(0).classList.contains('vdd-view-hidden'));
 
+  // Headings have the level of DocDir's export (EDT-001).
+  const level = (alias: string) => doc.querySelector(`.vdd-fragment[data-index="${m.fragments.findIndex((f: any) => f.alias === alias)}"]`).getAttribute('data-level');
+  assert.deepEqual([level('VDDReq'), level('Req'), level('STR')], ['1', '2', '3']);
   // Preview with table of contents (PRV-001), from the document menu.
   click(doc.querySelector('[data-tool="document"]'));
   click(button('.vdd-menu button', 'Vorschau'));
-  const preview = doc.querySelector('.vdd-preview');
-  assert.ok(preview.querySelector('.vdd-preview-toc li'), 'toc');
+  const preview = doc.querySelector('.vdd-preview-page').shadowRoot;
+  assert.ok(preview.querySelector('.vdd-preview-toc ol.toc > li > ol > li'), 'nested toc');
+  // Structure and stylesheet of DocDir's HTML export (PRV-001).
+  assert.ok(preview.querySelector('style').textContent.includes('--docdir-blue'));
+  const heading = (tag: string, text: string) => Array.from(preview.querySelectorAll(tag) as any[]).some((e) => e.textContent.endsWith(text));
+  assert.ok(heading('h2', '5 Anforderungen') && heading('h3', '5.1 Struktur und Dateisystem'), 'levels by depth');
+  const margins = Array.from(preview.querySelectorAll('.shortName') as any[]).map((e) => e.textContent);
+  assert.ok(margins.includes('S5 | Req') && margins.includes('STR-001') && margins.includes('T1 | Tbl'), margins.slice(0, 20).join(', '));
   assert.ok(preview.textContent.includes(m.fragments.find((f: any) => f.kind === 'section' && f.depth === 1).name));
   assert.ok(doc.documentElement.classList.contains('vdd-preview-open'), 'only the preview scrolls');
   click(button('.vdd-preview-bar button', 'Vorschau schließen'));
@@ -745,6 +754,31 @@ test('phase 3: rendered diagrams, build messages, DocDir view', async (t) => {
   // Rendered object of the last build appears beside the source (EDT-008).
   receive({ type: 'buildOutput', available: true, time: '2026-11-25T12:00:00Z', objects: { [diagram.urn]: 'data:image/svg+xml,<svg/>' } });
   assert.equal(preview().querySelector('img').getAttribute('src'), 'data:image/svg+xml,<svg/>');
+  assert.ok(!preview().querySelector('.vdd-stale'));
+  // The preview shows the same picture and follows the next build (PRV-001).
+  const press = (init: any) => doc.body.dispatchEvent(new w.KeyboardEvent('keydown', { bubbles: true, ...init }));
+  press({ key: 'p', code: 'KeyP', altKey: true });
+  const overlay = doc.querySelector('.vdd-preview');
+  const reading = overlay.querySelector('.vdd-preview-page').shadowRoot;
+  const img = () => Array.from(reading.querySelectorAll('img') as any[]).find((i: any) => i.getAttribute('src').startsWith('data:image/svg')) as any;
+  assert.equal(img().getAttribute('src'), 'data:image/svg+xml,<svg/>');
+  assert.ok(!reading.querySelector('.vdd-preview-missing'), 'no placeholder');
+  assert.ok(!reading.querySelector('.vdd-preview-badge'));
+  overlay.scrollTop = 120;
+  receive({ type: 'buildOutput', available: true, time: 1764072000000, objects: { [diagram.urn]: 'data:image/svg+xml,<svg id="2"/>' }, outdated: [diagram.urn] });
+  assert.equal(img().getAttribute('src'), 'data:image/svg+xml,<svg id="2"/>');
+  assert.equal(overlay.scrollTop, 120);
+  assert.ok(reading.querySelector('.vdd-preview-badge').textContent === 'veraltet', 'changed outside of the editor');
+  assert.ok(preview().querySelector('.vdd-stale'));
+  // The saved file contains the picture.
+  (Array.from(overlay.querySelectorAll('button')) as any[]).find((b) => b.textContent.startsWith('Als HTML')).dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  await sleep(20);
+  assert.ok(sent.find((s) => s.type === 'saveHtml').html.includes('src="data:image/svg+xml,'));
+  // Without a picture: placeholder with the source.
+  receive({ type: 'buildOutput', available: false, time: null, objects: {}, outdated: [] });
+  assert.ok(reading.querySelector('.vdd-preview-missing details').textContent.includes('@startuml'));
+  assert.ok(reading.textContent.includes('Wird vom nächsten HTML-Build von DocDir gezeichnet.'));
+  (Array.from(overlay.querySelectorAll('button')) as any[]).find((b) => b.textContent === 'Vorschau schließen').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
   // "Build HTML" in the preview asks the host to build.
   (Array.from(preview().querySelectorAll('button')) as any[]).find((b) => b.textContent === 'HTML bauen').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
   assert.ok(sent.some((s) => s.type === 'build' && s.stage === 'html'));
@@ -1599,17 +1633,18 @@ test('links of the preview are marked and open their target (PRV-001)', () => {
   );
   const doc = e.w.document;
   doc.body.dispatchEvent(new e.w.KeyboardEvent('keydown', { bubbles: true, key: 'p', code: 'KeyP', altKey: true }));
-  const links = Array.from(doc.querySelectorAll('.vdd-preview-fragment a')) as any[];
+  const page = doc.querySelector('.vdd-preview-page').shadowRoot;
+  const links = Array.from(page.querySelectorAll('.vdd-preview-fragment a')) as any[];
   const by = (text: string) => links.find((a) => a.textContent === text);
   assert.ok(links.every((a) => a.hasAttribute('href')), links.map((a) => a.outerHTML).join('\n'));
   assert.equal(by('F2').getAttribute('href'), '#f2');
   const click = (a: any) => {
-    const ev = new e.w.MouseEvent('click', { bubbles: true, cancelable: true });
+    const ev = new e.w.MouseEvent('click', { bubbles: true, cancelable: true, composed: true });
     a.dispatchEvent(ev);
     assert.ok(ev.defaultPrevented);
   };
   click(by('F2'));
-  assert.ok(doc.querySelector('#f2').classList.contains('vdd-flash'));
+  assert.ok(page.querySelector('#f2').classList.contains('vdd-flash'));
   for (const t of ['Seite', 'Zelle', 'https://a.b/e', 'Fremd']) click(by(t));
   assert.equal(e.sent.filter((s) => s.type === 'openOrigin').map((s) => s.url).join(' '), 'https://a.b/c https://a.b/d https://a.b/e');
   assert.equal(e.sent.find((s) => s.type === 'openUrn')?.urn, u);

@@ -1,5 +1,6 @@
 // Webview panel hosting the visual editor for one DocDir article.
 
+import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { LanguageClient } from 'vscode-languageclient/node';
@@ -60,6 +61,7 @@ const RPC_METHODS = new Set([
 const READ_ONLY = new Set(['vdd/searchFragments', 'vdd/relationTypes', 'vdd/lineageOf', 'vdd/traceFacets', 'vdd/planWidened']);
 
 interface DocFragment {
+  urn: string | null;
   dir: string;
   objectPath: string | null;
   objectUri?: string;
@@ -132,12 +134,25 @@ export class EditorPanel {
     if (b) DocDirView.refresh(p.model.alias, b);
   }
 
+  /** URNs of objects whose file changed after `time`, also outside of the editor. */
+  private changedSince(time: Date | undefined): string[] {
+    if (!time) return [];
+    return this.model.fragments.flatMap((f) => {
+      if (!f.urn || !f.objectPath) return [];
+      try {
+        return fs.statSync(f.objectPath).mtime > time ? [f.urn] : [];
+      } catch {
+        return [];
+      }
+    });
+  }
+
   /** Rendered objects of the last HTML build by URN (EDT-008). */
   private sendBuildOutput(): void {
     const b = htmlBuild(this.model.dir, this.model.alias);
     const objects: Record<string, string> = {};
     for (const [urn, file] of Object.entries(b?.objects ?? {})) objects[urn] = this.panel.webview.asWebviewUri(vscode.Uri.file(file)).toString();
-    void this.panel.webview.postMessage({ type: 'buildOutput', available: !!b, time: b?.time.toISOString() ?? null, objects });
+    void this.panel.webview.postMessage({ type: 'buildOutput', available: !!b, time: b?.time.toISOString() ?? null, objects, outdated: this.changedSince(b?.time) });
   }
 
   /** Opens (or reveals) the editor for the article containing `uri`;
@@ -218,7 +233,7 @@ export class EditorPanel {
 <html lang="${vscode.env.language}">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${w.cspSource} data:; style-src ${w.cspSource} 'unsafe-inline'; script-src 'nonce-${nonce}';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${w.cspSource} data:; connect-src ${w.cspSource}; style-src ${w.cspSource} 'unsafe-inline'; script-src 'nonce-${nonce}';">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="stylesheet" href="${style}">
 </head>

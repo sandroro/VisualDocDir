@@ -139,6 +139,29 @@ pub fn html_build(doc: &Path, alias: &str) -> Option<(PathBuf, PathBuf)> {
     None
 }
 
+/// State of the sources a build shows, in milliseconds since 1970: its start,
+/// written by a successful build (`<alias>-<stage>.time`, as in build.ts).
+/// Changes during the build are newer. Without the file: time of the result –
+/// of Nix's link, files in the store are from 1970.
+pub fn build_time(base: &Path, file: &Path) -> Option<u64> {
+    let link = base.file_name().is_some_and(|n| n == "result");
+    let out = if link { base.parent()? } else { base };
+    let started = fs::read_to_string(time_file(out)).ok().and_then(|s| s.trim().parse().ok());
+    started.or_else(|| modified_ms(&if link { fs::symlink_metadata(base) } else { fs::metadata(file) }.ok()?))
+}
+
+fn time_file(out: &Path) -> PathBuf {
+    out.with_file_name(format!("{}.time", out.file_name().unwrap_or_default().to_string_lossy()))
+}
+
+fn unix_ms(t: SystemTime) -> Option<u64> {
+    t.duration_since(SystemTime::UNIX_EPOCH).ok().map(|d| d.as_millis() as u64)
+}
+
+pub fn modified_ms(m: &fs::Metadata) -> Option<u64> {
+    m.modified().ok().and_then(unix_ms)
+}
+
 fn skip(name: &str) -> bool {
     [".git", "node_modules", "target", ".direnv", "out", "server"].contains(&name) || name.starts_with("result") || name.ends_with(".vsix")
 }
@@ -573,6 +596,7 @@ fn run(jobs: &Jobs, key: &str, cfg: &BuildSettings, doc: &Path, alias: &str, sta
     let use_submodule = cfg.use_doc_dir_submodule && root.join("external").join("DocDir").join("flake.nix").is_file();
     log(&format!("[VisualDocDir {}] start: {alias} – {stage} ({backend})\n[VisualDocDir] {} → {}\n", stamp(), root.display(), out_dir.display()));
 
+    let started = unix_ms(SystemTime::now());
     let _ = fs::remove_dir_all(&staging);
     if let Err(e) = copy_tree(&root, &staging, true) {
         let _ = fs::remove_dir_all(&staging);
@@ -746,6 +770,10 @@ fn run(jobs: &Jobs, key: &str, cfg: &BuildSettings, doc: &Path, alias: &str, sta
     }
     let out = if docker { out_dir.clone() } else { out_dir.join("result") };
     let main = find_output(&out, stage, alias).unwrap_or(out);
+    // Read by build_time: objects changed after this are outdated (EDT-008).
+    if let Some(ms) = started {
+        let _ = fs::write(time_file(&out_dir), format!("{ms}\n"));
+    }
     log(&format!("[VisualDocDir {}] finished: {}\n", stamp(), main.display()));
     Outcome::Ok(main, diags)
 }

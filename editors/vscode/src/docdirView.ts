@@ -21,6 +21,22 @@ export interface HtmlBuild {
   objects: Record<string, string>;
 }
 
+/**
+ * State of the sources a build shows: its start, written by a successful build
+ * (`<alias>-<stage>.time`, milliseconds since 1970). Changes during the build are newer. Without the
+ * file: time of the result – of Nix's link, files in the store are from 1970.
+ */
+function buildTime(base: string, file: string): Date {
+  const link = path.basename(base) === 'result';
+  try {
+    const started = Number(fs.readFileSync(`${link ? path.dirname(base) : base}.time`, 'utf8'));
+    if (started > 0) return new Date(started);
+  } catch {
+    // built by an earlier version
+  }
+  return link ? fs.lstatSync(base).mtime : fs.statSync(file).mtime;
+}
+
 /** The HTML export of the last build of a document, if there is one. */
 export function htmlBuild(docDir: string, docAlias: string): HtmlBuild | null {
   const alias = buildAlias(docDir, docAlias);
@@ -32,7 +48,7 @@ export function htmlBuild(docDir: string, docAlias: string): HtmlBuild | null {
       if (!fs.existsSync(file)) continue;
       try {
         const { anchors, objects } = indexHtml(file);
-        return { file, dir: base, time: fs.statSync(file).mtime, anchors, objects };
+        return { file, dir: base, time: buildTime(base, file), anchors, objects };
       } catch {
         return null;
       }

@@ -274,6 +274,9 @@ fn aliases_from_titles() {
 #[test]
 fn docdir_view_and_rendered_objects() {
     let base = fixture("view");
+    let diagram = base.join("Spec/10_Intr/10_Txt");
+    fs::remove_file(diagram.join("text.md")).unwrap();
+    fs::write(diagram.join("object.dot"), "digraph { a -> b }\n").unwrap();
     fs::write(base.join("flake.nix"), "{ }
 ").unwrap();
     // HTML export of an earlier build with a rendered diagram of fragment 3.
@@ -292,6 +295,13 @@ fn docdir_view_and_rendered_objects() {
     assert_eq!(bo["available"], true);
     let obj = bo["objects"][u(3)].as_str().unwrap().to_string();
     assert!(obj.starts_with("/docdir/secret/0/img/d%201.svg"), "{obj}");
+    assert_eq!(bo["outdated"], json!([]), "drawn after the last change");
+    // Sources newer than the start of the build are outdated.
+    fs::write(base.join(".vdd/build/Spec-html.time"), "1000\n").unwrap();
+    let bo = s.host.lock().unwrap().handle(&sid, &json!({ "type": "ready" }));
+    let bo = of_type(&bo, "buildOutput").unwrap();
+    assert_eq!(bo["time"], 1000);
+    assert_eq!(bo["outdated"], json!([u(3)]));
     // Served with the token in the path, sandboxed; not without it or outside.
     let r = s.respond(&request("GET", &obj, &[("host", &hostname)], ""));
     assert_eq!((r.status, String::from_utf8(r.body).unwrap().as_str()), (200, "<svg/>"));
