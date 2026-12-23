@@ -22,6 +22,7 @@ in
           "templates"
           "editors/vim"
           "editors/web/src"
+          "editors/web/docdir"
           "editors/web/package.json"
           "editors/web/package-lock.json"
           "editors/web/tsconfig.json"
