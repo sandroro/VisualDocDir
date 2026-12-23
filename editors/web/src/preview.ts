@@ -1,8 +1,11 @@
 // Quick preview without Nix (PRV-001): the document as read-only HTML with
 // numbering, table of contents, automatic link labels, lists of figures and
-// tables and the expected content of DocDir placeholders.
+// tables and the expected content of DocDir placeholders. Structure and
+// classes follow DocDir's HTML export (browser.xslt), so that the preview uses
+// DocDir's own stylesheet; templates of a collection are not applied.
 
-import { isPicture } from './objects';
+import docdirCss from '../docdir/style.css';
+import { isPicture, objectType } from './objects';
 import { DOMSerializer } from 'prosemirror-model';
 
 import { markdownToBlocks } from './convert';
@@ -191,28 +194,78 @@ function markdown(src: string, f: DocFragment | null, m: DocumentModel, o: Previ
   return out;
 }
 
+/** Name in the margin like DocDir's `shortName`: index and alias, or the ID. */
+function marginName(f: DocFragment | null, alias: string, scope: string): HTMLElement {
+  const box = el('div', 'embedded');
+  const name = el('div', 'shortName');
+  const own = f?.meta.shortName;
+  if (typeof own === 'string' && own) name.textContent = own;
+  else {
+    const n = f?.number;
+    const type = n?.kind === 'section' ? 'S' : n?.kind === 'figure' ? 'F' : n?.kind === 'table' ? 'T' : '';
+    if (!scope && n && type && 'number' in n) name.append(`${type}${n.number} | `);
+    name.append(el('span', `alias ${scope}`.trim(), alias));
+  }
+  box.append(name);
+  return box;
+}
+
+/** Every fragment starts with `#`; DocDir's level follows from its depth. */
+function headingLevel(root: DocumentFragment, depth: number): DocumentFragment {
+  root.querySelectorAll('h1, h2, h3, h4, h5, h6').forEach((h) => {
+    const level = Math.min(6, Number(h.tagName[1]) + depth) as 1 | 2 | 3 | 4 | 5 | 6;
+    const e = el(`h${level}`);
+    e.append(...Array.from(h.childNodes));
+    h.replaceWith(e);
+  });
+  return root;
+}
+
+/** Placeholder of a diagram DocDir has not drawn yet, with its source. */
+function missingPicture(f: DocFragment, ext: string, t: PreviewOptions['t']): HTMLElement {
+  const box = el('div', 'vdd-preview-missing');
+  box.append(el('strong', '', `${objectType(ext)?.name ?? ext}: ${f.name}`), el('div', 'vdd-preview-note', t('Drawn by the next HTML build of DocDir.', 'Wird vom nächsten HTML-Build von DocDir gezeichnet.')));
+  if (f.objectSource) {
+    const source = el('details');
+    source.append(el('summary', '', t('Source', 'Quelltext')), el('pre', '', f.objectSource));
+    box.append(source);
+  }
+  return box;
+}
+
 /** The preview as a DOM element (`<article>`). */
 export function renderPreview(m: DocumentModel, o: PreviewOptions): HTMLElement {
   const { t } = o;
   const article = el('article', 'vdd-preview-doc');
-  article.append(el('h1', 'vdd-preview-title', m.name));
+  article.append(marginName(null, m.alias, 'scope-articles'), el('h1', '', m.name));
 
   // Table of contents and lists of figures and tables.
   const visible = m.fragments.map((_, i) => !o.hidden(i));
-  const toc = el('nav', 'vdd-preview-toc');
-  toc.append(el('h2', '', t('Contents', 'Inhalt')));
-  const tocList = el('ul');
+  const toc = el('div', 'vdd-preview-toc'); // DocDir's `nav` is its fixed bar
+  toc.append(el('strong', '', t('Contents', 'Inhalt')));
+  const tocList = el('ol', 'toc');
+  /** Open lists by depth of their entries. */
+  const levels: { depth: number; list: HTMLElement }[] = [{ depth: 0, list: tocList }];
   const figures: [number, DocFragment][] = [];
   const tables: [number, DocFragment][] = [];
   m.fragments.forEach((f, i) => {
     if (!visible[i] || f.depth === 0) return;
     if (f.number?.kind === 'section' || (f.kind === 'section' && f.classes.includes('prelim'))) {
       const li = el('li');
-      li.style.marginLeft = `${(f.depth - 1) * 1.2}em`;
-      const a = el('a', '', `${numberText(f, t)} ${f.name}`.trim());
+      if (f.number?.kind === 'section') li.value = Number(f.number.number.split('.').pop());
+      else li.className = 'prelim';
+      const a = el('a', '', f.name);
       a.href = `#f${i}`;
       li.append(a);
-      tocList.append(li);
+      while (levels.length > 1 && levels[levels.length - 1].depth >= f.depth) levels.pop();
+      const parent = levels[levels.length - 1].list;
+      let list = parent;
+      if (parent.tagName === 'LI') {
+        list = parent.querySelector<HTMLElement>(':scope > ol') ?? el('ol');
+        parent.append(list);
+      }
+      list.append(li);
+      levels.push({ depth: f.depth, list: li });
     }
     if (f.number?.kind === 'figure') figures.push([i, f]);
     if (f.number?.kind === 'table') tables.push([i, f]);
@@ -223,12 +276,12 @@ export function renderPreview(m: DocumentModel, o: PreviewOptions): HTMLElement 
     [t('List of tables', 'Tabellenverzeichnis'), tables],
   ] as const) {
     if (!list.length) continue;
-    toc.append(el('h2', '', title));
-    const ul = el('ul');
+    toc.append(el('strong', '', title));
+    const ul = el('ol', 'toc');
     list.forEach(([i, f]) => {
       const a = el('a', '', `${numberText(f, t)}: ${f.name}`);
       a.href = `#f${i}`;
-      const li = el('li');
+      const li = el('li', 'prelim');
       li.append(a);
       ul.append(li);
     });
@@ -242,12 +295,13 @@ export function renderPreview(m: DocumentModel, o: PreviewOptions): HTMLElement 
     if (f.kind === 'table-row' || (f.itemType === 'li' && m.fragments.some((p) => f.relPath.startsWith(p.relPath + '/') && p.source?.includes('data-dd-placeholder="subfragments"')))) return;
     const sec = el('section', `vdd-preview-fragment vdd-preview-${f.kind}`);
     sec.id = `f${i}`;
+    sec.append(marginName(f, f.alias, /![\\/]?$/.test(f.dir) ? 'scope-article' : ''));
     const num = f.number?.kind === 'section' ? f.number.number : '';
     const src = f.source ?? '';
     switch (f.content.kind) {
       case 'markdown':
       case 'list-item':
-        sec.append(markdown(src, f, m, o, num));
+        sec.append(headingLevel(markdown(src, f, m, o, num), f.depth));
         break;
       case 'html': {
         const div = el('div');
@@ -255,7 +309,7 @@ export function renderPreview(m: DocumentModel, o: PreviewOptions): HTMLElement 
         fillPlaceholders(div, f, m, t);
         div.querySelectorAll('figcaption, caption').forEach((c) => {
           const label = numberText(f, t);
-          if (label) c.prepend(`${label}: `);
+          if (label) c.prepend(el('strong', '', `${label}:`), ' ');
         });
         sec.append(div);
         break;
@@ -264,7 +318,9 @@ export function renderPreview(m: DocumentModel, o: PreviewOptions): HTMLElement 
       case 'csv-row': {
         const table = parseCsv(src);
         const label = numberText(f, t);
-        sec.append(tableEl(table, table.caption ? `${label ? label + ': ' : ''}${table.caption}` : null));
+        const e = tableEl(table, table.caption);
+        if (label) e.caption?.prepend(el('strong', '', `${label}:`), ' ');
+        sec.append(e);
         break;
       }
       case 'object': {
@@ -275,13 +331,18 @@ export function renderPreview(m: DocumentModel, o: PreviewOptions): HTMLElement 
           const image = el('img');
           image.src = src;
           image.alt = f.name;
-          if (drawn) image.className = 'vdd-preview-drawn';
-          sec.append(image);
-          if (drawn?.outdated) sec.append(el('div', 'vdd-preview-note', t('Diagram of the last DocDir build, its source has changed since.', 'Diagramm aus dem letzten DocDir-Build, der Quelltext wurde seitdem geändert.')));
-        } else {
-          sec.append(el('pre', 'vdd-preview-diagram', f.objectSource ?? `${f.content.ext}: ${f.contentFile ?? ''}`));
-          if (!picture) sec.append(el('div', 'vdd-preview-note', t('The next HTML build draws this diagram.', 'Der nächste HTML-Build zeichnet dieses Diagramm.')));
-        }
+          if (drawn) {
+            const box = el('div', 'vdd-preview-drawn');
+            box.append(image);
+            if (drawn.outdated) {
+              box.classList.add('vdd-outdated');
+              const badge = el('span', 'vdd-preview-badge', t('outdated', 'veraltet'));
+              badge.title = t('Diagram of the last DocDir build, its source has changed since.', 'Diagramm aus dem letzten DocDir-Build, der Quelltext wurde seitdem geändert.');
+              box.append(badge);
+            }
+            sec.append(box);
+          } else sec.append(image);
+        } else sec.append(missingPicture(f, f.content.ext, t));
         break;
       }
       case 'reference': {
@@ -295,25 +356,49 @@ export function renderPreview(m: DocumentModel, o: PreviewOptions): HTMLElement 
       default:
         break;
     }
+    if (f.classes.includes('wide')) sec.querySelectorAll('table').forEach((x) => x.classList.add('wide'));
     article.append(sec);
+  });
+  // DocDir's stylesheet keeps line breaks only in `pre > code`.
+  article.querySelectorAll('pre').forEach((pre) => {
+    if (pre.querySelector('code')) return;
+    const code = el('code');
+    code.append(...Array.from(pre.childNodes));
+    pre.append(code);
   });
   return article;
 }
 
-/** Inline styles of the exported HTML file. */
-export const EXPORT_CSS = `
-body { font-family: Georgia, 'Times New Roman', serif; max-width: 52rem; margin: 2rem auto; line-height: 1.6; color: #1f2328; }
-h1, h2, h3, h4, h5, h6 { font-family: system-ui, sans-serif; }
-a { color: #0969da; }
-table { border-collapse: collapse; margin: 0.6rem 0; }
-th, td { border: 1px solid #d0d7de; padding: 0.2rem 0.5rem; text-align: left; }
-caption, figcaption { font-style: italic; caption-side: bottom; }
-pre { background: #f6f8fa; padding: 0.6rem; overflow-x: auto; }
-blockquote { border-left: 3px solid #d0d7de; margin: 0.6rem 0; padding-left: 0.8rem; }
-.vdd-preview-note { color: #6e7781; font-size: 0.85em; font-style: italic; }
-.vdd-preview-toc ul { list-style: none; padding-left: 0; }
-img { max-width: 100%; }
+/** What the preview has and DocDir's export has not. */
+const PREVIEW_CSS = `
+article { overflow-wrap: anywhere; }
+.shortName { cursor: default; }
+blockquote { border-left: 3px solid var(--color-muted); margin: 0.6em 0; padding-left: 0.8em; }
+.vdd-preview-toc { margin-bottom: 2em; }
+.vdd-preview-fragment { scroll-margin-top: 3.2rem; }
+.vdd-preview-note { color: DimGrey; font-style: italic; font-size: smaller; }
+.vdd-preview-drawn { position: relative; }
+.vdd-outdated img { opacity: 0.6; }
+.vdd-preview-badge { position: absolute; top: 0.4em; right: 0.4em; padding: 0.1em 0.6em; border-radius: 1em; background: #b36b00; color: #fff; font-size: small; }
+.vdd-preview-missing { border: 2px dashed darkgrey; padding: 1.5em 1em; text-align: center; }
+.vdd-preview-missing details { text-align: left; margin-top: 0.8em; }
+.vdd-flash { background: #fff3b0; }
 `;
+
+/** The preview with DocDir's stylesheet, kept apart from the editor's styles. */
+export function previewPage(): { page: HTMLElement; root: ShadowRoot; body: HTMLElement } {
+  const page = el('div', 'vdd-preview-page');
+  const root = page.attachShadow({ mode: 'open' });
+  const style = el('style');
+  // A shadow root has neither `:root` nor `body`.
+  style.textContent = `${docdirCss.replace(/^:root\b/gm, ':host').replace(/^body\b/gm, '.vdd-body')}
+${PREVIEW_CSS}
+:host { display: block; background: var(--background); }
+.vdd-body { position: relative; font-size: medium; width: max-content; margin: 0 auto; padding-bottom: 2em; background: none; overflow: visible; }`;
+  const body = el('div', 'vdd-body');
+  root.append(style, body);
+  return { page, root, body };
+}
 
 /** A standalone HTML file of the preview. */
 export function exportHtml(m: DocumentModel, o: PreviewOptions): string {
@@ -324,5 +409,5 @@ export function exportHtml(m: DocumentModel, o: PreviewOptions): string {
     a.removeAttribute('data-urn');
   });
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  return `<!DOCTYPE html>\n<html>\n<head>\n<meta charset="UTF-8">\n<title>${esc(m.name)}</title>\n<style>${EXPORT_CSS}</style>\n</head>\n<body>\n${doc.outerHTML}\n</body>\n</html>\n`;
+  return `<!DOCTYPE html>\n<html>\n<head>\n<meta charset="UTF-8">\n<title>${esc(m.name)}</title>\n<style>${docdirCss}${PREVIEW_CSS}</style>\n</head>\n<body>\n${doc.outerHTML}\n</body>\n</html>\n`;
 }

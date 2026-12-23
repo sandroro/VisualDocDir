@@ -13,7 +13,8 @@ Alle Komponenten (Rust-Crates, VS-Code-Extension, Web-Editor) tragen dieselbe Ve
 - Visueller Editor in VS Code: Änderungen an einer Datei, die zugleich als Text-Tab offen ist, wurden mit dem alten Inhalt angezeigt; eine zweite Änderung konnte die erste überschreiben.
 - CSV-Tabellen (EDT-006): Der Tabelleneditor hielt nach einer leeren Zeile mitten in der Tabelle die nächste für die Beschriftung und verwarf beim Speichern die übrigen. Zellen mit Zeilenumbruch oder Komma in Anführungszeichen werden jetzt auch im visuellen Editor richtig gezeigt.
 - Teilen und Zusammenführen (STR-007): Zeilen in Codeblöcken, die wie Referenzdefinitionen aussehen, bleiben im Code, und mehrzeilige Fußnoten bleiben vollständig.
-- Vorschau (PRV-001): Diagramme erscheinen mit der Grafik aus dem letzten DocDir-HTML-Build statt als Quelltext; ein neuer Build aktualisiert die geöffnete Vorschau, „Als HTML speichern…“ bettet die Grafiken ein.
+- Vorschau (PRV-001): sieht aus wie der HTML-Export von DocDir, mit dessen Stylesheet, Überschriften nach Gliederungstiefe und IDs am Rand. Vorlagen der Collection wendet weiterhin nur DocDir an.
+- Vorschau (PRV-001): Diagramme erscheinen mit der Grafik aus dem letzten DocDir-HTML-Build, geänderte als „veraltet“ beschriftet, noch nicht gezeichnete als Platzhalter mit Quelltext; ein neuer Build aktualisiert die geöffnete Vorschau, „Als HTML speichern…“ bettet die Grafiken ein.
 - Diagramme (EDT-008): Der Hinweis auf eine veraltete Grafik erscheint auch, wenn der Quelltext außerhalb des Editors, während des Builds oder vor dem erneuten Öffnen geändert wurde. Bei Builds mit lokalem Nix stand als Build-Zeit 1970.
 
 ## 26.1.1 – 2026-12-23

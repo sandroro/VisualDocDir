@@ -84,7 +84,7 @@ Applies to builds (`editors/vscode/src/build.ts`), imports (`importer.ts`,
 - **Updating DocDir** changes together: `external/DocDir`, `flake.nix` +
   `flake.lock`, `collection.flake.lock`, `DOCDIR_COMMIT`, commit and
   image digest in `.github/actions/docdir` (tests/ops.rs checks) and
-  `schemas/docdir`. `.github/workflows/docdir-update.yml` does it for each
+  `schemas/docdir`, `editors/web/docdir` (stylesheet of the preview). `.github/workflows/docdir-update.yml` does it for each
   release of the fork and opens a pull request (NFR-009); a new place that
   names the version goes into `PINS` of `tools/docdir-update/update.mjs`.
   By hand on a clean tree: `node tools/docdir-update/update.mjs prepare <dir>`

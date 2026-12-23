@@ -5,7 +5,7 @@
 // (LIN-005, COL-002, COL-004), preview (PRV-001) and templates (SCH-006).
 
 import { confirm, h, MenuItem, modal, prompt, toast } from './dialog';
-import { exportHtml, renderPreview } from './preview';
+import { exportHtml, renderPreview, previewPage } from './preview';
 import { diagramTypes } from './objects';
 import { promoteObject } from './promote';
 import * as rpc from './rpc';
@@ -666,10 +666,12 @@ export function showPreview(ctx: Ctx): void {
     close,
   );
   const draw = () => renderPreview(ctx.model(), { t, hidden, imageSrc: (f) => f.objectUri ?? null, rendered: ctx.rendered });
-  overlay.append(bar, draw());
+  const { page, root, body } = previewPage();
+  body.append(draw());
+  overlay.append(bar, page);
   redrawPreview = () => {
     const top = overlay.scrollTop;
-    overlay.querySelector('.vdd-preview-doc')?.replaceWith(draw());
+    body.replaceChildren(draw());
     overlay.scrollTop = top;
   };
   overlay.addEventListener('keydown', (e) => {
@@ -677,7 +679,8 @@ export function showPreview(ctx: Ctx): void {
   });
   // Links scroll within the preview; other targets are opened by the host.
   overlay.addEventListener('click', (e) => {
-    const a = (e.target as Element).closest('a');
+    // Outside of the shadow root `e.target` is only its host.
+    const a = (e.composedPath()[0] as Element).closest('a');
     if (!a) return;
     e.preventDefault();
     // VS Code's webview would open the link itself, past the offline mode.
@@ -685,7 +688,7 @@ export function showPreview(ctx: Ctx): void {
     const href = a.getAttribute('href') ?? '';
     const urn = a.getAttribute('data-urn');
     if (href.startsWith('#')) {
-      const target = document.getElementById(href.slice(1));
+      const target = root.getElementById(href.slice(1));
       target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       target?.classList.add('vdd-flash');
       setTimeout(() => target?.classList.remove('vdd-flash'), 1200);

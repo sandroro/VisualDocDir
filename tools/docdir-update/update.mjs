@@ -38,9 +38,12 @@ export const PINS = [
   'crates/vdd-core/src/lib.rs',
   'doc/VDDReq/20_Anlys/00_Intr/text.md',
   'schemas/docdir/README.md',
+  'editors/web/docdir/README.md',
   'tools/AGENT.md',
 ];
 const SCHEMAS = ['bib', 'glo', 'kdm'].map((n) => `${n}.meta.item.rnc`);
+/** Stylesheet of the HTML export, used by the preview (PRV-001). */
+const STYLE = 'editors/web/docdir/style.css';
 
 const COMMIT = /^[0-9a-f]{40}$/;
 const VERSION = /^\d{1,4}\.\d{1,4}\.\d{1,4}$/;
@@ -268,6 +271,7 @@ function expected(dir, u, base) {
   const files = new Map(PINS.map((f) => [f, raisePins(base(f), u)]));
   files.set(CHANGELOG, addToChangelog(base(CHANGELOG), u));
   for (const f of SCHEMAS) files.set(`schemas/docdir/${f}`, run('git', ['-C', dir, 'show', `${u.commit}:pkgs/core/lib/${f}`]));
+  files.set(STYLE, run('git', ['-C', dir, 'show', `${u.commit}:pkgs/export-html/style.css`]));
   return files;
 }
 
@@ -350,6 +354,7 @@ DocDir ${u.old.version} → **${u.version}** (NFR-009), an allen Stellen gemeins
 - Commit \`${u.commit}\`, liegt auf \`main\` und enthält die bisherige Version
 - Image \`${u.digest}\`, Herkunft durch signierten Nachweis von DocDir bestätigt
 - Schemas: ${schemas.length ? `geändert (${schemas.join(', ')}). Die Schema-Dokumente unter \`doc/VDDSchema*\` neu erzeugen, siehe doc/AGENT.md.` : 'unverändert'}
+- Stylesheet des HTML-Exports (Vorschau): ${git('show', `HEAD~1:${STYLE}`) !== git('show', `HEAD:${STYLE}`) ? 'geändert, Vorschau im Editor ansehen' : 'unverändert'}
 
 Automatisch erzeugt, wird nie automatisch übernommen. Vor dem Merge:
 

@@ -949,6 +949,7 @@ html.vdd-preview-open, html.vdd-preview-open body { overflow: hidden; }
 .vdd-preview-bar {
   position: sticky;
   top: 0;
+  z-index: 2; /* above the positioned page */
   display: flex;
   gap: 0.6rem;
   align-items: center;
@@ -959,20 +960,7 @@ html.vdd-preview-open, html.vdd-preview-open body { overflow: hidden; }
 }
 .vdd-preview-bar button { margin-left: auto; }
 .vdd-preview-bar button + button { margin-left: 0; }
-.vdd-preview-doc { max-width: 52rem; margin: 1.5rem auto 4rem; padding: 0 1rem; overflow-wrap: anywhere; }
-.vdd-preview-doc a[href] { color: var(--vdd-accent); text-decoration: underline; text-underline-offset: 0.15em; cursor: pointer; border-radius: 2px; }
-.vdd-preview-doc a[href]:hover, .vdd-preview-doc a[href]:focus-visible { background: var(--vdd-active-bg); }
-.vdd-preview-doc pre { overflow-x: auto; background: var(--vdd-raw-bg); padding: 0.6rem; }
-.vdd-preview-doc blockquote { border-left: 3px solid var(--vdd-border); margin: 0.6rem 0; padding-left: 0.8rem; }
-.vdd-preview-fragment { scroll-margin-top: 3.2rem; overflow-x: auto; }
-.vdd-preview-doc table { border-collapse: collapse; margin: 0.6rem 0; }
-.vdd-preview-doc th, .vdd-preview-doc td { border: 1px solid var(--vdd-border); padding: 0.2rem 0.5rem; }
-.vdd-preview-doc caption, .vdd-preview-doc figcaption { font-style: italic; caption-side: bottom; }
-.vdd-preview-toc ul { list-style: none; padding-left: 0; }
-.vdd-preview-note { color: var(--vdd-muted); font-style: italic; font-size: 0.85em; }
-pre.vdd-preview-diagram { background: var(--vdd-raw-bg); padding: 0.5rem; }
-.vdd-preview-drawn { background: #fff; } /* drawn for white paper */
-.vdd-preview-doc img { max-width: 100%; }
+/* The page itself: DocDir's stylesheet in a shadow root, see preview.ts. */
 
 /* Nested context menus */
 .vdd-menu { z-index: 40; }
