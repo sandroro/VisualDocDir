@@ -30,6 +30,13 @@ body {
   line-height: 1.6;
 }
 
+/* Font of the document as in DocDir's HTML export; menus and dialogs keep theirs. */
+#header, #editor {
+  font-family: arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
 #header {
   max-width: var(--vdd-text);
   margin: 2rem auto 1rem;
@@ -121,7 +128,6 @@ body {
 }
 
 .vdd-content h1, .vdd-content h2, .vdd-content h3, .vdd-content h4, .vdd-content h5, .vdd-content h6 {
-  font-family: var(--vscode-font-family, sans-serif);
   margin: 1.2rem 0 0.4rem;
 }
 
