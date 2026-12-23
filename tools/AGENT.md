@@ -72,6 +72,26 @@ Applies to builds (`editors/vscode/src/build.ts`), imports (`importer.ts`,
   installer, X server via `xvfb-run`); normally DocDir's gather service
   provides the `data/doors-*` branch and VisualDocDir only fetches it.
 
+## PDF and HTML of doc/ (DOC-006)
+
+- `docdir.toml` lists the documents; `tools/docdir/vdd.tex` (ConTeXt, title
+  page, header, footer), `vdd-pdf.xslt` and `vdd-html.xslt` (requirement
+  heads, title page variables, HTML page) are the template.
+  `.github/workflows/docs.yml` builds it with the action `sandroro/DocDir`
+  (pinned in `.github/actions/docdir`), artifact `documents`. A new document under `doc/` needs an entry.
+- Same build locally, without Nix and without network:
+  `docker run --rm --network none -v "$PWD:/work" ghcr.io/sandroro/docdir:v1.1.0 build --out dist/docs`.
+- **Updating DocDir** changes together: `external/DocDir`, `flake.nix` +
+  `flake.lock`, `collection.flake.lock`, `DOCDIR_COMMIT`, commit and
+  image digest in `.github/actions/docdir` (tests/ops.rs checks) and
+  `schemas/docdir`. `.github/workflows/docdir-update.yml` does it for each
+  release of the fork and opens a pull request (NFR-009); a new place that
+  names the version goes into `PINS` of `tools/docdir-update/update.mjs`.
+  By hand on a clean tree: `node tools/docdir-update/update.mjs prepare <dir>`
+  (Nix, `gh`; `SKIP_WAIT=true` without the waiting period), changes stay staged.
+  A release without a valid attestation of its image is refused (v1.0.0 has none).
+  The job with write access never runs Nix or code of DocDir – keep it so.
+
 ## Offline (air-gapped)
 
 - `tools/offline/make-image.sh` → image `visualdocdir/docdir-nix:<docdir12>`
@@ -90,7 +110,12 @@ Applies to builds (`editors/vscode/src/build.ts`), imports (`importer.ts`,
   git repo, starts `vdd-app --no-window`, drives headless Edge over CDP
   (`cdp.mjs`, Node 22 global WebSocket) and writes
   `editors/vscode/images/features/<id>.gif` plus the poster `object.png`
-  next to each `animation.txt` in doc/VDDMan; then regenerate the README.
+  next to each `animation.txt` in doc/; then regenerate the READMEs.
+- The recorder keeps every step and caption for at least 1.2 s before the next
+  click, drag or shortcut (`STEP` in `record.mjs`, DOC-004); scenes only add
+  `hold` for more.
+- Linux without Edge: `BROWSER=<chromium>`; as root a wrapper that passes
+  `--no-sandbox`.
 - Scenes in `scenes.mjs`; PNG/GIF codecs in `gif.mjs` (no dependencies).
 - Temp paths are masked as `C:\Projekte` – the GIFs must never show user
   names or local paths. Check a few frames (PIL) after recording.
@@ -129,7 +154,7 @@ Applies to builds (`editors/vscode/src/build.ts`), imports (`importer.ts`,
   no `specialArgs`), `editor.nix` (bundle via `importNpmLock`),
   `visualdocdir.nix` (`visualdocdir`, `visualdocdir-browser`,
   `modules.nixos.visualdocdir`, `modules.homeManager.visualdocdir`),
-  `devshell.nix`, `docs.nix` (`legacyPackages.x86_64-linux.doc.*`,
+  `devshell.nix`, `docs.nix` (reads `docdir.toml`; `legacyPackages.x86_64-linux.doc.*`,
   `VDDReq-html` …). A new feature is a new file; helpers that are not modules
   go under a `_`-prefixed path (import-tree skips them).
 - Crates from `Cargo.lock`, npm packages from `package-lock.json` – no
@@ -177,9 +202,21 @@ Applies to builds (`editors/vscode/src/build.ts`), imports (`importer.ts`,
   The VSIX gets `LICENSE` + the file via `npm run build:legal`, the app
   packages via `package.sh` / `package-linux.sh`.
 - `.github/workflows/ci.yml`: Linux (tests, clippy `-D warnings`, `vdd check
-  doc`, web/extension tests, license check, Neovim `stable` test), DocDir
-  build (PRs and main only), Windows (GNU toolchain, MinGW from MSYS2 as
+  doc`, web/extension tests, license check, Neovim test with a pinned version and checksum), DocDir
+  build (PRs, develop and main only), Windows (GNU toolchain, MinGW from MSYS2 as
   `MINGW_BIN` for `package.sh`, tests, VSIX + zip as artifacts).
+- `.github/workflows/security.yml` (NFR-008) runs `tools/security/check.sh`:
+  actionlint, zizmor (pedantic), gitleaks over the history, osv-scanner over
+  `Cargo.lock` and `package-lock.json`, with the tools of the flake's nixpkgs.
+  Rules for workflows: actions pinned to a commit with the version as
+  comment, `permissions: {}` at the top and named rights with a reason per
+  job, `persist-credentials: false`, `${{ }}` values only through `env`, no
+  caches in `release.yml`. Accept a vulnerability only with a reason in
+  `osv-scanner.toml`. A job that is a required check is listed by its name
+  in `.github/rulesets/*.json`.
+- Dependencies: Dependabot (`.github/dependabot.yml`) proposes updates seven
+  days after their release; by hand the same: `npm install --before=<date>`.
+  GitHub reads this file and the weekly schedule from the default branch only.
 - `.github/workflows/release.yml` on tag `v*`: musl server (Linux) → Windows
   package and VSIX with both servers, Linux app tar.gz (`package-linux.sh`
   on ubuntu-22.04, smoke test of the unpacked archive) → `gh release create`
@@ -192,6 +229,12 @@ Applies to builds (`editors/vscode/src/build.ts`), imports (`importer.ts`,
   `workflow_dispatch` on `main` with input `publish` creates the tag
   `v<Cargo version>` on the built commit (refused if it exists) and the
   release – a tag created by the workflow token starts no second run.
+- **Stores**: the Windows job also builds one VSIX per platform with
+  `npm run package:store` (win32-x64, linux-x64, alpine-x64 with the static
+  musl server; README images pinned to `v<version>`); job `store` publishes
+  them with `vsce` (secret `VSCE_PAT`, Azure DevOps PAT *Marketplace →
+  Manage*) and `ovsx` (`OVSX_PAT`), `--skip-duplicate`, pre-release from the
+  package. Dry run: `verify-pat` only. Missing secret → warning, store skipped.
 - Signing: `tools/release/sign.ps1` (Authenticode via
   `Set-AuthenticodeSignature`) loads the PFX from the secrets
   `WINDOWS_CERT_PFX` (base64) / `WINDOWS_CERT_PASSWORD` in memory only;

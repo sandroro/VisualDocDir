@@ -37,8 +37,12 @@ export const SCENES = [
       await r.key('End', 100);
       await r.caption('Strg+Eingabe: neues Fragment danach – Verzeichnis, Name und UUID legt VisualDocDir an');
       await r.hold(900);
-      await r.key('Ctrl+Enter', 1200);
+      await r.key('Ctrl+Enter', 700);
+      await r.caption('Im Anlege-Dialog Typ, Name und Metadaten wählen – oder einfach übernehmen');
+      await r.hold(1200);
+      await r.click('.vdd-overlay button', 'Anlegen', { wait: 1200 });
       await r.overlay();
+      await r.caption('Gleich weiterschreiben');
       // The new fragment holds a placeholder "…" with the cursor in it.
       await r.key('End', 50);
       await r.key('Shift+Home', 100);
@@ -126,7 +130,7 @@ export const SCENES = [
       await r.caption('An der Schreibmarke: die Anforderung im Wortlaut – F12 springt ins Dokument');
       await r.hold(1800);
       // New link above warnung_ausgeben: type dd: and pick the requirement.
-      await r.page.eval(`(() => { const a = document.getElementById('src-text'); const i = a.value.indexOf('void warnung_ausgeben'); a.focus(); a.setSelectionRange(i, i); })()`);
+      await r.page.eval(`(() => { const l = [...document.querySelectorAll('.cm-line')].find((x) => x.textContent.startsWith('void warnung_ausgeben')); document.querySelector('.cm-content').focus(); getSelection().collapse(l, 0); })()`);
       await r.key('Enter', 100);
       await r.key('ArrowUp', 100);
       await r.frame(200);

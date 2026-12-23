@@ -11,6 +11,17 @@ call Nix/Docker – read [tools/AGENT.md](../tools/AGENT.md) before touching
   `npm test` rebuilds it first (the jsdom tests load the bundle); rebuild
   before packaging – the extension ships the bundle. The corpus tests need
   the submodule `external/DocDir` (`git submodule update --init`).
+- `editors/web/src/source.ts` (+ `sourcelang.ts`, `sourcelib.ts`) – source
+  editor of the standalone app (PLT-007) on CodeMirror 6, bundled into
+  `media/source.js` (not in the VSIX). Its page and style are in
+  `crates/vdd-app/src/server.rs` (`source_page`, `SOURCE_CSS`), its server
+  side in `source.rs`. Only LF ends a line there (`lineSeparator`), so pasted
+  CRLF must be converted (`clipboardInputFilter`).
+- Colours only as `var(--vscode-…, <light>)`; a new one needs a dark value in
+  `crates/vdd-app/src/theme.rs` (PLT-009, a test checks).
+- `editors/web/src/clipboard.ts` (EDT-022): copy/paste goes through `toDOM`/
+  `parseDOM` of `schema.ts`; a new node, mark or attribute needs both, or it is
+  lost on paste.
 - `editors/vscode` – extension: `extension.ts` (commands), `editorPanel.ts`
   (webview host, message handling, RPC whitelist, plan execution with undo),
   `build.ts` (DocDir builds), `importer.ts` + `importlib.ts` (imports; pure
@@ -66,6 +77,13 @@ call Nix/Docker – read [tools/AGENT.md](../tools/AGENT.md) before touching
   submenu label is the marker.
 - jsdom tests: objects from the webview realm fail `assert.deepEqual`
   against test-realm literals – compare fields (`assert.equal(x.url, …)`).
+- **Packaging via `scripts/package.mjs`** (vsce API, not the CLI):
+  `npm run package` keeps README links relative (images from the installed
+  extension, works offline – GitHub release); `npm run package:store` makes
+  them absolute, pinned to the tag `v<version>` under `editors/vscode/`
+  (Marketplace/Open VSX show the README from the VSIX; vsce's own guess
+  `…/raw/HEAD/images/…` misses the subdirectory). Options `--target`,
+  `--pre-release`, `--out`.
 - `vsce package` warns about unbundled JS – expected; keep `test/**`, `src/**`
   out via `.vscodeignore`.
 - Windows: `fs.chmodSync`/modes are mostly ignored; temporary credential

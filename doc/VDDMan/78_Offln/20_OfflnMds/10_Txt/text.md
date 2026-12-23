@@ -2,11 +2,10 @@ Für vertrauliche Dokumente lässt sich VisualDocDir so einstellen, dass keine K
 
 **Einschalten.**
 
-- VS Code: Einstellung `visualdocdir.offline` in den Benutzereinstellungen. Ein Arbeitsbereich kann sie nicht abschalten.
-- Standalone-Anwendung: **standardmäßig an.** Abschalten mit `"offline": false` in der Einstellungsdatei oder für einen Start mit `--online`; `--offline` erzwingt den Modus.
-- Der Language Server `vdd-lsp` (auch für Vim und Neovim) und das Kommandozeilenwerkzeug `vdd` arbeiten immer offline.
+- Einstellung `visualdocdir.offline` in den Benutzereinstellungen. Ein Arbeitsbereich kann sie nicht abschalten.
+- Der Language Server `vdd-lsp` und das Kommandozeilenwerkzeug `vdd` arbeiten immer offline.
 
-In VS Code ist der Modus zunächst aus, weil der erste DocDir-Build ohne Offline-Image oder Binary-Cache Pakete herunterlädt. Die Standalone-Anwendung ist für das abgeschottete Netz gedacht und startet deshalb offline; dort braucht der erste Build das Offline-Image oder den Binary-Cache (oben) – oder einmal einen Start mit `--online`.
+Der Modus ist zunächst aus, weil der erste DocDir-Build ohne Offline-Image oder Binary-Cache Pakete herunterlädt.
 
 **Was im Offline-Modus gilt.**
 
@@ -23,5 +22,3 @@ In VS Code ist der Modus zunächst aus, weil der erste DocDir-Build ohne Offline
 
 - Keine Telemetrie, keine Downloads zur Laufzeit.
 - Die DocDir-Ansicht lädt nur Dateien des gebauten Dokuments: Eine Content Security Policy blockiert Skripte, Bilder, Schriften und Formulare fremder Server sowie jede Verbindung, die eine Seite selbst aufbauen will.
-- Das Fenster der Standalone-Anwendung – WebView2 (Tauri) ebenso wie Edge/Chromium ohne Tauri – startet ohne Hintergrunddienste des Browsers: keine Synchronisation, Übersetzung, Komponenten-Updates, Safe-Browsing-Listen, SmartScreen oder Absturzberichte.
-- Ein Test (`tools/net-test/run.sh`, in der CI) startet die Standalone-Anwendung unter `strace`, öffnet Dokumente, Quelltext-Editor und Importseite und schlägt fehl, sobald sie eine andere Adresse als `127.0.0.1` anspricht.

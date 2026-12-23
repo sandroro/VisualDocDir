@@ -21,15 +21,9 @@ use crate::host::{edit_url, Host};
 
 /// The page script: connects the editor (`window.vddHost`) with the server.
 const APP_JS: &str = include_str!("app.js");
-/// Script of the source editor (PLT-007).
-const SOURCE_JS: &str = include_str!("source.js");
 
-/// Style of the source editor (light and dark).
+/// Style of the source editor (colours: theme.rs).
 const SOURCE_CSS: &str = "
-:root { color-scheme: light dark; --fg: #1f2328; --bg: #ffffff; --muted: #656d76; --accent: #0969da; --border: #d0d7de; --line: #f6f8fa;
-  --kw: #cf222e; --str: #0a3069; --com: #6e7781; --key: #0550ae; --link: #8250df; --head: #953800; --hint: #8c959f; }
-@media (prefers-color-scheme: dark) { :root { --fg: #e6edf3; --bg: #0d1117; --muted: #8d96a0; --accent: #4493f8; --border: #30363d; --line: #161b22;
-  --kw: #ff7b72; --str: #a5d6ff; --com: #8b949e; --key: #79c0ff; --link: #d2a8ff; --head: #ffa657; --hint: #6e7681; } }
 html, body { height: 100%; }
 body { margin: 0; display: flex; flex-direction: column; font-family: system-ui, 'Segoe UI', sans-serif; color: var(--fg); background: var(--bg); }
 .src-bar { display: flex; gap: 0.6rem; align-items: center; padding: 0.3rem 0.8rem; font-size: 0.85rem; border-bottom: 1px solid var(--border); }
@@ -40,27 +34,26 @@ body { margin: 0; display: flex; flex-direction: column; font-family: system-ui,
 #src-tabs button.on { border-color: var(--border); background: var(--line); font-weight: 600; }
 #src-state { color: var(--muted); }
 button { font: inherit; padding: 0.2rem 0.7rem; cursor: pointer; }
-button.primary { background: var(--accent); color: #fff; border: 1px solid var(--accent); border-radius: 4px; }
+button.primary { background: var(--btn); color: #fff; border: 1px solid var(--btn); border-radius: 4px; }
 .src-path { font: 0.75rem ui-monospace, Consolas, monospace; color: var(--muted); padding: 0.2rem 0.8rem; }
-.src-wrap { flex: 1; display: flex; min-height: 0; overflow: auto; position: relative; border-top: 1px solid var(--border); }
-#src-gutter, #src-view, #src-text { font: 13px/1.5 ui-monospace, 'Cascadia Code', Consolas, monospace; tab-size: 4; font-variant-ligatures: none; margin: 0; padding: 0.5rem 0.6rem; white-space: pre; }
-#src-gutter { color: var(--hint); text-align: right; user-select: none; background: var(--line); border-right: 1px solid var(--border); min-width: 2.5rem; position: sticky; left: 0; z-index: 2; height: max-content; min-height: 100%; box-sizing: border-box; }
-#src-gutter .err { color: var(--kw); font-weight: 700; } #src-gutter .warn { color: var(--head); font-weight: 700; }
-.src-area { position: relative; flex: 1; min-width: max-content; }
-#src-view { position: relative; pointer-events: none; color: var(--fg); min-height: 100%; box-sizing: border-box; }
-#src-text { position: absolute; inset: 0; width: 100%; height: 100%; box-sizing: border-box; resize: none; border: none; outline: none; background: transparent; color: transparent; caret-color: var(--fg); overflow: hidden; }
-#src-text::selection { background: rgba(9, 105, 218, 0.25); color: transparent; }
+.src-edit { flex: 1; min-height: 0; border-top: 1px solid var(--border); }
+.src-edit .cm-editor { height: 100%; color: var(--fg); background: var(--bg); }
+.src-edit .cm-editor.cm-focused { outline: none; }
+.src-edit .cm-scroller { font: 13px/1.5 ui-monospace, 'Cascadia Code', Consolas, monospace; font-variant-ligatures: none; tab-size: 4; }
+.src-edit .cm-content { caret-color: var(--fg); }
+.src-edit .cm-cursor { border-left-color: var(--fg); }
+.src-edit .cm-gutters { color: var(--hint); background: var(--line); border-right: 1px solid var(--border); }
+.src-edit .cm-panels, .src-edit .cm-tooltip { color: var(--fg); background: var(--line); border-color: var(--border); }
+.src-edit .cm-tooltip-autocomplete .cm-completionDetail { opacity: 0.7; margin-left: 0.6rem; font-style: normal; }
+.src-edit .cm-tooltip-autocomplete > ul > li { padding: 0.2rem 0.6rem; }
+.src-edit .cm-tooltip-autocomplete > ul > li[aria-selected] { background: var(--btn); color: #fff; }
 .t-kw { color: var(--kw); } .t-str { color: var(--str); } .t-com { color: var(--com); font-style: italic; } .t-key { color: var(--key); }
-.t-link { color: var(--link); text-decoration: underline dotted; } .t-head { color: var(--head); font-weight: 700; } .t-em { font-style: italic; } .t-strong { font-weight: 700; }
+.t-link, .t-link span { color: var(--link); } .t-link { text-decoration: underline dotted; } .t-head { color: var(--head); font-weight: 700; } .t-em { font-style: italic; } .t-strong { font-weight: 700; } .t-strike { text-decoration: line-through; }
 .t-hint { color: var(--hint); font-style: italic; }
-.d-error { text-decoration: underline wavy #cf222e; text-underline-offset: 3px; } .d-warning { text-decoration: underline wavy #bf8700; text-underline-offset: 3px; } .d-info { text-decoration: underline dotted var(--accent); }
 .src-hover { min-height: 1.4rem; padding: 0.25rem 0.8rem; font-size: 0.85rem; border-top: 1px solid var(--border); white-space: pre-wrap; max-height: 6rem; overflow: auto; }
 .src-diags { list-style: none; margin: 0; padding: 0 0.8rem; max-height: 8rem; overflow: auto; font-size: 0.85rem; }
 .src-diags li { cursor: pointer; padding: 0.1rem 0; } .src-diags li:hover { text-decoration: underline; }
-.src-diags .error::before { content: '● '; color: #cf222e; } .src-diags .warning::before { content: '● '; color: #bf8700; } .src-diags .info::before { content: '● '; color: var(--accent); }
-.src-complete { position: fixed; z-index: 10; list-style: none; margin: 0; padding: 0.2rem 0; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,.18); max-height: 16rem; overflow: auto; min-width: 18rem; font-size: 0.85rem; }
-.src-complete li { padding: 0.2rem 0.7rem; cursor: pointer; white-space: nowrap; } .src-complete li.on { background: var(--accent); color: #fff; }
-.src-complete .detail { opacity: 0.7; margin-left: 0.6rem; }
+.src-diags .error::before { content: '● '; color: var(--err); } .src-diags .warning::before { content: '● '; color: var(--warn); } .src-diags .info::before { content: '● '; color: var(--accent); }
 .src-help { color: var(--muted); font-size: 0.75rem; padding: 0.25rem 0.8rem; border-top: 1px solid var(--border); }
 [hidden] { display: none !important; }
 ";
@@ -460,7 +453,15 @@ impl Server {
                     Err(e) => Response::json(&json!({ "error": e })),
                 }
             }
-            ("GET", "/source.js") => Response::new(200, "text/javascript; charset=utf-8", SOURCE_JS),
+            ("GET", "/theme.js") => Response::new(200, "text/javascript; charset=utf-8", crate::theme::THEME_JS),
+            // Light or dark mode (PLT-009).
+            ("POST", "/theme") => {
+                let Ok(v) = serde_json::from_slice::<Value>(&req.body) else { return Response::new(400, "text/plain", "bad json") };
+                let mut host = self.host.lock().unwrap();
+                host.settings.theme = crate::theme::normalize(v["theme"].as_str().unwrap_or("")).into();
+                let _ = host.settings.save();
+                Response::new(200, "text/plain", "ok")
+            }
             ("GET", "/start.js") => Response::new(200, "text/javascript; charset=utf-8", START_JS),
             ("GET", "/edit") => self.editor_page(req),
             ("POST", "/msg") => {
@@ -473,7 +474,7 @@ impl Server {
             ("GET", "/app.js") => Response::new(200, "text/javascript; charset=utf-8", APP_JS),
             ("GET", p) if p.starts_with("/media/") => {
                 let name = &p["/media/".len()..];
-                if !["editor.js", "editor.css"].contains(&name) {
+                if !["editor.js", "editor.css", "source.js"].contains(&name) {
                     return Response::new(404, "text/plain", "not found");
                 }
                 match std::fs::read(self.media.join(name)) {
@@ -533,12 +534,13 @@ impl Server {
         let (key, back) = log_key(req);
         let host = self.host.lock().unwrap();
         let lang = host.settings.lang();
+        let theme = host.settings.theme.clone();
         let de = lang.starts_with("de");
         let t = |en: &str, german: &str| if de { german.to_string() } else { en.to_string() };
         let jobs = host.jobs.lock().unwrap();
         let Some(job) = jobs.get(&key) else {
             let body = format!("<main class=\"vdd-start\"><h1>{}</h1><p>{}</p></main>", t("Build log", "Build-Protokoll"), t("No build of this document yet.", "Für dieses Dokument lief noch kein Build."));
-            return Self::page("VisualDocDir", &lang, &format!("<style>{START_CSS}</style>"), &body);
+            return Self::page("VisualDocDir", &lang, &theme, &format!("<style>{START_CSS}</style>"), &body);
         };
         let state = match (job.state, de) {
             ("running", true) => format!("läuft seit {} s", job.started.elapsed().as_secs()),
@@ -571,7 +573,7 @@ impl Server {
             html_escape(&format!("{state} – {}", job.what)),
             html_escape(&job.log)
         );
-        Self::page(&format!("{} – {}", job.alias, t("Build log", "Build-Protokoll")), &lang, &format!("{refresh}<style>{START_CSS}{LOG_CSS}</style>"), &body)
+        Self::page(&format!("{} – {}", job.alias, t("Build log", "Build-Protokoll")), &lang, &theme, &format!("{refresh}<style>{START_CSS}{LOG_CSS}</style>"), &body)
     }
 
     /// Imports: frames in the collections with connection, credentials and
@@ -580,6 +582,7 @@ impl Server {
         let mut host = self.host.lock().unwrap();
         host.apply_finished_imports();
         let lang = host.settings.lang();
+        let theme = host.settings.theme.clone();
         let de = lang.starts_with("de");
         let t = |en: &str, german: &str| if de { german.to_string() } else { en.to_string() };
         let notice = match self.notice.lock().ok().and_then(|mut n| n.take()) {
@@ -790,7 +793,7 @@ impl Server {
                 "Server, Abfrage und Benutzer stehen je Benutzer in den Einstellungen der Anwendung; Passwörter und Tokens nur im Secret-Store des Betriebssystems."
             ),
         );
-        Self::page(&t("Imports – VisualDocDir", "Importe – VisualDocDir"), &lang, &format!("{refresh}<style>{START_CSS}</style>"), &body)
+        Self::page(&t("Imports – VisualDocDir", "Importe – VisualDocDir"), &lang, &theme, &format!("{refresh}<style>{START_CSS}</style>"), &body)
     }
 
     /// Source editor of a file (PLT-007); the script loads and edits it via `/src`.
@@ -799,6 +802,7 @@ impl Server {
         let line = req.query.get("line").and_then(|l| l.parse::<u32>().ok()).unwrap_or(0);
         let host = self.host.lock().unwrap();
         let lang = host.settings.lang();
+        let theme = host.settings.theme.clone();
         let de = lang.starts_with("de");
         let t = |en: &str, german: &str| if de { german.to_string() } else { en.to_string() };
         if !host.inside(&path) || !crate::source::is_text(&path) {
@@ -810,24 +814,26 @@ impl Server {
             html_escape(&path.to_string_lossy())
         );
         let body = format!(
-            "<nav class=\"src-bar\"><a href=\"/\">◂ {}</a><span id=\"src-doc\"></span><span id=\"src-tabs\"></span><span class=\"space\"></span><span id=\"src-state\"></span><button id=\"src-visual\" hidden>{}</button><button id=\"src-save\" class=\"primary\" title=\"Strg+S\">{}</button></nav>\n<div id=\"src-path\" class=\"src-path\"></div>\n<div class=\"src-wrap\"><pre id=\"src-gutter\" aria-hidden=\"true\"></pre><div class=\"src-area\"><pre id=\"src-view\" aria-hidden=\"true\"></pre><textarea id=\"src-text\" spellcheck=\"false\" autocomplete=\"off\" wrap=\"off\" aria-label=\"{}\"></textarea></div></div>\n<div id=\"src-hover\" class=\"src-hover\" role=\"status\"></div>\n<ul id=\"src-diags\" class=\"src-diags\"></ul>\n<ul id=\"src-complete\" class=\"src-complete\" role=\"listbox\" hidden></ul>\n<footer class=\"src-help\">{}</footer>\n<script src=\"/source.js\"></script>",
+            "<nav class=\"src-bar\"><a href=\"/\">◂ {}</a><span id=\"src-doc\"></span><span id=\"src-tabs\"></span><span class=\"space\"></span><span id=\"src-state\"></span>{}<button id=\"src-visual\" hidden>{}</button><button id=\"src-save\" class=\"primary\" title=\"Strg+S\">{}</button></nav>\n<div id=\"src-path\" class=\"src-path\"></div>\n<div id=\"src-edit\" class=\"src-edit\"></div>\n<div id=\"src-hover\" class=\"src-hover\" role=\"status\"></div>\n<ul id=\"src-diags\" class=\"src-diags\"></ul>\n<footer class=\"src-help\">{}</footer>\n<script src=\"/media/source.js\"></script>",
             t("Documents", "Dokumente"),
+            crate::theme::select(&theme, de),
             t("Visual view", "Visuelle Ansicht"),
             t("Save", "Speichern"),
-            html_escape(&name),
             t(
-                "Ctrl+S save · Ctrl+Space complete (e.g. after dd:) · F12 or Ctrl+click go to the target · names behind links come from the language server",
-                "Strg+S speichern · Strg+Leertaste vervollständigen (z. B. nach dd:) · F12 oder Strg+Klick zum Ziel · Namen hinter Links liefert der Language Server"
+                "Ctrl+S save · Ctrl+F find and replace · Ctrl+Space complete (e.g. after dd:) · F12 or Ctrl+click go to the target · Alt+click or Ctrl+D more cursors",
+                "Strg+S speichern · Strg+F suchen und ersetzen · Strg+Leertaste vervollständigen (z. B. nach dd:) · F12 oder Strg+Klick zum Ziel · Alt+Klick oder Strg+D weitere Schreibmarken"
             ),
         );
-        Self::page(&format!("{name} – VisualDocDir"), &lang, &head, &body)
+        Self::page(&format!("{name} – VisualDocDir"), &lang, &theme, &head, &body)
     }
 
-    fn page(title: &str, lang: &str, head: &str, body: &str) -> Response {
+    fn page(title: &str, lang: &str, theme: &str, head: &str, body: &str) -> Response {
         let csp = "default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'";
         let html = format!(
-            "<!DOCTYPE html>\n<html lang=\"{lang}\">\n<head>\n<meta charset=\"UTF-8\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"{csp}\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n<title>{}</title>\n{head}\n</head>\n<body>\n{body}\n</body>\n</html>\n",
-            html_escape(title)
+            "<!DOCTYPE html>\n<html lang=\"{lang}\"{}>\n<head>\n<meta charset=\"UTF-8\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"{csp}\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n<title>{}</title>\n<style>{}</style>\n{head}\n</head>\n<body>\n{body}\n<script src=\"/theme.js\"></script>\n</body>\n</html>\n",
+            crate::theme::root_attribute(theme),
+            html_escape(title),
+            crate::theme::css()
         );
         Response::new(200, "text/html; charset=utf-8", html)
     }
@@ -836,6 +842,7 @@ impl Server {
     fn start_page(&self) -> Response {
         let host = self.host.lock().unwrap();
         let lang = host.settings.lang();
+        let theme = host.settings.theme.clone();
         let de = lang.starts_with("de");
         let t = |en: &str, german: &str| if de { german.to_string() } else { en.to_string() };
         let mut docs = host.state.articles();
@@ -913,7 +920,9 @@ impl Server {
         );
         let open_new = if docs.is_empty() { " open" } else { "" };
         let body = format!(
-            "<main class=\"vdd-start\">\n<h1>VisualDocDir</h1>\n<p class=\"folder\">{}: <code>{}</code></p>\n{notice}<h2>{}</h2>\n<ul class=\"docs\">\n{list}</ul>\n<details{open_new}><summary>{}</summary>\n{new_doc}\n</details>\n<details><summary>{}</summary>\n{new_coll}\n</details>\n<p class=\"imports-link\"><a href=\"/imports\">{}</a></p>\n<h2>{}</h2>\n<form method=\"post\" action=\"/open\" class=\"open\" id=\"open-form\"><input id=\"open-folder\" name=\"folder\" placeholder=\"{}\" size=\"60\">{}<button class=\"primary\">{}</button></form>\n{}\n<p class=\"about\">VisualDocDir {} · GPL-3.0-or-later</p>\n</main>\n<script src=\"/start.js\"></script>",
+            "<main class=\"vdd-start\">\n<label class=\"look\">{}: {}</label>\n<h1>VisualDocDir</h1>\n<p class=\"folder\">{}: <code>{}</code></p>\n{notice}<h2>{}</h2>\n<ul class=\"docs\">\n{list}</ul>\n<details{open_new}><summary>{}</summary>\n{new_doc}\n</details>\n<details><summary>{}</summary>\n{new_coll}\n</details>\n<p class=\"imports-link\"><a href=\"/imports\">{}</a></p>\n<h2>{}</h2>\n<form method=\"post\" action=\"/open\" class=\"open\" id=\"open-form\"><input id=\"open-folder\" name=\"folder\" placeholder=\"{}\" size=\"60\">{}<button class=\"primary\">{}</button></form>\n{}\n<p class=\"about\">VisualDocDir {} · GPL-3.0-or-later</p>\n</main>\n<script src=\"/start.js\"></script>",
+            t("Appearance", "Darstellung"),
+            crate::theme::select(&theme, de),
             t("Folder", "Ordner"),
             html_escape(&folders.join(", ")),
             t("Documents", "Dokumente"),
@@ -927,7 +936,7 @@ impl Server {
             if recent.is_empty() { String::new() } else { format!("<h3>{}</h3>\n<div class=\"recent\">{recent}</div>", t("Recently opened", "Zuletzt geöffnet")) },
             env!("CARGO_PKG_VERSION"),
         );
-        Self::page("VisualDocDir", &lang, &format!("<style>{START_CSS}</style>"), &body)
+        Self::page("VisualDocDir", &lang, &theme, &format!("<style>{START_CSS}</style>"), &body)
     }
 
     /// Editor page of a document: the web editor with the page script.
@@ -936,27 +945,28 @@ impl Server {
         let focus = req.query.get("focus").map(PathBuf::from);
         let mut host = self.host.lock().unwrap();
         let lang = host.settings.lang();
+        let theme = host.settings.theme.clone();
         let Some(sid) = host.new_session(&doc, focus) else { return Response::redirect("/") };
         let name = host.state.document(&doc).map(|m| m.name).unwrap_or_default();
         let (back, log) = if lang.starts_with("de") { ("Dokumente", "Build-Protokoll") } else { ("Documents", "Build log") };
         let doc_dir = host.state.document(&doc).map(|m| m.dir).unwrap_or_default();
         let head = format!("<meta name=\"vdd-session\" content=\"{sid}\">\n<link rel=\"stylesheet\" href=\"/media/editor.css\">\n<style>{APP_CSS}</style>");
         let body = format!(
-            "<nav class=\"vdd-app-bar\"><a href=\"/\">◂ {back}</a><span class=\"vdd-app-title\">{}</span><span class=\"vdd-app-space\"></span><a href=\"/build-log?doc={}\" target=\"_blank\">{log}</a></nav>\n<div id=\"header\"></div>\n<div id=\"editor\"></div>\n<script src=\"/app.js\"></script>\n<script src=\"/media/editor.js\"></script>",
+            "<nav class=\"vdd-app-bar\"><a href=\"/\">◂ {back}</a><span class=\"vdd-app-title\">{}</span><span class=\"vdd-app-space\"></span><a href=\"/build-log?doc={}\" target=\"_blank\">{log}</a>{}</nav>\n<div id=\"header\"></div>\n<div id=\"editor\"></div>\n<script src=\"/app.js\"></script>\n<script src=\"/media/editor.js\"></script>",
             html_escape(&name),
-            html_escape(&url_encode(&doc_dir.to_string_lossy()))
+            html_escape(&url_encode(&doc_dir.to_string_lossy())),
+            crate::theme::select(&theme, lang.starts_with("de"))
         );
-        Self::page(&format!("{name} – VisualDocDir"), &lang, &head, &body)
+        Self::page(&format!("{name} – VisualDocDir"), &lang, &theme, &head, &body)
     }
 }
 
-/// Style of the start page (light and dark).
+/// Style of the start page (colours: theme.rs).
 const START_CSS: &str = "
-:root { color-scheme: light dark; --fg: #1f2328; --bg: #ffffff; --muted: #656d76; --accent: #0969da; --border: #d0d7de; }
-@media (prefers-color-scheme: dark) { :root { --fg: #e6edf3; --bg: #0d1117; --muted: #8d96a0; --accent: #4493f8; --border: #30363d; } }
 body { margin: 0; font-family: system-ui, 'Segoe UI', sans-serif; color: var(--fg); background: var(--bg); }
 .vdd-start { max-width: 56rem; margin: 2rem auto; padding: 0 1.5rem; }
 h1 { font-weight: 600; margin-bottom: 0.2rem; }
+.look { float: right; font-size: 0.85rem; color: var(--muted); }
 .folder, .path, .about { color: var(--muted); font-size: 0.85rem; }
 .docs { list-style: none; padding: 0; }
 .docs li { border: 1px solid var(--border); border-radius: 6px; margin: 0.4rem 0; padding: 0.5rem 0.8rem; }
@@ -967,7 +977,7 @@ h1 { font-weight: 600; margin-bottom: 0.2rem; }
 .open input { padding: 0.35rem; font: inherit; }
 button { font: inherit; padding: 0.3rem 0.8rem; cursor: pointer; }
 .recent form { display: inline; }
-.notice { border: 1px solid #cf222e; border-radius: 6px; padding: 0.5rem 0.8rem; color: #cf222e; }
+.notice { border: 1px solid var(--err); border-radius: 6px; padding: 0.5rem 0.8rem; color: var(--err); }
 details { margin: 0.6rem 0; border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0.8rem; }
 summary { cursor: pointer; color: var(--accent); font-weight: 600; }
 .grid { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.45rem 0.8rem; align-items: center; margin: 0.7rem 0 0.3rem; }
@@ -976,15 +986,15 @@ summary { cursor: pointer; color: var(--accent); font-weight: 600; }
 .hint { color: var(--muted); font-size: 0.85rem; }
 .open { display: flex; gap: 0.4rem; } .open input { flex: 1; }
 [hidden] { display: none !important; }
-.warn { color: #9a6700; }
-.state { font-size: 0.85rem; margin-top: 0.2rem; } .state.failed { color: #cf222e; } .state.finished { color: #1a7f37; }
+.warn { color: var(--warn); }
+.state { font-size: 0.85rem; margin-top: 0.2rem; } .state.failed { color: var(--err); } .state.finished { color: var(--ok); }
 .actions { display: flex; gap: 0.8rem; align-items: center; margin-top: 0.4rem; font-size: 0.9rem; flex-wrap: wrap; }
 .actions form { display: inline; } .actions a { color: var(--accent); }
 fieldset.sub { display: contents; }
 .full { grid-column: 1 / -1; margin: 0.3rem 0 0; }
 .imports-link a { color: var(--accent); font-weight: 600; text-decoration: none; }
 textarea { font: inherit; padding: 0.3rem; }
-button.primary { background: var(--accent); color: #fff; border: 1px solid var(--accent); border-radius: 4px; }
+button.primary { background: var(--btn); color: #fff; border: 1px solid var(--btn); border-radius: 4px; }
 .recent button { margin: 0.2rem; background: none; border: 1px solid var(--border); border-radius: 4px; color: var(--fg); }
 ";
 
@@ -1006,7 +1016,7 @@ const APP_CSS: &str = "
 
 /// Answer for requests without the app's token (e.g. an old window after the
 /// app was restarted, or another program).
-const DENIED_PAGE: &str = "<!DOCTYPE html><html lang=\"de\"><head><meta charset=\"utf-8\"><title>VisualDocDir</title></head><body style=\"font-family:system-ui,sans-serif;max-width:40rem;margin:3rem auto\"><h1>Kein Zugang</h1><p>Diese Seite gehört zu einer anderen oder beendeten Sitzung von VisualDocDir. Bitte dieses Fenster schließen und VisualDocDir neu starten.</p><p lang=\"en\">This page belongs to another or a finished VisualDocDir session. Please close this window and start VisualDocDir again.</p></body></html>";
+const DENIED_PAGE: &str = "<!DOCTYPE html><html lang=\"de\"><head><meta charset=\"utf-8\"><meta name=\"color-scheme\" content=\"light dark\"><title>VisualDocDir</title></head><body style=\"font-family:system-ui,sans-serif;max-width:40rem;margin:3rem auto\"><h1>Kein Zugang</h1><p>Diese Seite gehört zu einer anderen oder beendeten Sitzung von VisualDocDir. Bitte dieses Fenster schließen und VisualDocDir neu starten.</p><p lang=\"en\">This page belongs to another or a finished VisualDocDir session. Please close this window and start VisualDocDir again.</p></body></html>";
 
 /// Job key and log URL of a log request: `?import=<alias>` or `?doc=<dir>`.
 fn log_key(req: &Request) -> (String, String) {

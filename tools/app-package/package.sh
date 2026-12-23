@@ -42,7 +42,7 @@ mkdir -p "$out/media" "$out/templates" "$out/vim"
 cp target/release/vdd-app.exe "$out/VisualDocDir.exe"
 # windows-gnu links the WebView2 loader dynamically; it belongs next to the exe.
 cp target/release/WebView2Loader.dll "$out/"
-cp editors/vscode/media/editor.js editors/vscode/media/editor.css "$out/media/"
+cp editors/vscode/media/editor.js editors/vscode/media/source.js editors/vscode/media/editor.css "$out/media/"
 cp -r templates/. "$out/templates/"
 cp target/release/vdd-lsp.exe "$out/"
 cp -r editors/vim/. "$out/vim/"

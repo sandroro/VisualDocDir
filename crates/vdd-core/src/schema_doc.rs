@@ -38,6 +38,62 @@ const DOCDIR_DOCS: &[(&str, &str)] = &[
     ("bib:volume", "Band."),
 ];
 
+/// Example element per schema: prefix, text, `meta.yaml`.
+const EXAMPLES: &[(&str, &str, &str)] = &[
+    (
+        "req",
+        "Das System muss bei einem Hindernis im Fahrweg innerhalb von 200 ms eine Notbremsung einleiten.",
+        "type: requirement\nshortText: Notbremsung einleiten\nreq:status: approved\nreq:priority: must\nreq:verification: test\nreq:category: functional\nreq:release: \"1.0\"\nreq:rationale: Ein Fahrer reagiert erst nach etwa einer Sekunde.\n",
+    ),
+    (
+        "tc",
+        "Das Fahrzeug fährt mit 50 km/h auf ein Hindernis zu. Erwartet: Die Bremsung beginnt nach höchstens 200 ms.",
+        "type: testcase\nshortText: Bremsung bei 50 km/h\ntc:status: approved\ntc:level: system\ntc:automation: automated\ntc:result: passed\n",
+    ),
+    (
+        "glo",
+        "Eintrag für das Glossar und das Abkürzungsverzeichnis.",
+        "shortText: Notbremsassistent\nglo:abbr: NBA\nglo:term: Notbremsassistent\nglo:desc: Leitet bei einem Hindernis selbsttätig eine Bremsung ein.\n",
+    ),
+    (
+        "bib",
+        "Quelle, auf die der Text verweist.",
+        "shortText: The TeXbook\nbib:type: book\nbib:author: Donald E. Knuth\nbib:publisher: Addison-Wesley\nbib:date: \"1984\"\n",
+    ),
+    (
+        "kdm",
+        "Angaben zum Dokument, üblicherweise an der Dokumentwurzel.",
+        "shortText: Dokumentkopf\nkdm:project: Notbremsassistent\nkdm:author: Systems Engineering\nkdm:date: \"2026-12-22\"\nkdm:issue: \"01.00\"\nkdm:number: NBA-SPEC-001\n",
+    ),
+];
+
+/// Layouts of the meta data in PDF and HTML (DOC-007, `tools/docdir`):
+/// directory, title, class.
+const LAYOUTS: &[(&str, &str, &str)] =
+    &[("20_Karte", "Karte", "vdd-card"), ("30_Tabelle", "Tabelle", "vdd-table"), ("40_Kompakt", "Kompakt", "vdd-compact")];
+
+/// Section with the example element in every layout.
+fn example_section(prefix: &str) -> Vec<(String, String)> {
+    let Some((_, text, meta)) = EXAMPLES.iter().find(|e| e.0 == prefix) else { return Vec::new() };
+    let mut files = vec![
+        ("25_Beispiel/text.md".to_string(), "# Beispiel\n".to_string()),
+        (
+            "25_Beispiel/10_Text/text.md".to_string(),
+            format!(
+                "Ein Element mit dieser `meta.yaml`:\n\n```\n{meta}```\n\n\
+                 So sieht es in den Vorlagen für PDF und HTML aus; die Klasse in `class.list` des Elements wählt die Vorlage.\n"
+            ),
+        ),
+    ];
+    for (dir, title, class) in LAYOUTS {
+        files.push((format!("25_Beispiel/{dir}/text.md"), format!("# {title} (`{class}`)\n")));
+        files.push((format!("25_Beispiel/{dir}/10_Element/text.md"), format!("{text}\n")));
+        files.push((format!("25_Beispiel/{dir}/10_Element/meta.yaml"), meta.to_string()));
+        files.push((format!("25_Beispiel/{dir}/10_Element/class.list"), format!("{class}\n")));
+    }
+    files
+}
+
 /// Directory name (= alias) of the article for a schema.
 pub fn article_alias(s: &BuiltinSchema) -> String {
     let mut p = s.prefix.chars();
@@ -92,7 +148,7 @@ pub fn schema_article(s: &BuiltinSchema) -> Vec<(String, String)> {
         p = s.prefix,
         file = s.file,
     );
-    vec![
+    let mut files = vec![
         ("type.txt".into(), "article\n".into()),
         ("meta.yaml".into(), "language: de_DE\nclassification: public\n".into()),
         ("text.md".into(), format!("# Metadaten-Schema `{}`: {}\n", s.prefix, s.title.0)),
@@ -101,7 +157,10 @@ pub fn schema_article(s: &BuiltinSchema) -> Vec<(String, String)> {
         ("20_Felder/10_Tbl/text.md".into(), rows),
         // LF on every platform (NFR-004), even if Git checked the schema out with CRLF.
         ("30_Quelle/text.md".into(), format!("# Quelltext\n\n```\n{}\n```\n", s.source.replace("\r\n", "\n").trim_end())),
-    ]
+        ("default.xml.attrs.do".into(), format!("echo 'xmlns:{}=\"{ns}\"'\n", s.prefix)),
+    ];
+    files.extend(example_section(s.prefix));
+    files
 }
 
 /// All directories of the article that need a `name.txt`.

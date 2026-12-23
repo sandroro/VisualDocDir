@@ -211,7 +211,7 @@ export async function runImport(context: vscode.ExtensionContext, src: ImportSou
   const tmp = privateDir('vdd-import-');
   const flakeText = fs.readFileSync(path.join(root, 'flake.nix'), 'utf8');
   fs.mkdirSync(path.join(tmp, 'flake'));
-  fs.writeFileSync(path.join(tmp, 'flake', 'flake.nix'), toolFlake(docdirUrl(flakeText) ?? 'github:HENSOLDT-MDS-Division/DocDir'));
+  fs.writeFileSync(path.join(tmp, 'flake', 'flake.nix'), toolFlake(docdirUrl(flakeText) ?? 'github:sandroro/DocDir'));
   if (fs.existsSync(path.join(root, 'flake.lock'))) fs.copyFileSync(path.join(root, 'flake.lock'), path.join(tmp, 'flake', 'flake.lock'));
   const secretDir = path.join(tmp, 'secrets');
   fs.mkdirSync(secretDir, { mode: 0o700 });
