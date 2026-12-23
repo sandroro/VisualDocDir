@@ -24,28 +24,49 @@ export interface TableEditorOptions {
 
 // ------------------------------------------------------------------ CSV
 
-/** Cells of one CSV line (RFC 4180 quoting). */
-export function csvCells(line: string): string[] {
-  const out: string[] = [];
-  let cur = '';
-  let quoted = false;
-  for (let i = 0; i < line.length; i++) {
-    const c = line[i];
-    if (quoted) {
-      if (c === '"' && line[i + 1] === '"') {
-        cur += '"';
-        i++;
-      } else if (c === '"') quoted = false;
-      else cur += c;
-    } else if (c === '"' && cur.trim() === '') {
-      cur = '';
-      quoted = true;
-    } else if (c === ',') {
-      out.push(cur);
-      cur = '';
-    } else cur += c;
+interface CsvRecord {
+  cells: string[];
+  /** An empty line precedes the record. */
+  gap: boolean;
+}
+
+/** Records of a CSV text; quoted cells may span lines (as `vdd_core::table_check`). */
+function csvRecords(text: string): CsvRecord[] {
+  const out: CsvRecord[] = [];
+  let i = 0;
+  while (i < text.length) {
+    if (/[\n\r\ufeff]/.test(text[i])) {
+      i++;
+      continue;
+    }
+    const cells = [''];
+    const gap = /\n\r?\n$/.test(text.slice(0, i));
+    let quoted = false;
+    let fresh = true;
+    for (; i < text.length; i++) {
+      const c = text[i];
+      const last = cells.length - 1;
+      if (quoted) {
+        if (c === '"' && text[i + 1] === '"') {
+          cells[last] += '"';
+          i++;
+        } else if (c === '"') quoted = false;
+        else cells[last] += c;
+      } else if (c === '"' && fresh) {
+        cells[last] = '';
+        quoted = true;
+        fresh = false;
+      } else if (c === ',') {
+        cells.push('');
+        fresh = true;
+      } else if (c === '\n' || c === '\r') break;
+      else {
+        fresh = fresh && c === ' ';
+        cells[last] += c;
+      }
+    }
+    out.push({ cells, gap });
   }
-  out.push(cur);
   return out;
 }
 
@@ -53,13 +74,22 @@ export function csvLine(cells: string[]): string {
   return cells.map((c) => (/[,"\n]/.test(c) || c.trim() !== c ? `"${c.replace(/"/g, '""')}"` : c)).join(',');
 }
 
-/** `text.csv`: header, rows, a row of empty fields (or an empty line), caption. */
+/**
+ * `text.csv`: header and rows; the last record is the caption if a row of
+ * empty cells precedes it (or an empty line, which DocDir does not accept).
+ */
 export function parseCsv(text: string): Table {
-  const lines = text.replace(/\n$/, '').split('\n');
-  const empty = lines.findIndex((l) => csvCells(l).every((c) => c.trim() === ''));
-  const rows = (empty >= 0 ? lines.slice(0, empty) : lines).map(csvCells);
-  const caption = empty >= 0 && lines[empty + 1] ? csvCells(lines[empty + 1])[0] : null;
-  return { header: rows[0] ?? [], rows: rows.slice(1), caption: caption?.trim() ? caption : null };
+  const all = csvRecords(text);
+  const blank = (cells: string[]) => cells.every((c) => c.trim() === '');
+  const last = all[all.length - 1];
+  let caption: string | null = null;
+  if (all.length > 2 && (blank(all[all.length - 2].cells) || (last.gap && blank(last.cells.slice(1))))) {
+    caption = last.cells[0].trim() ? last.cells[0] : null;
+    all.pop();
+    if (blank(all[all.length - 1].cells)) all.pop();
+  }
+  const rows = all.map((r) => r.cells);
+  return { header: rows[0] ?? [], rows: rows.slice(1), caption };
 }
 
 /**

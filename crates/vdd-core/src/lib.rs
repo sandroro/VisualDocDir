@@ -24,6 +24,7 @@ pub mod schema;
 pub mod schema_doc;
 pub mod structure;
 pub mod swap;
+pub mod table_check;
 pub mod trace;
 pub mod trace_diff;
 pub mod transact;

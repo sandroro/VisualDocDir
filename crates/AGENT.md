@@ -41,6 +41,13 @@ editors), `vdd-app` (standalone app, PLT-004). See the root [AGENT.md](../AGENT.
   its own detection and storage in `promote.rs` (`ObjectKind`, `Body`) and
   `promote.ts`, and an update of STR-018.
 
+- **Table traps (CHK-004)**: `table_check.rs` finds what DocDir refuses or
+  reads differently, with the repair. Add a new trap only after checking it
+  with DocDir's own `csv2json` or Pandoc (options in
+  `external/DocDir/pkgs/compile-workdir/lib/redo/docdir.bash`); Problems view,
+  `vdd check`, quick fix and visual editor follow. `parse_csv` and
+  `md_table.rs` have twins in `editors/web/src/tables.ts`.
+
 ## Writing operations
 
 - Return a `Plan`; never touch the disk (except reading). Multiple edits of

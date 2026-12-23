@@ -14,7 +14,7 @@ import { EditorView, NodeView } from 'prosemirror-view';
 import { blocksToMarkdown, markdownToBlocks, Originals } from './convert';
 import { h, menu, MenuItem, modal, toast } from './dialog';
 import * as features from './features';
-import { editHtmlTable, editTable, findHtmlTable, parseMarkdownTable, serializeMarkdownTable } from './tables';
+import { editHtmlTable, editTable, findHtmlTable, parseCsv, parseMarkdownTable, serializeMarkdownTable } from './tables';
 import { NavPane, nextComment } from './nav';
 import { parse, serializeBody } from './markdown';
 import { isPicture, objectType, setObjectTypes } from './objects';
@@ -311,11 +311,10 @@ function sanitize(html: string): DocumentFragment {
 }
 
 function csvTable(src: string, rowOnly: boolean): HTMLElement {
-  const lines = src.replace(/\n$/, '').split('\n');
-  const empty = lines.findIndex((l) => l.split(',').every((c) => c.trim() === ''));
-  const rows = (empty >= 0 ? lines.slice(0, empty) : lines).map((l) => l.split(','));
+  const parsed = parseCsv(rowOnly ? `x\n${src}` : src);
+  const rows = rowOnly ? parsed.rows : [parsed.header, ...parsed.rows];
   const table = document.createElement('table');
-  if (empty >= 0 && lines[empty + 1]) table.append(el('caption', '', lines[empty + 1].split(',')[0]));
+  if (parsed.caption) table.append(el('caption', '', parsed.caption));
   rows.forEach((r, i) => {
     const tr = document.createElement('tr');
     r.forEach((c) => tr.append(el(i === 0 && !rowOnly ? 'th' : 'td', '', c.trim())));
@@ -441,13 +440,22 @@ function applyMarkers(dom: HTMLElement, index: number) {
   else dom.removeAttribute('data-git');
   dom.classList.toggle('vdd-view-hidden', features.hiddenByView(model!, index));
   // Messages of the last DocDir build (CHK-002).
-  dom.querySelector(':scope > .vdd-build-banner')?.remove();
+  dom.querySelector(':scope > .vdd-build-banner:not(.vdd-table-banner)')?.remove();
   const msgs = f.urn ? buildMessages[f.urn] : undefined;
   if (msgs?.length) {
     const severe = msgs.some((m) => /^(err|error|crit|alert|emerg)$/.test(m.severity));
     const banner = el('div', `vdd-build-banner${severe ? ' vdd-build-error' : ''}`);
     banner.contentEditable = 'false';
     msgs.forEach((m) => banner.append(el('div', '', `${m.severity}: ${m.message}`)));
+    dom.querySelector(':scope > .vdd-content')?.before(banner);
+  }
+  // Tables DocDir refuses or reads differently (CHK-004).
+  dom.querySelector(':scope > .vdd-table-banner')?.remove();
+  if (f.tableProblems?.length) {
+    const banner = el('div', `vdd-build-banner vdd-table-banner${f.tableProblems.some((p) => p.severity === 'error') ? ' vdd-build-error' : ''}`);
+    banner.contentEditable = 'false';
+    for (const m of new Set(f.tableProblems.map((p) => p.message))) banner.append(el('div', '', `${t('Table', 'Tabelle')}: ${m}`));
+    if (f.tableRepair && !f.imported) banner.append(actionButton(t('Repair', 'Reparieren'), () => void features.repairTables(ctx, f)));
     dom.querySelector(':scope > .vdd-content')?.before(banner);
   }
 }
@@ -1464,7 +1472,8 @@ function update(m: DocumentModel) {
   setObjectTypes(m.objectTypes);
   view.dispatch(tr);
   labelAutorefs();
-  nav?.render();
+  // Hints at the elements belong to the new model; renders the navigation, too.
+  refreshMarkers();
 }
 
 function posOf(doc: PMNode, index: number): number {

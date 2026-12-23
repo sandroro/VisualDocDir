@@ -8,6 +8,10 @@ Alle Komponenten (Rust-Crates, VS-Code-Extension, Web-Editor) tragen dieselbe Ve
 - Objektformate von DocDir (NFR-010): Endungen, Namen, Codeblock-Sprachen und Vorlagen stehen an einer Stelle; Menüs, Dateiauswahl, Export und Umwandlung folgen ihr. Ein Test vergleicht sie mit DocDir und meldet neue Formate beim DocDir-Update.
 - Tabelleneditor (EDT-006): Die Beschriftung einspaltiger CSV-Tabellen erschien im DocDir-Export als weitere Zeile statt als Beschriftung.
 - `|` in Zellen von Markdown-Tabellen (EDT-006): `|` in Code zerriss die Zelle beim Bearbeiten und Umwandeln, und ein im Tabelleneditor getipptes `|` verschob in DocDir die Spalten (`\|` statt `&#124;`). Betroffene Tabellen repariert „Tabelle bearbeiten…“ mit anschließendem Speichern. Auch Schema-Dokumentation und README-Export berücksichtigen das.
+- Hinweise auf bekannte Probleme in Tabellen (CHK-004): CSV mit falscher Zellenzahl, offenen Anführungszeichen, Semikolons oder nicht erkannter Beschriftung und Markdown-Tabellen mit `\|` oder überzähligen Zellen werden im Fenster „Probleme“, von `vdd check` und im visuellen Editor am Element gemeldet, wo möglich mit „Reparieren“.
+- Visueller Editor (CHK-002): Unter einer Build-Meldung rutschte der Inhalt des Elements in die schmale Randspalte.
+- Visueller Editor in VS Code: Änderungen an einer Datei, die zugleich als Text-Tab offen ist, wurden mit dem alten Inhalt angezeigt; eine zweite Änderung konnte die erste überschreiben.
+- CSV-Tabellen (EDT-006): Der Tabelleneditor hielt nach einer leeren Zeile mitten in der Tabelle die nächste für die Beschriftung und verwarf beim Speichern die übrigen. Zellen mit Zeilenumbruch oder Komma in Anführungszeichen werden jetzt auch im visuellen Editor richtig gezeigt.
 - Teilen und Zusammenführen (STR-007): Zeilen in Codeblöcken, die wie Referenzdefinitionen aussehen, bleiben im Code, und mehrzeilige Fußnoten bleiben vollständig.
 
 ## 26.1.1 – 2026-12-23

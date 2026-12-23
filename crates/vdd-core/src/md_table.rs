@@ -82,6 +82,33 @@ pub fn row_cells(line: &str) -> Vec<String> {
     out.into_iter().map(|c| c.trim().to_string()).collect()
 }
 
+/// Offsets of `\|` outside of code spans.
+pub(crate) fn escaped_pipes(line: &str) -> Vec<usize> {
+    let mut at = 0;
+    let mut out = Vec::new();
+    for p in parts(line) {
+        let (Part::Code(t) | Part::Open(t) | Part::Escape(t) | Part::Text(t)) = p;
+        if matches!(p, Part::Escape("\\|")) {
+            out.push(at);
+        }
+        at += t.len();
+    }
+    out
+}
+
+/// Number of cells for Pandoc, where `\|` splits.
+pub(crate) fn pandoc_cells(line: &str) -> usize {
+    // The `|` of a trailing `\|` ends the row.
+    let split = escaped_pipes(line);
+    let last = split.last().is_some_and(|i| line[i + 2..].trim().is_empty());
+    row_cells(line).len() + split.len() - usize::from(last)
+}
+
+/// Whether the line is the one below the header (`| --- | :-: |`).
+pub(crate) fn is_delimiter(line: &str) -> bool {
+    line.contains('|') && row_cells(line).iter().all(|c| c.contains('-') && c.trim_matches(':').chars().all(|x| x == '-'))
+}
+
 /// Source of a cell whose content is `s`.
 pub fn cell_source(s: &str) -> String {
     let s = s.replace('\n', " ");

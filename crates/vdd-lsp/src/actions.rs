@@ -28,11 +28,24 @@ impl State {
                 "alias-sibling-duplicate" | "alias-article-duplicate" => out.extend(self.fix_alias(id, d)),
                 "alias-style" => out.extend(self.fix_alias_style(id, d)),
                 "alias-scope-container" => out.extend(self.fix_drop_alias_scope(id, d)),
+                "csv-columns" | "csv-caption" | "csv-separator" | "table-pipe" => out.extend(self.fix_tables(id, d)),
                 "document-unregistered" => out.extend(self.fix_register_document(id, d)),
                 _ => {}
             }
         }
         out
+    }
+
+    /// Repairs the known problems of all tables of the file (CHK-004).
+    fn fix_tables(&self, id: FragmentId, d: &lsp::Diagnostic) -> Option<lsp::CodeAction> {
+        let f = self.ws.get(id);
+        if f.generated || f.yaml_source.is_some() {
+            return None;
+        }
+        let file = f.dir.join(f.content_file.as_ref()?);
+        let old = self.file_text(&file)?;
+        let new = vdd_core::table_check::repair(&f.content, &old)?;
+        Some(quick_fix(self.t("Repair the tables of this file", "Tabellen in dieser Datei reparieren"), d, replace_all(&file, &old, &new)?))
     }
 
     /// Registers a document copied into a collection in its `flake.nix` (STR-017).

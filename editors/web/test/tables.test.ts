@@ -93,3 +93,9 @@ test('a | typed into a cell stays in the cell', () => {
   // Rows of earlier versions are repaired by saving them.
   assert.equal(serializeMarkdownTable(parseMarkdownTable('| A |\n| --- |\n| x\\|y |')!), '| A |\n| --- |\n| x&#124;y |');
 });
+
+test('CSV: no row is taken for a caption or lost', () => {
+  assert.deepEqual(parseCsv('A,B\n,\n3,4\n5,6\n'), { header: ['A', 'B'], rows: [['', ''], ['3', '4'], ['5', '6']], caption: null });
+  assert.deepEqual(parseCsv('A,B\n"a\nb",2\n\nCap\n'), { header: ['A', 'B'], rows: [['a\nb', '2']], caption: 'Cap' });
+  assert.deepEqual(parseCsv('A,B\n1,2\n,\nCap,\n'), { header: ['A', 'B'], rows: [['1', '2']], caption: 'Cap' });
+});

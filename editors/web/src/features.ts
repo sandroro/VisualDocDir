@@ -411,6 +411,12 @@ export async function editTableOf(ctx: Ctx, f: DocFragment): Promise<void> {
   }
 }
 
+/** Repairs the known problems of the tables of a fragment (CHK-004). */
+export async function repairTables(ctx: Ctx, f: DocFragment): Promise<void> {
+  ctx.flush();
+  await run(ctx, rpc.call<Plan>('vdd/planRepairTables', { dir: f.dir }));
+}
+
 /** HTML table of an HTML fragment (`text.txt`), with merged cells (EDT-006). */
 export async function editHtmlTableOf(ctx: Ctx, f: DocFragment): Promise<void> {
   const src = f.source ?? '';

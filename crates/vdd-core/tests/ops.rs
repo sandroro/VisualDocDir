@@ -369,3 +369,29 @@ fn collection_lock_matches_the_repository_lock() {
     assert_eq!(coll["nodes"]["root"]["inputs"]["nixpkgs"], serde_json::json!(["docdir", "nixpkgs"]));
     assert_eq!(coll["nodes"].as_object().unwrap().len(), 3);
 }
+
+/// dd:urn:uuid:8000bc4e-87a1-4255-8862-a7871eb6b65e?rel=verify
+#[test]
+fn table_problems_are_reported_and_repaired() {
+    let base = std::env::temp_dir().join(format!("vdd-table-check-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&base);
+    let tbl = base.join("Doc/10_Tbl");
+    fs::create_dir_all(&tbl).unwrap();
+    fs::write(base.join("Doc/name.txt"), "urn:uuid:00000000-0000-4000-8000-000000000001").unwrap();
+    fs::write(base.join("Doc/type.txt"), "article").unwrap();
+    fs::write(base.join("Doc/text.md"), "# T\n").unwrap();
+    fs::write(tbl.join("name.txt"), "urn:uuid:00000000-0000-4000-8000-000000000002").unwrap();
+    fs::write(tbl.join("text.csv"), "Größe,B\n1,2\nü\n").unwrap();
+    let ws = Workspace::open(&base);
+    let opts = vdd_core::CheckOptions { lang: "de".into(), ..Default::default() };
+    let found: Vec<_> = vdd_core::check(&ws, &opts).into_iter().filter(|d| d.code.starts_with("csv-")).collect();
+    assert_eq!(found.len(), 1, "{found:?}");
+    let (start, end) = found[0].range.unwrap();
+    assert_eq!((start.line, start.col_utf16, end.line, end.col_utf16), (2, 0, 2, 1));
+    apply(&ops::plan_repair_tables(&ws, by_alias(&ws, "Tbl")).unwrap()).unwrap();
+    assert_eq!(fs::read_to_string(tbl.join("text.csv")).unwrap(), "Größe,B\n1,2\nü,\n");
+    let ws = Workspace::open(&base);
+    assert!(vdd_core::check(&ws, &opts).iter().all(|d| !d.code.starts_with("csv-")));
+    assert!(ops::plan_repair_tables(&ws, by_alias(&ws, "Tbl")).is_err());
+    let _ = fs::remove_dir_all(&base);
+}

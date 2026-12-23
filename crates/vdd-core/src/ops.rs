@@ -661,20 +661,6 @@ pub fn csv_line(cells: &[String]) -> String {
 
 pub(crate) type Table = (Vec<String>, Vec<Vec<String>>, Option<String>);
 
-/// Header, rows and caption of a `text.csv` (DocDir: caption after a row of empty fields;
-/// a single empty line is read too).
-pub(crate) fn parse_csv_table(text: &str) -> Table {
-    let lines: Vec<&str> = text.trim_end_matches('\n').split('\n').collect();
-    let empty = lines.iter().position(|l| csv_cells(l).iter().all(|c| c.trim().is_empty()));
-    let rows: Vec<Vec<String>> = lines[..empty.unwrap_or(lines.len())].iter().map(|l| csv_cells(l)).collect();
-    let caption = empty
-        .and_then(|i| lines.get(i + 1))
-        .map(|l| csv_cells(l).remove(0))
-        .filter(|c| !c.trim().is_empty());
-    let mut rows = rows.into_iter();
-    (rows.next().unwrap_or_default(), rows.collect(), caption)
-}
-
 /// Header and rows of a text that consists of one Markdown pipe table.
 pub(crate) fn parse_md_table(text: &str) -> Option<Table> {
     let lines: Vec<&str> = text.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
@@ -692,6 +678,20 @@ fn html_unescape(s: &str) -> String {
     s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&amp;", "&")
 }
 
+/// Repairs the known problems of the tables of a fragment (CHK-004).
+pub fn plan_repair_tables(ws: &Workspace, id: FragmentId) -> PlanResult<Plan> {
+    let f = ws.get(id);
+    if f.generated || f.yaml_source.is_some() || ws.is_external(id) {
+        return Err("the text is generated or comes from fragment.yaml".into());
+    }
+    let path = f.dir.join(f.content_file.as_ref().ok_or("the fragment has no content")?);
+    let text = crate::table_check::repair(&f.content, &read(&path)?).ok_or("nothing to repair")?;
+    let mut plan = Plan::default();
+    plan.creates.push(text_file(path, text));
+    plan.focus = Some(f.dir.clone());
+    Ok(plan)
+}
+
 /// Turns a CSV or Markdown table into a split table: one subfragment per
 /// row (`text.row.csv`), so that rows can be referenced (EDT-006).
 pub fn plan_split_table(ws: &Workspace, id: FragmentId) -> PlanResult<Plan> {
@@ -703,7 +703,7 @@ pub fn plan_split_table(ws: &Workspace, id: FragmentId) -> PlanResult<Plan> {
     let path = f.dir.join(&file);
     let text = read(&path)?;
     let (header, rows, caption) = match f.content {
-        Content::Csv => parse_csv_table(&text),
+        Content::Csv => crate::table_check::parse_csv(&text),
         Content::Markdown => parse_md_table(&text).ok_or("the text is not a single Markdown table")?,
         _ => return Err("only CSV and Markdown tables can be split".into()),
     };
@@ -1495,9 +1495,9 @@ mod tests {
         let cells = csv_cells(r#"a,"b, c","say ""hi""",d"#);
         assert_eq!(cells, vec!["a", "b, c", "say \"hi\"", "d"]);
         assert_eq!(csv_line(&cells), r#"a,"b, c","say ""hi""",d"#);
-        let (h, rows, cap) = parse_csv_table("H1,H2\nA,B\nC,D\n,\nCaption,\n");
+        let (h, rows, cap) = crate::table_check::parse_csv("H1,H2\nA,B\nC,D\n,\nCaption,\n");
         assert_eq!((h.len(), rows.len(), cap.as_deref()), (2, 2, Some("Caption")));
-        let (_, rows, cap) = parse_csv_table("H1,H2\nA,B\n\nCaption\n");
+        let (_, rows, cap) = crate::table_check::parse_csv("H1,H2\nA,B\n\nCaption\n");
         assert_eq!((rows.len(), cap.as_deref()), (1, Some("Caption")));
         let (h, rows, _) = parse_md_table("| A | B \\| C |\n|---|:-:|\n| 1 | 2 |\n").unwrap();
         assert_eq!(h, vec!["A", "B | C"]);

@@ -386,6 +386,7 @@ pub fn dispatch(state: &State, method: &str, raw: serde_json::Value) -> Option<s
             "vdd/planMeta" => ok(state.plan_meta(&p(raw)?))?,
             "vdd/planRelations" => ok(state.plan_relations(&p(raw)?))?,
             "vdd/planAnnotation" => ok(state.plan_annotation(&p(raw)?))?,
+            "vdd/planRepairTables" => ok(state.plan_table_list(&p(raw)?, ops_req::Convert::RepairTables))?,
             "vdd/planSplitTable" => ok(state.plan_table_list(&p(raw)?, ops_req::Convert::SplitTable))?,
             "vdd/planJoinTable" => ok(state.plan_table_list(&p(raw)?, ops_req::Convert::JoinTable))?,
             "vdd/planSplitList" => ok(state.plan_table_list(&p(raw)?, ops_req::Convert::SplitList))?,

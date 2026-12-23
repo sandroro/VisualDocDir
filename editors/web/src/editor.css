@@ -103,6 +103,8 @@ body {
 }
 
 .vdd-content {
+  /* Also below a banner; otherwise it slips into the margin. */
+  grid-column: 2;
   overflow-wrap: anywhere;
 }
 

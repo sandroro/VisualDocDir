@@ -102,6 +102,10 @@ pub struct DocFragment {
     /// Source of imported content (`@origin`/`@@origin` with `origin:url`,
     /// e.g. the Jira issue, IMP-004).
     pub origin: Option<String>,
+    /// Tables DocDir refuses or reads differently (CHK-004).
+    pub table_problems: Vec<crate::table_check::TableProblem>,
+    /// Whether `ops::plan_repair_tables` can repair some of them.
+    pub table_repair: bool,
     /// Part of an imported WorkingDir (`.vdd/import/…`), shown read only (IMP-004).
     pub imported: bool,
 }
@@ -395,6 +399,8 @@ pub fn document_model(ws: &Workspace, article: FragmentId, lang: &str) -> Docume
                     }
                 })
                 .collect(),
+            table_problems: f.text.as_deref().map(|t| crate::table_check::problems(&f.content, t, lang.starts_with("de"))).unwrap_or_default(),
+            table_repair: !f.generated && f.yaml_source.is_none() && f.text.as_deref().is_some_and(|t| crate::table_check::repair(&f.content, t).is_some()),
             generated: f.generated,
             views: f.meta_list("view"),
             annotations: f.annotations.iter().filter(|a| !is_origin(a)).map(annotation).collect(),

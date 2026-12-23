@@ -169,6 +169,7 @@ pub fn check(ws: &Workspace, opts: &CheckOptions) -> Vec<Diagnostic> {
     }
     check_merge(ws, de, &mut out);
     check_refdefs(ws, de, &mut out);
+    check_tables(ws, de, &mut out);
     check_alias_style(ws, de, &mut out);
     check_registration(ws, de, &mut out);
     out.retain(|d| d.fragment.is_none_or(|f| !ws.is_external(f)));
@@ -304,6 +305,26 @@ fn check_refdefs(ws: &Workspace, de: bool, out: &mut Vec<Diagnostic>) {
             });
         }
     }
+}
+
+/// Tables DocDir refuses or reads differently (CHK-004).
+fn check_tables(ws: &Workspace, de: bool, out: &mut Vec<Diagnostic>) {
+    for f in &ws.fragments {
+        let (Some(text), Some(file)) = (&f.text, &f.content_file) else { continue };
+        for p in crate::table_check::problems(&f.content, text, de) {
+            // Positions inside of `fragment.yaml` are not known.
+            let (path, range) = match &f.yaml_source {
+                Some(y) => (y.clone(), None),
+                None => (f.dir.join(file), Some((position(text, p.start), position(text, p.end)))),
+            };
+            out.push(Diagnostic { severity: p.severity, code: p.code, message: p.message, fragment: Some(f.id), path, range });
+        }
+    }
+}
+
+fn position(text: &str, byte: usize) -> Pos {
+    let line = text[..byte].rfind('\n').map_or(0, |i| i + 1);
+    Pos { line: text[..line].matches('\n').count() as u32, col_utf16: text[line..byte].encode_utf16().count() as u32, byte }
 }
 
 /// `check-uniqueID.xslt`: names must be globally unique.

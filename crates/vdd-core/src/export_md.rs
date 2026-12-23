@@ -249,7 +249,7 @@ fn gfm_tables(text: &str) -> String {
 }
 
 fn csv_table(src: &str) -> String {
-    let (header, rows, caption) = crate::ops::parse_csv_table(src);
+    let (header, rows, caption) = crate::table_check::parse_csv(src);
     if header.is_empty() {
         return String::new();
     }

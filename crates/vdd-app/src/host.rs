@@ -52,6 +52,7 @@ pub const RPC_METHODS: &[&str] = &[
     "vdd/planMeta",
     "vdd/planRelations",
     "vdd/planAnnotation",
+    "vdd/planRepairTables",
     "vdd/planSplitTable",
     "vdd/planJoinTable",
     "vdd/planSplitList",

@@ -89,6 +89,10 @@ export interface DocFragment {
   relationCounts: { rel: string; incoming: number; outgoing: number }[];
   /** Source of imported content (Jira issue, IMP-004). */
   origin: string | null;
+  /** Tables DocDir refuses or reads differently (CHK-004). */
+  tableProblems?: { code: string; severity: 'error' | 'warning' | 'info'; message: string }[];
+  /** Whether `vdd/planRepairTables` can repair some of them. */
+  tableRepair?: boolean;
   /** Part of an imported WorkingDir: read only (IMP-004). */
   imported: boolean;
 }
