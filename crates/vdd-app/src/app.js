@@ -40,10 +40,10 @@
   };
 
   /** Image or diagram file from the user's disk (as the VS Code file dialog). */
-  const pickImage = (id) => {
+  const pickImage = (id, extensions) => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = '.png,.jpg,.jpeg,.svg,.pdf,.plantuml,.dot,.pikchr,.ditaa';
+    input.accept = extensions.map((e) => `.${e}`).join(',');
     input.addEventListener('change', () => {
       const file = input.files?.[0];
       if (!file) return respond(id, null);
@@ -70,7 +70,7 @@
 
   window.vddHost = {
     post(msg) {
-      if (msg.type === 'pickImage') return pickImage(msg.id);
+      if (msg.type === 'pickImage') return pickImage(msg.id, msg.extensions);
       if (msg.type === 'saveHtml') return saveHtml(msg.id, msg.name, msg.html);
       send(msg);
     },

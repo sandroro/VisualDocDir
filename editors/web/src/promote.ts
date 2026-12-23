@@ -9,6 +9,7 @@
 
 import { h, modal, toast } from './dialog';
 import { parse } from './markdown';
+import { isDiagramBlock } from './objects';
 import * as rpc from './rpc';
 import type { FragmentRef } from './search';
 import { Context, ImpactItem, linkDialog, Plan, run } from './structure';
@@ -47,14 +48,13 @@ interface Options {
 
 type T = Context['t'];
 
-const DIAGRAM = /^ {0,3}(?:`{3,}|~{3,})[ \t]*(?:\{[^}\n]*[.=\s])?\.?(?:plantuml|puml|dot|graphviz|ditaa|pikchr)(?=[\s}]|$)/i;
 const IMAGE = /^!\[[\s\S]*\](?:\([\s\S]*\)|\[[^\]]*\])?\s*(?:\{[^}]*\})?$/;
 const CAPTION = /^\s*(?:table)?:\s/i;
 
 /** Whether a Markdown block is a table, an image or a diagram. */
 export function isObject(block: string): boolean {
   const s = block.trim();
-  if (DIAGRAM.test(s)) return true;
+  if (isDiagramBlock(s)) return true;
   // Two images in one paragraph are no single object.
   if (IMAGE.test(s)) return (s.match(/!\[/g) ?? []).length === 1;
   const b = parse(s)[0];

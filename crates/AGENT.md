@@ -31,6 +31,16 @@ editors), `vdd-app` (standalone app, PLT-004). See the root [AGENT.md](../AGENT.
   reordered: `plan_move` refuses a move that would not rename.
 - Compare paths with `path_key` (normalized, case-insensitive on Windows).
 
+- **Object formats (NFR-010)**: `objects.rs` holds the only list of
+  `object.*` formats (extension, name, code block languages, template,
+  envelope). A new diagram or image format of DocDir is one entry there, in
+  the order of `default.do`; menus, file dialogs, export, conversion
+  (`promote.rs`) and the web editor (`DocumentModel.object_types`) follow.
+  Never name formats elsewhere – `tests/objects.rs` fails, also when DocDir
+  gains a format. A new kind of element that is not an `object.*` file needs
+  its own detection and storage in `promote.rs` (`ObjectKind`, `Body`) and
+  `promote.ts`, and an update of STR-018.
+
 ## Writing operations
 
 - Return a `Plan`; never touch the disk (except reading). Multiple edits of

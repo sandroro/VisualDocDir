@@ -249,7 +249,7 @@ fn object(ctx: &Ctx, i: usize, f: &DocFragment, ext: &str, opts: &MdOptions) -> 
         .map(|n| format!("{}: ", n.label(if ctx.fragments[0].meta.get("language").and_then(|v| v.as_str()).is_some_and(|l| l.starts_with("de")) { "de" } else { "en" })))
         .unwrap_or_default();
     let body = match ext {
-        "plantuml" | "dot" | "ditaa" | "pikchr" => {
+        _ if crate::objects::is_diagram(ext) => {
             format!("```{ext}\n{}\n```", f.object_source.as_deref().unwrap_or("").trim_end())
         }
         _ => {

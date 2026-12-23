@@ -91,6 +91,8 @@ Applies to builds (`editors/vscode/src/build.ts`), imports (`importer.ts`,
   (Nix, `gh`; `SKIP_WAIT=true` without the waiting period), changes stay staged.
   A release without a valid attestation of its image is refused (v1.0.0 has none).
   The job with write access never runs Nix or code of DocDir – keep it so.
+  If `tests/objects.rs` fails on that pull request, the release brings a new
+  `object.*` format: add it to `crates/vdd-core/src/objects.rs` (NFR-010).
 
 ## Offline (air-gapped)
 

@@ -248,14 +248,10 @@ fn content_type(p: &Path) -> &'static str {
         "js" => "text/javascript; charset=utf-8",
         "css" => "text/css; charset=utf-8",
         "html" | "htm" => "text/html; charset=utf-8",
-        "svg" => "image/svg+xml",
-        "png" => "image/png",
-        "jpeg" | "jpg" => "image/jpeg",
         "gif" => "image/gif",
-        "pdf" => "application/pdf",
         "json" => "application/json",
-        "txt" | "md" | "csv" | "yaml" | "plantuml" | "dot" | "ditaa" | "pikchr" => "text/plain; charset=utf-8",
-        _ => "application/octet-stream",
+        "txt" | "md" | "csv" | "yaml" => "text/plain; charset=utf-8",
+        ext => vdd_core::objects::by_file(ext).map_or("application/octet-stream", |o| o.mime),
     }
 }
 

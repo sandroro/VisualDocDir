@@ -3,6 +3,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use vdd_core::objects::{ObjectClass, OBJECT_TYPES};
 use vdd_core::promote::{plan_promote, promotion, LinkChoice, Loss, ObjectKind, Options, Parts, TableFormat};
 use vdd_core::structure::{apply, LinkId, Plan};
 use vdd_core::{check, CheckOptions, Severity, Workspace};
@@ -209,6 +210,29 @@ fn diagrams_get_their_object_file() {
         assert!(plan.creates.iter().any(|c| c.path.ends_with(format!("10_Dgrmm/{file}"))), "{:?}", plan.creates);
     }
     assert!(promotion(&ws, req(&ws), &parts("x", "```rust\nfn main() {}\n```", "")).is_err());
+}
+
+/// Every format of the list, so that a new entry is covered at once (NFR-010).
+#[test]
+fn every_object_format_can_be_converted() {
+    let root = doc("formats", "Intro.\n");
+    for o in OBJECT_TYPES {
+        fs::write(root.join("REQ-001!").join(format!("pic.{}", o.files.last().unwrap())), "x").unwrap();
+    }
+    let ws = Workspace::open(&root);
+    for o in OBJECT_TYPES {
+        let blocks: Vec<String> = match o.class {
+            ObjectClass::Diagram => o.languages.iter().map(|l| format!("```{l}\n{}```", o.template)).collect(),
+            ObjectClass::Image => o.files.last().iter().map(|f| format!("![x](pic.{f})")).collect(),
+        };
+        for b in blocks {
+            let p = parts("Intro.", &b, "");
+            assert_eq!(promotion(&ws, req(&ws), &p).unwrap().file, format!("object.{}", o.ext), "{b}");
+            let plan = plan_promote(&ws, req(&ws), &p, &caption("Neu"), &[], None).unwrap();
+            let object = plan.creates.iter().find(|c| c.path.ends_with(format!("Img/object.{}", o.ext))).expect("object file");
+            assert_eq!(object.text.as_deref().unwrap_or(""), o.template, "{b}");
+        }
+    }
 }
 
 #[test]

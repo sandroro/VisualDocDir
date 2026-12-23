@@ -6,6 +6,7 @@
 
 import { confirm, h, MenuItem, modal, prompt, toast } from './dialog';
 import { exportHtml, renderPreview } from './preview';
+import { diagramTypes } from './objects';
 import { promoteObject } from './promote';
 import * as rpc from './rpc';
 import { FragmentRef, fragmentSearch } from './search';
@@ -112,13 +113,6 @@ export function promptText(t: Ctx['t'], title: string, value = ''): Promise<stri
 
 // ------------------------------------------------------------- insertion
 
-const DIAGRAMS: [string, string, string][] = [
-  ['plantuml', 'PlantUML', '@startuml\nAlice -> Bob: Anfrage\nBob --> Alice: Antwort\n@enduml\n'],
-  ['dot', 'Graphviz (DOT)', 'digraph G {\n  A -> B;\n  B -> C;\n}\n'],
-  ['ditaa', 'ditaa', '+--------+     +--------+\n| Quelle |---->|  Ziel  |\n+--------+     +--------+\n'],
-  ['pikchr', 'Pikchr', 'box "Quelle"\narrow\nbox "Ziel"\n'],
-];
-
 const PLACEHOLDERS: [string, string, string, string][] = [
   [
     'abbreviations',
@@ -184,7 +178,7 @@ export function insertItems(ctx: Ctx, index: number): (MenuItem | null)[] {
   const { t } = ctx;
   const f = ctx.model().fragments[index];
   return [
-    ...DIAGRAMS.map(([ext, name, src]) => ({ label: `${t('Diagram', 'Diagramm')}: ${name}`, run: () => void insertDiagram(ctx, f, ext, src) })),
+    ...diagramTypes().map(({ ext, name, template }) => ({ label: `${t('Diagram', 'Diagramm')}: ${name}`, run: () => void insertDiagram(ctx, f, ext, template) })),
     { label: t('Table…', 'Tabelle…'), run: () => void insertTable(ctx, f) },
     null,
     ...PLACEHOLDERS.map(([, en, de, markdown]) => ({
@@ -773,7 +767,7 @@ export function insertMenuItems(ctx: Ctx, index: number): (MenuItem | null)[] {
       label: t('Diagram', 'Diagramm'),
       hint: 'object.*',
       run: () => {},
-      submenu: () => DIAGRAMS.map(([ext, name, src]) => ({ label: name, hint: `object.${ext}`, run: () => void insertDiagram(ctx, f, ext, src) })),
+      submenu: () => diagramTypes().map(({ ext, name, template }) => ({ label: name, hint: `object.${ext}`, run: () => void insertDiagram(ctx, f, ext, template) })),
     },
     { label: t('Table…', 'Tabelle…'), hint: 'text.csv', run: () => void insertTable(ctx, f) },
     {

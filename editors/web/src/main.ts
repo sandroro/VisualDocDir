@@ -17,6 +17,7 @@ import * as features from './features';
 import { editHtmlTable, editTable, findHtmlTable, parseMarkdownTable, serializeMarkdownTable } from './tables';
 import { NavPane, nextComment } from './nav';
 import { parse, serializeBody } from './markdown';
+import { isPicture, objectType, setObjectTypes } from './objects';
 import { pickTarget } from './picker';
 import { isObject, objectAt, Parts, promoteObject } from './promote';
 import * as rpc from './rpc';
@@ -344,8 +345,6 @@ function actionButton(label: string, run: () => void): HTMLElement {
   return b;
 }
 
-const DIAGRAM_NAMES: Record<string, string> = { plantuml: 'PlantUML', dot: 'Graphviz', ditaa: 'ditaa', pikchr: 'Pikchr' };
-
 /** Output of the last DocDir build (EDT-008, CHK-002). */
 let rendered: { available: boolean; time: string | null; objects: Record<string, string> } = { available: false, time: null, objects: {} };
 let buildMessages: Record<string, { message: string; severity: string }[]> = {};
@@ -356,7 +355,7 @@ const editedSinceBuild = new Set<string>();
 function fillDiagramPreview(side: HTMLElement, f: DocFragment, ext: string) {
   side.textContent = '';
   const src = f.urn ? rendered.objects[f.urn] : undefined;
-  const name = DIAGRAM_NAMES[ext] ?? ext;
+  const name = objectType(ext)?.name ?? ext;
   if (src) {
     const img = document.createElement('img');
     img.src = src;
@@ -514,9 +513,9 @@ class ForeignView implements NodeView {
     switch (f.content.kind) {
       case 'object': {
         const ext = f.content.ext;
-        if (['svg', 'png', 'jpeg', 'pdf'].includes(ext) && f.objectUri) {
-          if (ext === 'pdf') {
-            this.dom.append(el('div', 'vdd-note', `PDF: ${f.contentFile}`));
+        if (objectType(ext)?.class === 'image' && f.objectUri) {
+          if (!isPicture(ext)) {
+            this.dom.append(el('div', 'vdd-note', `${objectType(ext)!.name}: ${f.contentFile}`));
           } else {
             const img = document.createElement('img');
             img.src = f.objectUri;
@@ -1321,6 +1320,7 @@ function jump(index: number) {
 
 function render(m: DocumentModel) {
   model = m;
+  setObjectTypes(m.objectTypes);
   document.title = m.name;
   setupChrome();
   const root = document.getElementById('editor')!;
@@ -1461,6 +1461,7 @@ function update(m: DocumentModel) {
     tr = tr.replaceWith(pos, pos + tr.doc.child(i).nodeSize, fragmentNode(f, i));
   });
   model = m;
+  setObjectTypes(m.objectTypes);
   view.dispatch(tr);
   labelAutorefs();
   nav?.render();

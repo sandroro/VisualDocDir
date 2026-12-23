@@ -74,7 +74,7 @@ pub struct DocFragment {
     pub source: Option<String>,
     /// Absolute path of the object file (images, diagrams).
     pub object_path: Option<PathBuf>,
-    /// Source text of diagram objects (PlantUML, ditaa, DOT, Pikchr).
+    /// Source text of diagram objects ([`crate::objects`]).
     pub object_source: Option<String>,
     pub item_type: Option<String>,
     pub classes: Vec<String>,
@@ -277,6 +277,8 @@ pub struct DocumentModel {
     /// The document lies in a collection whose `flake.nix` does not list it:
     /// it cannot be built until it is registered (STR-017).
     pub unregistered: bool,
+    /// Object formats the editor offers (NFR-010).
+    pub object_types: &'static [crate::objects::ObjectType],
 }
 
 /// Builds the model of `article` with labels in language `lang`.
@@ -342,7 +344,7 @@ pub fn document_model(ws: &Workspace, article: FragmentId, lang: &str) -> Docume
             _ => None,
         };
         let object_source = match &f.content {
-            Content::Object { ext } if ["plantuml", "ditaa", "dot", "pikchr"].contains(&ext.as_str()) => {
+            Content::Object { ext } if crate::objects::is_diagram(ext) => {
                 object_path.as_ref().and_then(|p| std::fs::read_to_string(p).ok())
             }
             _ => None,
@@ -430,5 +432,6 @@ pub fn document_model(ws: &Workspace, article: FragmentId, lang: &str) -> Docume
         dir: a.dir.clone(),
         fragments,
         unregistered: !ws.is_external(article) && a.parent.and_then(|p| ws.article_of(p)).is_none() && crate::ops::registration(&a.dir, &a.alias).is_some_and(|r| !r.registered),
+        object_types: crate::objects::OBJECT_TYPES,
     }
 }

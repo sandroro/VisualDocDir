@@ -3,7 +3,12 @@
 import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
 
+import { setObjectTypes } from '../src/objects';
 import { isObject, objectAt } from '../src/promote';
+import type { ObjectType } from '../src/types';
+
+const type = (ext: string, languages: string[]): ObjectType => ({ ext, name: ext, class: 'diagram', files: [ext], languages, mime: 'text/plain', template: '\n' });
+setObjectTypes([type('plantuml', ['plantuml', 'puml']), type('dot', ['dot', 'graphviz']), type('ditaa', ['ditaa'])]);
 
 test('blocks that can become a fragment', () => {
   for (const s of [
@@ -31,4 +36,11 @@ test('object at the cursor', () => {
   assert.equal(objectAt(['x', table, 'y'], 0), 1, 'the only object');
   assert.equal(objectAt(['x', table, '![a](a.png)'], 0), -1, 'not clear');
   assert.equal(objectAt(['x'], 0), -1);
+});
+
+test('a format new in the document model is recognized without changes (NFR-010)', () => {
+  const block = '```mermaid\ngraph TD\n```';
+  assert.ok(!isObject(block));
+  setObjectTypes([type('mermaid', ['mermaid'])]);
+  assert.ok(isObject(block));
 });

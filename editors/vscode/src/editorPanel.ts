@@ -80,7 +80,7 @@ type EditorMessage =
   | { type: 'openFragment'; dir: string }
   | { type: 'rpc'; id: number; method: string; params: unknown }
   | { type: 'execute'; id: number; plan: Plan }
-  | { type: 'pickImage'; id: number }
+  | { type: 'pickImage'; id: number; extensions: string[] }
   | { type: 'undo'; id: number }
   | { type: 'history'; id: number; dir: string }
   | { type: 'diff'; id: number; path: string; ref: string }
@@ -293,7 +293,7 @@ export class EditorPanel {
         await this.rpc(m.id, async () => {
           const picked = await vscode.window.showOpenDialog({
             canSelectMany: false,
-            filters: { [vscode.l10n.t('Images')]: ['png', 'jpg', 'jpeg', 'svg', 'pdf', 'plantuml', 'dot', 'pikchr', 'ditaa'] },
+            filters: { [vscode.l10n.t('Images')]: m.extensions },
           });
           if (!picked?.[0]) return null;
           const data = await vscode.workspace.fs.readFile(picked[0]);

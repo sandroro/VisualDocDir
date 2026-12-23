@@ -50,7 +50,7 @@ pub enum NewContent {
         #[serde(with = "crate::b64")]
         data: Vec<u8>,
     },
-    /// Diagram source (PlantUML, ditaa, DOT, Pikchr), as figure when a
+    /// Diagram source ([`crate::objects`]), as figure when a
     /// caption is given (EDT-008).
     Diagram {
         ext: String,
@@ -612,12 +612,10 @@ pub(crate) fn lf_text(s: &str) -> String {
 }
 
 pub(crate) fn object_name(ext: &str) -> PlanResult<String> {
-    let ext = match ext.to_ascii_lowercase().as_str() {
-        "jpg" | "jpeg" => "jpeg".to_string(),
-        e @ ("png" | "svg" | "pdf" | "plantuml" | "ditaa" | "dot" | "pikchr") => e.to_string(),
-        e => return Err(format!("unsupported image format: {e}")),
-    };
-    Ok(format!("object.{ext}"))
+    match crate::objects::by_file(ext) {
+        Some(o) => Ok(format!("object.{}", o.ext)),
+        None => Err(format!("unsupported image format: {}", ext.to_ascii_lowercase())),
+    }
 }
 
 fn add_object(plan: &mut Plan, dir: &Path, ext: &str, data: &[u8]) -> PlanResult<()> {

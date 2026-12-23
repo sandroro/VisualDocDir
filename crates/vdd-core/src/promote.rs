@@ -19,6 +19,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::model::FragmentId;
 use crate::ops::{self, csv_line, split_defs, uses, with_defs};
+use crate::objects::{by_language, OBJECT_TYPES};
 use crate::structure::{
     self as st, check_alias, html_escape, lf_text, meta_yaml, object_name, prefix_of, sibling_aliases, text_file, today, unique_alias, CreateFile,
     Impact, LinkId, Plan, PlanResult, PrefixChoice, Resolution,
@@ -195,13 +196,12 @@ fn diagram(dir: &Path, block: &str) -> PlanResult<Option<Object>> {
     let first = lines.next().unwrap_or("");
     let Some(open) = re(&OPEN, r"^ {0,3}(`{3,}|~{3,})(.*)$").captures(first) else { return Ok(None) };
     let info = open[2].trim();
-    let Some(lang) = re(&LANG, r"(?i)(?:^|[\s{.=])(plantuml|puml|dot|graphviz|ditaa|pikchr)(?:$|[\s}])").captures(info) else { return Ok(None) };
-    let ext = match lang[1].to_ascii_lowercase().as_str() {
-        "plantuml" | "puml" => "plantuml",
-        "dot" | "graphviz" => "dot",
-        "ditaa" => "ditaa",
-        _ => "pikchr",
+    // The languages of all formats: a new one is converted without changes here.
+    let pattern = || {
+        let all: Vec<&str> = OBJECT_TYPES.iter().flat_map(|o| o.languages).copied().collect();
+        Regex::new(&format!(r"(?i)(?:^|[\s{{.=])({})(?:$|[\s}}])", all.join("|"))).expect("valid regex")
     };
+    let Some(format) = LANG.get_or_init(pattern).captures(info).and_then(|c| by_language(&c[1])) else { return Ok(None) };
     let mut body: Vec<&str> = lines.collect();
     if body.last().is_some_and(|l| l.trim().starts_with(&open[1])) {
         body.pop();
@@ -218,9 +218,8 @@ fn diagram(dir: &Path, block: &str) -> PlanResult<Option<Object>> {
     if source.trim().is_empty() {
         return Err("the diagram is empty".into());
     }
-    // PlantUML reads object files only between its markers.
-    if ext == "plantuml" && !source.lines().any(|l| l.trim_start().starts_with("@start")) {
-        source = format!("@startuml\n{}\n@enduml", source.trim_end());
+    if let Some(e) = format.envelope.as_ref().filter(|e| !source.lines().any(|l| l.trim_start().starts_with(e.marker))) {
+        source = format!("{}\n{}\n{}", e.start, source.trim_end(), e.end);
     }
     let caption = attribute(info, "caption").unwrap_or_default();
     // The language and what is carried over; anything else gets lost.
@@ -228,7 +227,7 @@ fn diagram(dir: &Path, block: &str) -> PlanResult<Option<Object>> {
     let other = re(&KNOWN, r#"(?:include|caption)=(?:"[^"]*"|[^\s}]*)"#).replace_all(info, "").to_string();
     let other = LANG.get().expect("set above").replace(&other, "").replace(['{', '}', '.', '=', ' ', '\t'], "");
     let losses = if other.is_empty() { Vec::new() } else { vec![Loss::Attributes] };
-    Ok(Some(Object { kind: ObjectKind::Diagram, caption, losses, body: Body::Diagram { ext: ext.into(), source } }))
+    Ok(Some(Object { kind: ObjectKind::Diagram, caption, losses, body: Body::Diagram { ext: format.ext.into(), source } }))
 }
 
 // ................................................................... images

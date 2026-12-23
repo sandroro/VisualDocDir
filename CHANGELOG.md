@@ -5,6 +5,7 @@ Alle Komponenten (Rust-Crates, VS-Code-Extension, Web-Editor) tragen dieselbe Ve
 ## Unveröffentlicht
 
 - In eigenes Fragment umwandeln (STR-018, #16): Tabelle, Bild oder Diagramm am Cursor wird mit Alt+O oder „⋯ → Umwandeln“ ein eigenes Element mit Namen und Beschriftung. Der Text davor behält URN und Links, Objekt und Text danach werden seine Unterelemente. Ein Dialog zeigt vorher, was entsteht und welche Formatierung CSV nicht darstellen kann. Links auf den Text bleiben standardmäßig dort und lassen sich vor dem Ausführen einzeln umhängen; Abbrechen ändert nichts.
+- Objektformate von DocDir (NFR-010): Endungen, Namen, Codeblock-Sprachen und Vorlagen stehen an einer Stelle; Menüs, Dateiauswahl, Export und Umwandlung folgen ihr. Ein Test vergleicht sie mit DocDir und meldet neue Formate beim DocDir-Update.
 - Tabelleneditor (EDT-006): Die Beschriftung einspaltiger CSV-Tabellen erschien im DocDir-Export als weitere Zeile statt als Beschriftung.
 - Teilen und Zusammenführen (STR-007): Zeilen in Codeblöcken, die wie Referenzdefinitionen aussehen, bleiben im Code, und mehrzeilige Fußnoten bleiben vollständig.
 
