@@ -186,7 +186,7 @@ class FragmentView implements NodeView {
     this.dom = document.createElement('section');
     this.dom.className = `vdd-fragment vdd-kind-${f.kind}${f.classes.includes('prelim') ? ' vdd-prelim' : ''}`;
     this.dom.setAttribute('data-index', String(node.attrs.index));
-    this.dom.style.setProperty('--depth', String(f.depth));
+    this.dom.setAttribute('data-level', String(Math.min(6, f.depth + 1))); // of its `#` heading
 
     const margin = document.createElement('div');
     margin.className = 'vdd-margin';

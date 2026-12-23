@@ -675,6 +675,9 @@ test('phase 2: meta form, insert menu, views, preview, outline drag and drop, sp
   // (all fragments without a view stay visible)
   assert.ok(!frag(0).classList.contains('vdd-view-hidden'));
 
+  // Headings have the level of DocDir's export (EDT-001).
+  const level = (alias: string) => doc.querySelector(`.vdd-fragment[data-index="${m.fragments.findIndex((f: any) => f.alias === alias)}"]`).getAttribute('data-level');
+  assert.deepEqual([level('VDDReq'), level('Req'), level('STR')], ['1', '2', '3']);
   // Preview with table of contents (PRV-001), from the document menu.
   click(doc.querySelector('[data-tool="document"]'));
   click(button('.vdd-menu button', 'Vorschau'));

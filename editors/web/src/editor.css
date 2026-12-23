@@ -10,6 +10,14 @@
   --vdd-error: var(--vscode-errorForeground, #cf222e);
   --vdd-flash: var(--vscode-editor-findMatchHighlightBackground, #fff8c5);
   --vdd-margin: 9rem;
+  --vdd-text: 42rem; /* text width of DocDir's HTML export (--center-width) */
+  /* Heading sizes of DocDir's HTML export (the browser's own). */
+  --vdd-size-1: 2em;
+  --vdd-size-2: 1.5em;
+  --vdd-size-3: 1.17em;
+  --vdd-size-4: 1em;
+  --vdd-size-5: 0.83em;
+  --vdd-size-6: 0.67em;
 }
 
 body {
@@ -23,9 +31,9 @@ body {
 }
 
 #header {
-  max-width: 52rem;
+  max-width: var(--vdd-text);
   margin: 2rem auto 1rem;
-  padding-left: var(--vdd-margin);
+  padding-left: calc(var(--vdd-margin) + 2px); /* border of .vdd-fragment */
 }
 
 .vdd-title {
@@ -40,7 +48,7 @@ body {
 }
 
 #editor {
-  max-width: 52rem;
+  max-width: calc(var(--vdd-margin) + 2px + var(--vdd-text));
   margin: 0 auto 6rem;
 }
 
@@ -118,9 +126,19 @@ body {
 }
 
 .vdd-kind-document > .vdd-content h1 { display: none; } /* shown as page title */
-.vdd-content h1 { font-size: 1.45rem; }
-.vdd-content h2 { font-size: 1.25rem; }
-.vdd-content h3 { font-size: 1.1rem; }
+/* Every fragment starts with `#`: the level follows from its depth (EDT-001). */
+.vdd-fragment[data-level="1"] { --vdd-h1: var(--vdd-size-1); --vdd-h2: var(--vdd-size-2); --vdd-h3: var(--vdd-size-3); --vdd-h4: var(--vdd-size-4); --vdd-h5: var(--vdd-size-5); --vdd-h6: var(--vdd-size-6); }
+.vdd-fragment[data-level="2"] { --vdd-h1: var(--vdd-size-2); --vdd-h2: var(--vdd-size-3); --vdd-h3: var(--vdd-size-4); --vdd-h4: var(--vdd-size-5); --vdd-h5: var(--vdd-size-6); --vdd-h6: var(--vdd-size-6); }
+.vdd-fragment[data-level="3"] { --vdd-h1: var(--vdd-size-3); --vdd-h2: var(--vdd-size-4); --vdd-h3: var(--vdd-size-5); --vdd-h4: var(--vdd-size-6); --vdd-h5: var(--vdd-size-6); --vdd-h6: var(--vdd-size-6); }
+.vdd-fragment[data-level="4"] { --vdd-h1: var(--vdd-size-4); --vdd-h2: var(--vdd-size-5); --vdd-h3: var(--vdd-size-6); --vdd-h4: var(--vdd-size-6); --vdd-h5: var(--vdd-size-6); --vdd-h6: var(--vdd-size-6); }
+.vdd-fragment[data-level="5"] { --vdd-h1: var(--vdd-size-5); --vdd-h2: var(--vdd-size-6); --vdd-h3: var(--vdd-size-6); --vdd-h4: var(--vdd-size-6); --vdd-h5: var(--vdd-size-6); --vdd-h6: var(--vdd-size-6); }
+.vdd-fragment[data-level="6"] { --vdd-h1: var(--vdd-size-6); --vdd-h2: var(--vdd-size-6); --vdd-h3: var(--vdd-size-6); --vdd-h4: var(--vdd-size-6); --vdd-h5: var(--vdd-size-6); --vdd-h6: var(--vdd-size-6); }
+.vdd-content h1 { font-size: var(--vdd-h1); }
+.vdd-content h2 { font-size: var(--vdd-h2); }
+.vdd-content h3 { font-size: var(--vdd-h3); }
+.vdd-content h4 { font-size: var(--vdd-h4); }
+.vdd-content h5 { font-size: var(--vdd-h5); }
+.vdd-content h6 { font-size: var(--vdd-h6); }
 
 .vdd-prelim .vdd-content h1 { font-style: italic; }
 
