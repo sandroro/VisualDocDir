@@ -21,6 +21,7 @@ Die Dateien bleiben DocDir-konform und Git-freundlich: Unveränderte Inhalte wer
 - **Traceability**: Relationsgraph, Trace-Matrix, Abdeckung und Auswirkungsanalyse über alle Dokumente; geänderte Ziele markiert und bestätigbar.
 - **Anlege-Dialog und Fragmenttypen**: Name, ID und Metadaten beim Anlegen eingeben; Standard wie das Nachbarelement, wahlweise ein frei konfigurierbarer Fragmenttyp aus `.vdd/types`, eingebundenen oder persönlichen Konfigurationsordnern.
 - **IDs tauschen mit Vorschau**: fortlaufende IDs zweier Nachbarn tauschen; vorher Links und Erwähnungen im Klartext zeigen, Erwähnungen einzeln mitändern.
+- **Objekte in eigene Fragmente umwandeln**: aus Tabellen, Bildern und Diagrammen im Text werden Elemente mit Namen und Beschriftung; Links bleiben oder werden vorher umgehängt.
 - **Löschen mit Linkbehandlung**: verweisende Links werden aktualisiert, entfernt oder bewusst gebrochen.
 - **DocDir-Prüfungen beim Tippen**: eindeutige Namen und Aliase, Inhalte, Links, Revisionen, Metadaten gegen die Schemata.
 - **Metadaten-Unterstützung**: Vervollständigung und Prüfung in `meta.yaml`, mitgelieferte Schemata für Anforderungen und Testfälle.
@@ -151,6 +152,7 @@ Tasten werden als `Strg+Umschalt+Enter` oder `Mod-Shift-Enter` angegeben (Strg b
 | Einrücken (in das vorige Fragment) | Alt+→ | `move.indent` |
 | Ausrücken | Alt+← | `move.outdent` |
 | Fragment duplizieren | Strg+D | `fragment.duplicate` |
+| Tabelle, Bild oder Diagramm in eigenes Fragment… | Alt+O | `fragment.promote` |
 | Fragment-Menü | Alt+E | `fragment.menu` |
 | Meta und Relationen des Fragments… | Alt+M | `fragment.meta` |
 | Annotation (Kommentar) hinzufügen… | Alt+A | `fragment.annotate` |
@@ -202,7 +204,7 @@ Beim Überfahren eines Elements erscheint am Rand das Menü **⋯**:
 | --- | --- |
 | Einfügen ▸ | Abschnitt danach (Strg+Umschalt+Enter), Text danach (Strg+Enter), Unterabschnitt darin, Text darin – jeweils mit Anlege-Dialog –, Bild (`object.*`), Diagramm ▸, Tabelle (`text.csv`), Platzhalter ▸, Annotation |
 | Anordnen ▸ | Nach oben/unten (Alt+↑/↓; bei fortlaufenden IDs: ID tauschen mit Vorschau), Ein-/Ausrücken (Alt+→/←), Verschieben nach…, Kopieren nach…, Duplizieren (Strg+D), IDs der Ebene erweitern…, Als Fragmenttyp speichern… |
-| Umwandeln ▸ | Teilen, Zusammenführen, Tabellen und Listen in Fragmente teilen und zurück |
+| Umwandeln ▸ | Teilen, Zusammenführen, Tabelle, Bild oder Diagramm in eigenes Fragment (Alt+O), Tabellen und Listen in Fragmente teilen und zurück |
 | Meta und Relationen… | `meta.yaml`/`meta.json`, Typ, Klassen, Relationen (Alt+M) |
 | Annotation hinzufügen… / Annotationen | Kommentare als `@…`-Annotation (Alt+A) |
 | Quelltext bearbeiten | Markdown-Quelltext ↔ visuell (Alt+U) |
@@ -261,7 +263,7 @@ Unterstützt werden PNG, JPEG, SVG, PDF sowie PlantUML-, Graphviz-, ditaa- und P
 **⋯ → Element einfügen** oder **+▾** in der Werkzeugleiste fügt nach dem aktuellen Element ein:
 
 - **Diagramme** (PlantUML, Graphviz, ditaa, Pikchr) mit lauffähigem Startinhalt, mit Beschriftung als Abbildung. Der Quelltext wird direkt im Editor bearbeitet und beim Tippen gespeichert; die Grafik rendert der DocDir-Build.
-- **Tabellen** über einen Tabelleneditor mit Zeilen, Spalten und Beschriftung (`text.csv`). CSV-, Markdown- und HTML-Tabellen öffnen sich mit „Tabelle bearbeiten…“ im selben Editor; bei HTML-Tabellen bleiben verbundene Zellen (Zeilen- und Spaltenverbund) erhalten, Zellen werden als HTML bearbeitet.
+- **Tabellen** über einen Tabelleneditor mit Zeilen, Spalten und Beschriftung (`text.csv`). CSV-, Markdown- und HTML-Tabellen öffnen sich mit „Tabelle bearbeiten…“ im selben Editor; bei HTML-Tabellen bleiben verbundene Zellen (Zeilen- und Spaltenverbund) erhalten, Zellen werden als HTML bearbeitet. Ein senkrechter Strich `|` lässt sich in jede Zelle normal eintippen; die im Quelltext nötige Schreibweise (`&#124;` außerhalb von Code) setzt der Editor.
 - **Platzhalter** für Abkürzungsverzeichnis, Glossar, Definitionen, anzuwendende und referenzierte Dokumente sowie Trace-Tabellen. Der Editor zeigt kursiv, was DocDir voraussichtlich einsetzt.
 - **Kommentare** als DocDir-Annotationen (`@Note`). Der Rand zeigt 💬 mit der Anzahl; Build-Annotationen mit `err` oder `crit` erscheinen zusätzlich über dem Text. F8 und Umschalt+F8 (oder das Menü 💬 in der Werkzeugleiste) springen zum nächsten bzw. vorherigen Element mit Kommentar; die Navigationsleiste listet unter „Kommentare“ alle Kommentare und Build-Annotationen des Dokuments, filterbar nach Schweregrad (`log:severity`: Fehler, Warnungen, Hinweise).
 
@@ -287,8 +289,13 @@ Unter **⋯ → Umwandeln**:
 - **Mit nächstem zusammenführen**: Das folgende Element wird übernommen. Links darauf werden – im Dialog vorbelegt – auf dieses Element umgehängt.
 - **Tabelle in Zeilen-Elemente teilen** bzw. **Geteilte Tabelle zusammenführen**, damit einzelne Zeilen referenzierbar werden.
 - **Liste in Elemente teilen** bzw. **Geteilte Liste zusammenführen** für nachverfolgbare Listenpunkte.
+- **In eigenes Fragment…** (Alt+O, auch als Schaltfläche an Tabellen): macht aus der Tabelle, dem Bild oder dem Diagramm am Cursor ein eigenes Element mit Namen und Beschriftung, das im Tabellen- bzw. Abbildungsverzeichnis erscheint.
 
-Teilen, Zusammenführen und Löschen werden in `.vdd/lineage.jsonl` protokolliert. Zeigt ein Link auf ein so entfallenes Element, bietet die Schnellkorrektur „Auf Nachfolger umhängen“ das Nachfolgeelement an.
+Beim Umwandeln in ein eigenes Fragment behält der Text davor URN und Links; das Objekt und der Text danach werden seine ersten Unterelemente. Der Dialog fragt Beschriftung und Namen ab und zeigt, was entsteht. Tabellen werden als CSV abgelegt. Ginge dabei Formatierung verloren, etwa Spaltenausrichtung oder Fußnoten, ist Markdown vorgewählt, und der Dialog nennt die Verluste. Bilder müssen beim Dokument liegen, nicht im Web.
+
+Gibt es Links auf den Text, folgt der Dialog wie beim Löschen: Ohne Änderung bleiben alle Links auf dem Text, dem übergeordneten Element. Einzeln oder für alle lässt sich stattdessen das neue Element, der Text danach oder ein anderes Ziel wählen oder der Link entfernen. Danach zeigt die Vorschau alle Änderungen. **Abbrechen** beendet in jedem Schritt die ganze Umwandlung, ohne etwas zu ändern.
+
+Umwandeln in ein eigenes Fragment, Teilen, Zusammenführen und Löschen werden in `.vdd/lineage.jsonl` protokolliert. Zeigt ein Link auf ein so entfallenes Element, bietet die Schnellkorrektur „Auf Nachfolger umhängen“ das Nachfolgeelement an.
 
 ### Kopieren, verschieben, Gliederung
 
@@ -405,6 +412,8 @@ Relationen verbinden Elemente über Dokumente hinweg, etwa ein Testfall, der ein
 ## Prüfungen und Schnellkorrekturen
 
 VisualDocDir führt die Prüfungen von DocDir beim Tippen aus und zeigt sie im Fenster **Probleme**: fehlende oder doppelte Namen, Alias-Konflikte (auch `!`-Aliase im Dokument), fehlende Inhalte, nicht auflösbare Links, veraltete Revisionen, ungültige Metadaten sowie Merge-Konfliktmarker und doppelte Sortierpräfixe nach einem Merge. Zusätzlich meldet VisualDocDir Verzeichnisnamen, die vom Namensstil des Dokuments abweichen, und warnt vor Referenzdefinitionen (`[Label]: dd:…`) direkt nach einem Absatz oder Listenpunkt: Markdown liest sie dort als Text, die Links würden in DocDir nicht aufgelöst.
+
+Bei Tabellen weist VisualDocDir auf bekannte Probleme hin: CSV-Zeilen mit falscher Zellenzahl oder offenem Anführungszeichen (der DocDir-Build bricht ab), Semikolon statt Komma, wie es das deutsche Excel schreibt, eine Beschriftung, die DocDir nicht als solche erkennt, sowie in Markdown `\|` außerhalb von Code und überzählige Zellen. Der visuelle Editor zeigt den Hinweis direkt am Element; wo die Lösung eindeutig ist, behebt ihn „Reparieren“ (im Quelltext die Schnellkorrektur „Tabellen in dieser Datei reparieren“). Von selbst wird nichts geändert.
 
 Mit Strg+. stehen Schnellkorrekturen bereit, z. B. `name.txt` mit neuer URN anlegen, doppelte URN ersetzen, ungültigen Metadatenwert korrigieren oder einen Namensraum im Dokument deklarieren.
 

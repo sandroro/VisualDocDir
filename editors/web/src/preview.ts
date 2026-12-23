@@ -2,6 +2,7 @@
 // numbering, table of contents, automatic link labels, lists of figures and
 // tables and the expected content of DocDir placeholders.
 
+import { isPicture } from './objects';
 import { DOMSerializer } from 'prosemirror-model';
 
 import { markdownToBlocks } from './convert';
@@ -266,7 +267,7 @@ export function renderPreview(m: DocumentModel, o: PreviewOptions): HTMLElement 
       }
       case 'object': {
         const img = o.imageSrc(f);
-        if (img && ['svg', 'png', 'jpeg'].includes(f.content.ext)) {
+        if (img && isPicture(f.content.ext)) {
           const image = el('img');
           image.src = img;
           image.alt = f.name;

@@ -14,9 +14,12 @@ import { EditorView, NodeView } from 'prosemirror-view';
 import { blocksToMarkdown, markdownToBlocks, Originals } from './convert';
 import { h, menu, MenuItem, modal, toast } from './dialog';
 import * as features from './features';
-import { editHtmlTable, editTable, findHtmlTable, parseMarkdownTable, serializeMarkdownTable } from './tables';
+import { editHtmlTable, editTable, findHtmlTable, parseCsv, parseMarkdownTable, serializeMarkdownTable } from './tables';
 import { NavPane, nextComment } from './nav';
+import { parse, serializeBody } from './markdown';
+import { isPicture, objectType, setObjectTypes } from './objects';
 import { pickTarget } from './picker';
+import { isObject, objectAt, Parts, promoteObject } from './promote';
 import * as rpc from './rpc';
 import { addDefs, clipboard } from './clipboard';
 import { schema } from './schema';
@@ -308,11 +311,10 @@ function sanitize(html: string): DocumentFragment {
 }
 
 function csvTable(src: string, rowOnly: boolean): HTMLElement {
-  const lines = src.replace(/\n$/, '').split('\n');
-  const empty = lines.findIndex((l) => l.split(',').every((c) => c.trim() === ''));
-  const rows = (empty >= 0 ? lines.slice(0, empty) : lines).map((l) => l.split(','));
+  const parsed = parseCsv(rowOnly ? `x\n${src}` : src);
+  const rows = rowOnly ? parsed.rows : [parsed.header, ...parsed.rows];
   const table = document.createElement('table');
-  if (empty >= 0 && lines[empty + 1]) table.append(el('caption', '', lines[empty + 1].split(',')[0]));
+  if (parsed.caption) table.append(el('caption', '', parsed.caption));
   rows.forEach((r, i) => {
     const tr = document.createElement('tr');
     r.forEach((c) => tr.append(el(i === 0 && !rowOnly ? 'th' : 'td', '', c.trim())));
@@ -342,8 +344,6 @@ function actionButton(label: string, run: () => void): HTMLElement {
   return b;
 }
 
-const DIAGRAM_NAMES: Record<string, string> = { plantuml: 'PlantUML', dot: 'Graphviz', ditaa: 'ditaa', pikchr: 'Pikchr' };
-
 /** Output of the last DocDir build (EDT-008, CHK-002). */
 let rendered: { available: boolean; time: string | null; objects: Record<string, string> } = { available: false, time: null, objects: {} };
 let buildMessages: Record<string, { message: string; severity: string }[]> = {};
@@ -354,7 +354,7 @@ const editedSinceBuild = new Set<string>();
 function fillDiagramPreview(side: HTMLElement, f: DocFragment, ext: string) {
   side.textContent = '';
   const src = f.urn ? rendered.objects[f.urn] : undefined;
-  const name = DIAGRAM_NAMES[ext] ?? ext;
+  const name = objectType(ext)?.name ?? ext;
   if (src) {
     const img = document.createElement('img');
     img.src = src;
@@ -440,13 +440,22 @@ function applyMarkers(dom: HTMLElement, index: number) {
   else dom.removeAttribute('data-git');
   dom.classList.toggle('vdd-view-hidden', features.hiddenByView(model!, index));
   // Messages of the last DocDir build (CHK-002).
-  dom.querySelector(':scope > .vdd-build-banner')?.remove();
+  dom.querySelector(':scope > .vdd-build-banner:not(.vdd-table-banner)')?.remove();
   const msgs = f.urn ? buildMessages[f.urn] : undefined;
   if (msgs?.length) {
     const severe = msgs.some((m) => /^(err|error|crit|alert|emerg)$/.test(m.severity));
     const banner = el('div', `vdd-build-banner${severe ? ' vdd-build-error' : ''}`);
     banner.contentEditable = 'false';
     msgs.forEach((m) => banner.append(el('div', '', `${m.severity}: ${m.message}`)));
+    dom.querySelector(':scope > .vdd-content')?.before(banner);
+  }
+  // Tables DocDir refuses or reads differently (CHK-004).
+  dom.querySelector(':scope > .vdd-table-banner')?.remove();
+  if (f.tableProblems?.length) {
+    const banner = el('div', `vdd-build-banner vdd-table-banner${f.tableProblems.some((p) => p.severity === 'error') ? ' vdd-build-error' : ''}`);
+    banner.contentEditable = 'false';
+    for (const m of new Set(f.tableProblems.map((p) => p.message))) banner.append(el('div', '', `${t('Table', 'Tabelle')}: ${m}`));
+    if (f.tableRepair && !f.imported) banner.append(actionButton(t('Repair', 'Reparieren'), () => void features.repairTables(ctx, f)));
     dom.querySelector(':scope > .vdd-content')?.before(banner);
   }
 }
@@ -512,9 +521,9 @@ class ForeignView implements NodeView {
     switch (f.content.kind) {
       case 'object': {
         const ext = f.content.ext;
-        if (['svg', 'png', 'jpeg', 'pdf'].includes(ext) && f.objectUri) {
-          if (ext === 'pdf') {
-            this.dom.append(el('div', 'vdd-note', `PDF: ${f.contentFile}`));
+        if (objectType(ext)?.class === 'image' && f.objectUri) {
+          if (!isPicture(ext)) {
+            this.dom.append(el('div', 'vdd-note', `${objectType(ext)!.name}: ${f.contentFile}`));
           } else {
             const img = document.createElement('img');
             img.src = f.objectUri;
@@ -634,6 +643,17 @@ class RawView implements NodeView {
             const current = view.state.doc.nodeAt(at);
             if (!current) return;
             view.dispatch(view.state.tr.replaceWith(at + 1, at + current.nodeSize - 1, schema.text(serializeMarkdownTable(edited))));
+          }),
+        );
+      }
+      // … and become fragments of their own (STR-018).
+      if (node.attrs.reason === 'table' && isObject(node.textContent)) {
+        head.append(
+          actionButton(t('Into its own fragment…', 'In eigenes Fragment…'), () => {
+            const at = getPos();
+            if (at === undefined || !view) return;
+            const $at = view.state.doc.resolve(at);
+            void promoteObject(ctx, $at.index(0), objectParts($at.index(0), $at.index(1)));
           }),
         );
       }
@@ -816,6 +836,43 @@ function splitParts(index: number): [string, string] | null {
   return a && b ? [a, b] : null;
 }
 
+/**
+ * Table, image or diagram of fragment `index` with the Markdown around it
+ * (STR-018): the block `block`, the one at the cursor or the only one.
+ */
+function objectParts(index: number, block?: number): Parts | null {
+  const node = view?.state.doc.child(index);
+  if (!view || !node?.attrs.md) return null;
+  const $from = view.state.selection.$from;
+  const here = $from.index(0) === index;
+  const texts: string[] = [];
+  let cursor = block ?? -1;
+  if (isSource(index)) {
+    // Blocks of the Markdown source; the cursor is an offset in it.
+    let end = 0;
+    for (const b of parse(node.textContent)) {
+      const start = end;
+      const text = serializeBody(b) + b.after;
+      end += text.length;
+      if (here && $from.depth > 1 && $from.parentOffset >= start && $from.parentOffset <= end) cursor = texts.length;
+      texts.push(text);
+    }
+  } else {
+    node.forEach((b) => texts.push(blocksToMarkdown(node.copy(PMFragment.from(b)), originals)));
+    if (block === undefined && here) cursor = $from.index(1);
+  }
+  const at = objectAt(texts, cursor);
+  if (at < 0) return null;
+  const join = (from: number, to: number) => {
+    if (isSource(index)) return texts.slice(from, to).join('');
+    const blocks: PMNode[] = [];
+    node.forEach((b, _, i) => i >= from && i < to && blocks.push(b));
+    return blocks.length ? blocksToMarkdown(node.copy(PMFragment.fromArray(blocks)), originals) : '';
+  };
+  const trim = (s: string) => s.replace(/^(?:[ \t]*\n)+/, '').trimEnd();
+  return { before: trim(join(0, at)), object: trim(texts[at]), after: trim(join(at + 1, texts.length)) };
+}
+
 /** Context for structure operations and further functions. */
 const ctx: features.Ctx = {
   model: () => model!,
@@ -825,6 +882,7 @@ const ctx: features.Ctx = {
   toggleSource,
   insertLink: () => void insertLink(),
   splitParts,
+  objectParts,
   jump: (index) => jump(index),
   openFragment: (dir) => host.post({ type: 'openFragment', dir }),
   refreshMarkers: () => refreshMarkers(),
@@ -943,6 +1001,9 @@ function runAction(id: string, index?: number): boolean {
       return true;
     case 'fragment.menu':
       menu(toolButton('fragment'), features.fragmentMenuItems(ctx, i));
+      return true;
+    case 'fragment.promote':
+      void promoteObject(ctx, i, objectParts(i));
       return true;
     case 'fragment.meta':
       void features.metaForm(ctx, f);
@@ -1267,6 +1328,7 @@ function jump(index: number) {
 
 function render(m: DocumentModel) {
   model = m;
+  setObjectTypes(m.objectTypes);
   document.title = m.name;
   setupChrome();
   const root = document.getElementById('editor')!;
@@ -1407,9 +1469,11 @@ function update(m: DocumentModel) {
     tr = tr.replaceWith(pos, pos + tr.doc.child(i).nodeSize, fragmentNode(f, i));
   });
   model = m;
+  setObjectTypes(m.objectTypes);
   view.dispatch(tr);
   labelAutorefs();
-  nav?.render();
+  // Hints at the elements belong to the new model; renders the navigation, too.
+  refreshMarkers();
 }
 
 function posOf(doc: PMNode, index: number): number {

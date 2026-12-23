@@ -365,6 +365,10 @@
               "type": "string",
               "markdownDescription": "%cfg.keys.fragment.duplicate%"
             },
+            "fragment.promote": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.fragment.promote%"
+            },
             "fragment.menu": {
               "type": "string",
               "markdownDescription": "%cfg.keys.fragment.menu%"

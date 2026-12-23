@@ -38,6 +38,7 @@ export const ACTIONS: KeyAction[] = [
   { id: 'move.indent', key: 'Alt-ArrowRight', scope: 'global', en: 'Indent (into the previous fragment)', de: 'Einrücken (in das vorige Fragment)' },
   { id: 'move.outdent', key: 'Alt-ArrowLeft', scope: 'global', en: 'Outdent', de: 'Ausrücken' },
   { id: 'fragment.duplicate', key: 'Mod-d', scope: 'global', en: 'Duplicate fragment', de: 'Fragment duplizieren' },
+  { id: 'fragment.promote', key: 'Alt-o', scope: 'global', en: 'Table, image or diagram into its own fragment…', de: 'Tabelle, Bild oder Diagramm in eigenes Fragment…' },
   { id: 'fragment.menu', key: 'Alt-e', scope: 'global', en: 'Fragment menu', de: 'Fragment-Menü' },
   { id: 'fragment.meta', key: 'Alt-m', scope: 'global', en: 'Meta data and relations of the fragment…', de: 'Meta und Relationen des Fragments…' },
   { id: 'fragment.annotate', key: 'Alt-a', scope: 'global', en: 'Add annotation (comment)…', de: 'Annotation (Kommentar) hinzufügen…' },

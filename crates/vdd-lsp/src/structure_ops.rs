@@ -144,7 +144,7 @@ impl State {
             return format!("Am Ziel gibt es bereits ein Element mit dem Alias '{alias}'.");
         }
         if let Some(rest) = e.strip_prefix("unsupported image format: ") {
-            return format!("Bildformat '{rest}' wird nicht unterstützt (PNG, JPEG, SVG, PDF, PlantUML, Graphviz, ditaa, Pikchr).");
+            return format!("Bildformat '{rest}' wird nicht unterstützt ({}).", vdd_core::objects::names());
         }
         match e.as_str() {
             "the document root has no siblings" => "Neben der Dokumentwurzel kann nichts eingefügt werden.".into(),

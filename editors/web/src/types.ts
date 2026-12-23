@@ -45,7 +45,7 @@ export interface DocFragment {
   contentFile: string | null;
   source: string | null;
   objectPath: string | null;
-  /** Source of diagram objects (PlantUML, ditaa, DOT, Pikchr). */
+  /** Source of diagram objects. */
   objectSource: string | null;
   /** Set by the host: URI under which the webview can load the object. */
   objectUri?: string;
@@ -89,6 +89,10 @@ export interface DocFragment {
   relationCounts: { rel: string; incoming: number; outgoing: number }[];
   /** Source of imported content (Jira issue, IMP-004). */
   origin: string | null;
+  /** Tables DocDir refuses or reads differently (CHK-004). */
+  tableProblems?: { code: string; severity: 'error' | 'warning' | 'info'; message: string }[];
+  /** Whether `vdd/planRepairTables` can repair some of them. */
+  tableRepair?: boolean;
   /** Part of an imported WorkingDir: read only (IMP-004). */
   imported: boolean;
 }
@@ -128,6 +132,21 @@ export interface DocumentModel {
   fragments: DocFragment[];
   /** In a collection whose flake.nix does not list it: not buildable (STR-017). */
   unregistered?: boolean;
+  /** Object formats of DocDir (NFR-010). */
+  objectTypes?: ObjectType[];
+}
+
+/** Format of `object.<ext>`, from `vdd_core::objects`. */
+export interface ObjectType {
+  ext: string;
+  name: string;
+  class: 'image' | 'diagram';
+  /** File extensions to pick (`jpeg`, `jpg`). */
+  files: string[];
+  /** Languages of code blocks (`dot`, `graphviz`). */
+  languages: string[];
+  mime: string;
+  template: string;
 }
 
 /** Messages from the host to the editor. */
@@ -161,7 +180,7 @@ export type EditorMessage =
   | { type: 'openFragment'; dir: string }
   | { type: 'rpc'; id: number; method: string; params: unknown }
   | { type: 'execute'; id: number; plan: unknown }
-  | { type: 'pickImage'; id: number }
+  | { type: 'pickImage'; id: number; extensions: string[] }
   | { type: 'undo'; id: number }
   /** Git history of a fragment (LIN-005). */
   | { type: 'history'; id: number; dir: string }

@@ -50,7 +50,7 @@ pub enum NewContent {
         #[serde(with = "crate::b64")]
         data: Vec<u8>,
     },
-    /// Diagram source (PlantUML, ditaa, DOT, Pikchr), as figure when a
+    /// Diagram source ([`crate::objects`]), as figure when a
     /// caption is given (EDT-008).
     Diagram {
         ext: String,
@@ -612,12 +612,10 @@ pub(crate) fn lf_text(s: &str) -> String {
 }
 
 pub(crate) fn object_name(ext: &str) -> PlanResult<String> {
-    let ext = match ext.to_ascii_lowercase().as_str() {
-        "jpg" | "jpeg" => "jpeg".to_string(),
-        e @ ("png" | "svg" | "pdf" | "plantuml" | "ditaa" | "dot" | "pikchr") => e.to_string(),
-        e => return Err(format!("unsupported image format: {e}")),
-    };
-    Ok(format!("object.{ext}"))
+    match crate::objects::by_file(ext) {
+        Some(o) => Ok(format!("object.{}", o.ext)),
+        None => Err(format!("unsupported image format: {}", ext.to_ascii_lowercase())),
+    }
 }
 
 fn add_object(plan: &mut Plan, dir: &Path, ext: &str, data: &[u8]) -> PlanResult<()> {
@@ -812,20 +810,20 @@ fn remove_link_edits(path: &Path, text: &str, start: usize, end: usize, label: O
     out
 }
 
-/// Plans deleting `id` with its subtree, resolving incoming links (DEL-001).
-/// `lineage_file` receives a log entry (LIN-001) when given.
-pub fn plan_delete(
-    ws: &Workspace,
-    id: FragmentId,
-    resolutions: &[(LinkId, Resolution)],
-    lineage_file: Option<PathBuf>,
-) -> PlanResult<Plan> {
-    let f = ws.get(id);
-    if f.parent.is_none() {
-        return Err("the document root cannot be deleted here".into());
-    }
-    let mut plan = Plan::default();
-    let mut successors = Vec::new();
+/// What resolving links changes.
+#[derive(Debug, Default)]
+pub(crate) struct LinkEdits {
+    pub edits: Vec<TextEdit>,
+    /// Reference fragments whose inclusion is removed.
+    pub deletes: Vec<PathBuf>,
+    /// URNs links were pointed to.
+    pub successors: Vec<String>,
+}
+
+/// Edits for the choices made for links (DEL-001). `drop_rev`: a pinned
+/// revision does not carry over to another target.
+pub(crate) fn resolve_links(ws: &Workspace, resolutions: &[(LinkId, Resolution)], drop_rev: bool) -> PlanResult<LinkEdits> {
+    let mut out = LinkEdits::default();
     // Group edits per file; skip overlaps (two links in one construct).
     let mut texts: std::collections::HashMap<PathBuf, String> = std::collections::HashMap::new();
     for (link_id, res) in resolutions {
@@ -843,22 +841,42 @@ pub fn plan_delete(
         match res {
             Resolution::Break => {}
             Resolution::Update { urn } => {
-                successors.push(urn.clone());
-                let new_raw = l.raw.replacen(&l.uri.urn, urn, 1);
-                plan.edits.push(edit(&path, &text, l.start.byte, l.end.byte, new_raw));
+                out.successors.push(urn.clone());
+                let mut new_raw = l.raw.replacen(&l.uri.urn, urn, 1);
+                if drop_rev {
+                    new_raw = crate::trace::set_param(&new_raw, "rev", None);
+                }
+                out.edits.push(edit(&path, &text, l.start.byte, l.end.byte, new_raw));
             }
             Resolution::Remove => {
                 if r.kind == LinkKind::Reference {
                     // An inclusion without target is useless: delete the reference fragment.
-                    plan.deletes.push(ws.get(r.from).dir.clone());
+                    out.deletes.push(ws.get(r.from).dir.clone());
                 } else {
-                    plan.edits.extend(remove_link_edits(&path, &text, l.start.byte, l.end.byte, l.label.as_deref()));
+                    out.edits.extend(remove_link_edits(&path, &text, l.start.byte, l.end.byte, l.label.as_deref()));
                 }
             }
         }
     }
-    plan.edits.sort_by(|a, b| (&a.path, a.start.byte).cmp(&(&b.path, b.start.byte)));
-    plan.edits.dedup_by(|b, a| a.path == b.path && b.start.byte < a.end.byte);
+    out.edits.sort_by(|a, b| (&a.path, a.start.byte).cmp(&(&b.path, b.start.byte)));
+    out.edits.dedup_by(|b, a| a.path == b.path && b.start.byte < a.end.byte);
+    Ok(out)
+}
+
+/// Plans deleting `id` with its subtree, resolving incoming links (DEL-001).
+/// `lineage_file` receives a log entry (LIN-001) when given.
+pub fn plan_delete(
+    ws: &Workspace,
+    id: FragmentId,
+    resolutions: &[(LinkId, Resolution)],
+    lineage_file: Option<PathBuf>,
+) -> PlanResult<Plan> {
+    let f = ws.get(id);
+    if f.parent.is_none() {
+        return Err("the document root cannot be deleted here".into());
+    }
+    let LinkEdits { edits, deletes, mut successors } = resolve_links(ws, resolutions, false)?;
+    let mut plan = Plan { edits, deletes, ..Default::default() };
     plan.deletes.push(f.dir.clone());
     if let Some(file) = lineage_file {
         successors.sort();

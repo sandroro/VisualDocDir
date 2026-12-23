@@ -6,6 +6,8 @@
 
 import { confirm, h, MenuItem, modal, prompt, toast } from './dialog';
 import { exportHtml, renderPreview } from './preview';
+import { diagramTypes } from './objects';
+import { promoteObject } from './promote';
 import * as rpc from './rpc';
 import { FragmentRef, fragmentSearch } from './search';
 import * as keys from './keys';
@@ -111,13 +113,6 @@ export function promptText(t: Ctx['t'], title: string, value = ''): Promise<stri
 
 // ------------------------------------------------------------- insertion
 
-const DIAGRAMS: [string, string, string][] = [
-  ['plantuml', 'PlantUML', '@startuml\nAlice -> Bob: Anfrage\nBob --> Alice: Antwort\n@enduml\n'],
-  ['dot', 'Graphviz (DOT)', 'digraph G {\n  A -> B;\n  B -> C;\n}\n'],
-  ['ditaa', 'ditaa', '+--------+     +--------+\n| Quelle |---->|  Ziel  |\n+--------+     +--------+\n'],
-  ['pikchr', 'Pikchr', 'box "Quelle"\narrow\nbox "Ziel"\n'],
-];
-
 const PLACEHOLDERS: [string, string, string, string][] = [
   [
     'abbreviations',
@@ -183,7 +178,7 @@ export function insertItems(ctx: Ctx, index: number): (MenuItem | null)[] {
   const { t } = ctx;
   const f = ctx.model().fragments[index];
   return [
-    ...DIAGRAMS.map(([ext, name, src]) => ({ label: `${t('Diagram', 'Diagramm')}: ${name}`, run: () => void insertDiagram(ctx, f, ext, src) })),
+    ...diagramTypes().map(({ ext, name, template }) => ({ label: `${t('Diagram', 'Diagramm')}: ${name}`, run: () => void insertDiagram(ctx, f, ext, template) })),
     { label: t('Table…', 'Tabelle…'), run: () => void insertTable(ctx, f) },
     null,
     ...PLACEHOLDERS.map(([, en, de, markdown]) => ({
@@ -416,6 +411,12 @@ export async function editTableOf(ctx: Ctx, f: DocFragment): Promise<void> {
   }
 }
 
+/** Repairs the known problems of the tables of a fragment (CHK-004). */
+export async function repairTables(ctx: Ctx, f: DocFragment): Promise<void> {
+  ctx.flush();
+  await run(ctx, rpc.call<Plan>('vdd/planRepairTables', { dir: f.dir }));
+}
+
 /** HTML table of an HTML fragment (`text.txt`), with merged cells (EDT-006). */
 export async function editHtmlTableOf(ctx: Ctx, f: DocFragment): Promise<void> {
   const src = f.source ?? '';
@@ -436,6 +437,16 @@ function convertItems(ctx: Ctx, index: number): MenuItem[] {
     const next = m.fragments.slice(index + 1).find((x) => x.depth <= f.depth);
     if (next && next.depth === f.depth && next.content.kind === 'markdown' && !children(m, next).length) {
       out.push({ label: t('Merge with next', 'Mit nächstem zusammenführen'), run: () => void mergeNext(ctx, index) });
+    }
+    // The menu takes the focus: remember the object at the cursor now.
+    const parts = ctx.objectParts(index);
+    if (parts) {
+      out.push({
+        label: t('Into its own fragment…', 'In eigenes Fragment…'),
+        tip: t('table, image or diagram at the cursor, with caption and name', 'Tabelle, Bild oder Diagramm am Cursor, mit Beschriftung und Name'),
+        hint: key(ctx, 'fragment.promote'),
+        run: () => void promoteObject(ctx, index, parts),
+      });
     }
   }
   const body = (f.source ?? '').split('\n').filter((l) => !/^\[[^\]]+\]:\s/.test(l)).join('\n').trimEnd();
@@ -561,6 +572,7 @@ export async function showHistory(ctx: Ctx, f: DocFragment): Promise<void> {
     merge: ['merged', 'zusammengeführt'],
     delete: ['deleted', 'gelöscht'],
     'widen-ids': ['IDs widened', 'IDs erweitert'],
+    promote: ['object converted into its own fragment', 'Objekt in eigenes Fragment umgewandelt'],
     'join-table': ['table rows joined', 'Tabellenzeilen zusammengeführt'],
     'join-list': ['list items joined', 'Listenelemente zusammengeführt'],
   };
@@ -761,7 +773,7 @@ export function insertMenuItems(ctx: Ctx, index: number): (MenuItem | null)[] {
       label: t('Diagram', 'Diagramm'),
       hint: 'object.*',
       run: () => {},
-      submenu: () => DIAGRAMS.map(([ext, name, src]) => ({ label: name, hint: `object.${ext}`, run: () => void insertDiagram(ctx, f, ext, src) })),
+      submenu: () => diagramTypes().map(({ ext, name, template }) => ({ label: name, hint: `object.${ext}`, run: () => void insertDiagram(ctx, f, ext, template) })),
     },
     { label: t('Table…', 'Tabelle…'), hint: 'text.csv', run: () => void insertTable(ctx, f) },
     {

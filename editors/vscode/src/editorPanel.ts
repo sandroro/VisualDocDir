@@ -39,6 +39,7 @@ const RPC_METHODS = new Set([
   'vdd/planMeta',
   'vdd/planAnnotation',
   'vdd/planRelations',
+  'vdd/planRepairTables',
   'vdd/planSplitTable',
   'vdd/planJoinTable',
   'vdd/planSplitList',
@@ -48,6 +49,8 @@ const RPC_METHODS = new Set([
   'vdd/planSaveType',
   'vdd/swapImpact',
   'vdd/planSwapIds',
+  'vdd/promoteInfo',
+  'vdd/planPromote',
   'vdd/planDeclareSchema',
   'vdd/relationTypes',
   'vdd/lineageOf',
@@ -78,7 +81,7 @@ type EditorMessage =
   | { type: 'openFragment'; dir: string }
   | { type: 'rpc'; id: number; method: string; params: unknown }
   | { type: 'execute'; id: number; plan: Plan }
-  | { type: 'pickImage'; id: number }
+  | { type: 'pickImage'; id: number; extensions: string[] }
   | { type: 'undo'; id: number }
   | { type: 'history'; id: number; dir: string }
   | { type: 'diff'; id: number; path: string; ref: string }
@@ -190,6 +193,14 @@ export class EditorPanel {
     watcher.onDidCreate(changed, null, this.disposables);
     watcher.onDidDelete(changed, null, this.disposables);
     this.disposables.push(watcher);
+    // For a file that is also open as text, the language server knows the new
+    // content only once VS Code has reloaded the tab – after the refresh above.
+    this.disposables.push(
+      vscode.workspace.onDidChangeTextDocument((e) => {
+        const inside = normalize(e.document.uri.fsPath).startsWith(normalize(this.model.dir + path.sep));
+        if (e.contentChanges.length && !e.document.isDirty && e.document.uri.scheme === 'file' && inside && !this.isOwnWrite(e.document.uri)) this.scheduleRefresh();
+      }),
+    );
     // Own shortcuts of the visual editor (EDT-019) apply at once.
     this.disposables.push(
       vscode.workspace.onDidChangeConfiguration((e) => {
@@ -291,7 +302,7 @@ export class EditorPanel {
         await this.rpc(m.id, async () => {
           const picked = await vscode.window.showOpenDialog({
             canSelectMany: false,
-            filters: { [vscode.l10n.t('Images')]: ['png', 'jpg', 'jpeg', 'svg', 'pdf', 'plantuml', 'dot', 'pikchr', 'ditaa'] },
+            filters: { [vscode.l10n.t('Images')]: m.extensions },
           });
           if (!picked?.[0]) return null;
           const data = await vscode.workspace.fs.readFile(picked[0]);
@@ -369,8 +380,16 @@ export class EditorPanel {
 
   private onDiskChange(uri: vscode.Uri): void {
     if (Date.now() < this.quietUntil) return;
+    if (!this.isOwnWrite(uri)) this.scheduleRefresh();
+  }
+
+  /** Whether the visual editor itself has just saved the file. */
+  private isOwnWrite(uri: vscode.Uri): boolean {
     const own = this.ownWrites.get(normalize(uri.fsPath));
-    if (own && Date.now() - own < 2000) return;
+    return !!own && Date.now() - own < 2000;
+  }
+
+  private scheduleRefresh(): void {
     clearTimeout(this.refreshTimer);
     this.refreshTimer = setTimeout(() => void this.refresh(), 400);
   }

@@ -15,6 +15,7 @@
 | Einrücken (in das vorige Fragment) | Alt+→ | `move.indent` |
 | Ausrücken | Alt+← | `move.outdent` |
 | Fragment duplizieren | Strg+D | `fragment.duplicate` |
+| Tabelle, Bild oder Diagramm in eigenes Fragment… | Alt+O | `fragment.promote` |
 | Fragment-Menü | Alt+E | `fragment.menu` |
 | Meta und Relationen des Fragments… | Alt+M | `fragment.meta` |
 | Annotation (Kommentar) hinzufügen… | Alt+A | `fragment.annotate` |

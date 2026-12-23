@@ -1617,3 +1617,145 @@ test('links of the preview are marked and open their target (PRV-001)', () => {
   e.receive({ type: 'offlineLink', url: 'https://a.b/c' });
   assert.equal(doc.querySelector('.vdd-offline-link').value, 'https://a.b/c');
 });
+
+test('object into its own fragment: dialog, links stay on the parent by default, cancel (STR-018)', async (t) => {
+  const m = model();
+  if (!m || !fs.existsSync(bundle)) {
+    t.skip('cargo or editor bundle not available');
+    return;
+  }
+  const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
+  const w = dom.window as any;
+  w.Element.prototype.scrollIntoView = () => {};
+  w.Range.prototype.getClientRects = () => [];
+  w.Element.prototype.getClientRects = () => [];
+  const idx = m.fragments.findIndex((f: any) => f.alias === 'STR-007');
+  const f = m.fragments[idx];
+  const table = '| A | B |\n| --- | --- |\n| 1 | 2 |';
+  const uml = '```plantuml\nA -> B\n```';
+  f.source = `Davor.\n\n${table}\n\nTable: Werte\n\nDazwischen.\n\n${uml}\n\nDanach.\n`;
+  const target = { name: 'Teilen', aliasPath: 'VDDReq/Req/STR/STR-007', dir: f.dir, kind: 'text', urn: f.urn };
+  const link = (n: number) => ({
+    id: { path: `/r${n}/text.md`, byte: 0 },
+    kind: 'text',
+    rel: null,
+    from: { name: `Quelle ${n}`, aliasPath: `VDDReq/R${n}`, dir: `/r${n}`, kind: 'text', urn: `urn:r${n}` },
+    to: target,
+  });
+  let links = [link(1), link(2)];
+  const sent: any[] = [];
+  let receive: (msg: any) => void = () => {};
+  w.vddHost = {
+    post: (msg: any) => {
+      sent.push(msg);
+      const reply = (result: any, error?: string) => setTimeout(() => receive({ type: 'response', id: msg.id, result, error }), 0);
+      if (msg.method === 'vdd/promoteInfo')
+        reply({ kind: 'table', file: '', caption: 'Werte', formats: ['markdown', 'csv'], csvLosses: ['alignment'], losses: [], inPlace: false, container: false, rest: true, target, links });
+      if (msg.method === 'vdd/planPromote') {
+        if (msg.params.options.alias === 'schon da') return reply(null, 'Ungültiger Alias');
+        const creates = ['10_Wrt/name.txt', '10_Wrt/text.csv', '20_Dzwschn/text.md'].map((p) => ({ path: `${f.dir}/${p}`, text: '' }));
+        reply({ edits: [{ path: `${f.dir}/text.md` }], renames: [], creates, deletes: [], lineage: [], lineageFile: null, focus: null });
+      }
+      if (msg.type === 'execute') reply(true);
+    },
+    onMessage: (cb: any) => (receive = cb),
+  };
+  w.eval(fs.readFileSync(bundle, 'utf8'));
+  receive({ type: 'load', model: m, lang: 'de' });
+  const doc = w.document;
+  const view = w.vddView;
+  const click = (e: any) => e.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  const button = (sel: string, text: string) => Array.from(doc.querySelectorAll(sel)).find((b: any) => b.textContent.startsWith(text)) as any;
+  const type = (sel: string, v: string, event = 'input') => {
+    const e = doc.querySelector(sel);
+    e.value = v;
+    e.dispatchEvent(new w.Event(event, { bubbles: true }));
+  };
+  const calls = (method: string) => sent.filter((s) => s.method === method);
+  const executed = () => sent.filter((s) => s.type === 'execute').length;
+  const frag = () => doc.querySelector(`[data-index="${idx}"]`);
+
+  // Button at the table: caption from the text, result with names, loss as CSV.
+  const converts = Array.from(frag().querySelectorAll('.vdd-action')).filter((b: any) => b.textContent.startsWith('In eigenes'));
+  assert.equal(converts.length, 1, 'button at the table, not at its caption');
+  click(Array.from(frag().querySelectorAll('.vdd-action')).find((b: any) => b.textContent.startsWith('In eigenes')) as any);
+  await sleep(30);
+  const { before, object, after } = calls('vdd/promoteInfo')[0].params;
+  assert.deepEqual([before, object, after], ['Davor.', table, `Table: Werte\n\nDazwischen.\n\n${uml}\n\nDanach.`]);
+  assert.equal(doc.querySelector('#vdd-promote-caption').value, 'Werte');
+  const result = () => Array.from(doc.querySelectorAll('.vdd-promote-result li')).map((e: any) => e.textContent);
+  assert.equal(result().length, 3);
+  assert.ok(result()[1].includes('10_Wrt') && result()[1].includes('text.md') && result()[2].includes('20_Dzwschn'), result().join('|'));
+  assert.ok(doc.querySelector('.vdd-promote-loss').textContent.startsWith('Als CSV ginge verloren: Spaltenausrichtung'));
+  type('#vdd-promote-format', 'csv', 'change');
+  assert.ok(doc.querySelector('.vdd-promote-loss').textContent.startsWith('Geht verloren: Spaltenausrichtung'));
+
+  // A name the server refuses keeps the dialog open.
+  type('#vdd-promote-name', 'schon da');
+  click(button('.vdd-dialog button', 'Weiter: 2 Links'));
+  await sleep(30);
+  assert.ok(doc.querySelector('.vdd-promote [role=alert]').textContent.includes('Ungültiger Alias'));
+  type('#vdd-promote-name', '');
+
+  // Links: the parent is preselected; cancelling here ends the conversion.
+  click(button('.vdd-dialog button', 'Weiter: 2 Links'));
+  await sleep(30);
+  const selects = () => Array.from(doc.querySelectorAll('.vdd-impact select')) as any[];
+  assert.deepEqual(selects().map((s) => s.value), ['keep', 'keep']);
+  assert.ok(selects()[0].selectedOptions[0].textContent.includes('übergeordnet'));
+  assert.ok(doc.querySelector('.vdd-link-target').hidden, 'search only for "Anderes Ziel"');
+  click(button('.vdd-dialog button', 'Abbrechen'));
+  await sleep(30);
+  assert.equal(doc.querySelector('.vdd-dialog'), null);
+  assert.equal(executed(), 0);
+
+  // Shortcut at the diagram; one link goes to the new element, then preview.
+  let pos = 0;
+  for (let i = 0; i < idx; i++) pos += view.state.doc.child(i).nodeSize;
+  const node = view.state.doc.child(idx);
+  let at = pos + 1;
+  for (let i = 0; node.child(i).type.name !== 'code_block'; i++) at += node.child(i).nodeSize;
+  view.dispatch(view.state.tr.setSelection(view.state.selection.constructor.near(view.state.doc.resolve(at + 2))));
+  view.dom.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'o', code: 'KeyO', altKey: true, bubbles: true, cancelable: true }));
+  await sleep(30);
+  const second = calls('vdd/promoteInfo')[1].params;
+  assert.equal(second.object, uml);
+  assert.ok(second.before.endsWith('Dazwischen.') && second.after === 'Danach.');
+  click(button('.vdd-dialog button', 'Weiter: 2 Links'));
+  await sleep(30);
+  selects()[1].value = 'object';
+  selects()[1].dispatchEvent(new w.Event('change', { bubbles: true }));
+  click(button('.vdd-dialog button', 'Vorschau'));
+  await sleep(30);
+  assert.equal(JSON.stringify(calls('vdd/planPromote').at(-1).params.links), JSON.stringify([{ id: links[1].id, choice: { action: 'object' } }]));
+  const preview = doc.querySelector('.vdd-dialog').textContent;
+  assert.ok(preview.includes('Links: 1 auf „Teilen“ belassen, 1 geändert') && preview.includes('10_Wrt/ name.txt, text.csv'), preview);
+  assert.equal(executed(), 0, 'nothing runs before the preview is confirmed');
+  click(button('.vdd-dialog button', 'Umwandeln'));
+  await sleep(30);
+  assert.equal(executed(), 1);
+  assert.ok(button('.vdd-toast button', 'Rückgängig'));
+
+  // Without links the first dialog converts directly.
+  links = [];
+  click(Array.from(frag().querySelectorAll('.vdd-action')).find((b: any) => b.textContent.startsWith('In eigenes')) as any);
+  await sleep(30);
+  click(button('.vdd-dialog button', 'Umwandeln'));
+  await sleep(30);
+  assert.equal(executed(), 2);
+
+  // Two objects and the cursor in neither: nothing is guessed.
+  view.dispatch(view.state.tr.setSelection(view.state.selection.constructor.near(view.state.doc.resolve(pos + 2))));
+  view.dom.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'o', code: 'KeyO', altKey: true, bubbles: true, cancelable: true }));
+  await sleep(30);
+  assert.equal(calls('vdd/promoteInfo').length, 3);
+
+  // Same object from the Markdown source of the fragment.
+  view.dom.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'u', code: 'KeyU', altKey: true, bubbles: true, cancelable: true }));
+  const text = view.state.doc.child(idx).textContent;
+  view.dispatch(view.state.tr.setSelection(view.state.selection.constructor.near(view.state.doc.resolve(pos + 2 + text.indexOf('A -> B')))));
+  view.dom.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'o', code: 'KeyO', altKey: true, bubbles: true, cancelable: true }));
+  await sleep(30);
+  const source = calls('vdd/promoteInfo')[3].params;
+  assert.deepEqual([source.before, source.object, source.after], [second.before, second.object, second.after]);
+});
