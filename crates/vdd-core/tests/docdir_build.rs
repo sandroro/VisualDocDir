@@ -90,7 +90,7 @@ fn edit_document(coll: &Path, alias: &str) {
         ),
     );
     let ws = open();
-    run("annotation", ops::plan_annotation(&ws, by_urn(&ws, &section), "Bitte prüfen.", false));
+    run("annotation", ops::plan_annotation(&ws, by_urn(&ws, &section), "Bitte prüfen.", false, Some("Kim: Muster")));
     let ws = open();
     run("relation", ops::plan_relations(&ws, by_urn(&ws, &section), &[format!("dd:{anchor_urn}?rel=refine")], &[]));
 

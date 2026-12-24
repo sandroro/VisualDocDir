@@ -1085,7 +1085,8 @@ html.vdd-preview-open, html.vdd-preview-open body { overflow: hidden; }
 .vdd-comments-list { list-style: none; margin: 0; padding: 0; }
 .vdd-comment-entry {
   display: flex;
-  gap: 0.4rem;
+  flex-wrap: wrap;
+  gap: 0 0.4rem;
   width: 100%;
   min-width: 0;
   border: none;
@@ -1104,7 +1105,8 @@ html.vdd-preview-open, html.vdd-preview-open body { overflow: hidden; }
 .vdd-comment-entry.vdd-sev-error { border-left-color: var(--vdd-error); }
 .vdd-comment-entry.vdd-sev-warning { border-left-color: var(--vscode-editorWarning-foreground, #bf8700); }
 .vdd-comment-where { color: var(--vdd-muted); flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vdd-comment-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vdd-comment-info { flex: 1 0 100%; color: var(--vdd-muted); font-size: 0.92em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vdd-comment-text { flex: 1 1 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Create dialog (STR-015) */
 .vdd-new-fragment { min-width: 28em; max-width: 42em; }

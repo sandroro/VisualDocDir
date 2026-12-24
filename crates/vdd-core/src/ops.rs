@@ -597,22 +597,42 @@ pub fn plan_meta(ws: &Workspace, id: FragmentId, e: &MetaEdit) -> PlanResult<Pla
 
 // ------------------------------------------------------------- annotations
 
-/// Adds an annotation (`@Note`, or `@@Note` for the item) with a text (EDT-011).
-pub fn plan_annotation(ws: &Workspace, id: FragmentId, text: &str, item_level: bool) -> PlanResult<Plan> {
+/// `user.name` of Git at `dir`, the author of new annotations (EDT-011).
+pub fn git_user(dir: &Path) -> Option<String> {
+    use std::process::Stdio;
+    let out = crate::proc::local("git").args(["config", "user.name"]).current_dir(dir).stdin(Stdio::null()).stderr(Stdio::null()).hidden().output().ok()?;
+    let name = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    (out.status.success() && !name.is_empty()).then_some(name)
+}
+
+/// Adds an annotation (`@Note_…`, or `@@Note_…` for the item) with a text, the
+/// time and its author (EDT-011).
+///
+/// The directory is named after the time (UTC) with a random suffix, so that
+/// comments of several branches merge without a conflict (COL-005). `_` sorts
+/// after digits: older numbered names (`@Note`, `@Note2`) stay in front.
+pub fn plan_annotation(ws: &Workspace, id: FragmentId, text: &str, item_level: bool, author: Option<&str>) -> PlanResult<Plan> {
     let f = ws.get(id);
     if text.trim().is_empty() {
         return Err("the comment is empty".into());
     }
     let prefix = if item_level { "@@" } else { "@" };
-    let mut name = format!("{prefix}Note");
-    for i in 2.. {
-        if !f.dir.join(&name).exists() {
-            break;
+    let now = st::now_utc();
+    let stamp: String = now.chars().filter(|c| !matches!(c, '-' | ':')).collect();
+    let dir = loop {
+        let random = crate::new_urn();
+        let dir = f.dir.join(format!("{prefix}Note_{stamp}-{}", &random["urn:uuid:".len()..][..4]));
+        if !dir.exists() {
+            break dir;
         }
-        name = format!("{prefix}Note{i}");
+    };
+    let mut meta = format!("date: {}\n", yaml_scalar(&now));
+    if let Some(a) = author {
+        meta.push_str(&format!("author: {}\n", yaml_scalar(a)));
     }
     let mut plan = Plan::default();
-    plan.creates.push(text_file(f.dir.join(name).join("text.md"), lf_text(text.trim())));
+    plan.creates.push(text_file(dir.join("text.md"), lf_text(text.trim())));
+    plan.creates.push(text_file(dir.join("meta.yaml"), meta));
     plan.focus = Some(f.dir.clone());
     Ok(plan)
 }

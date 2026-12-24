@@ -8,6 +8,7 @@ import { confirm, h, MenuItem, modal, prompt, toast } from './dialog';
 import { exportHtml, renderPreview, previewPage } from './preview';
 import { diagramTypes } from './objects';
 import { promoteObject } from './promote';
+import { commentInfo } from './nav';
 import * as rpc from './rpc';
 import { FragmentRef, fragmentSearch } from './search';
 import * as keys from './keys';
@@ -208,12 +209,12 @@ export function showAnnotations(ctx: Ctx, f: DocFragment): void {
       const edit = h('button', {}, t('Edit', 'Bearbeiten'));
       edit.addEventListener('click', async () => {
         close();
-        const text = await promptText(t, a.dirName, a.text);
+        const text = await promptText(t, commentInfo(t, a), a.text);
         if (text !== null) await writeFiles(ctx, [[join(a.dir, a.file ?? 'text.md'), text.endsWith('\n') ? text : text + '\n']], f.dir);
       });
       const del = h('button', { class: 'vdd-danger' }, t('Delete', 'Löschen'));
       del.addEventListener('click', async () => {
-        if (!(await confirm(t('Delete comment', 'Kommentar löschen'), a.dirName, t('Delete', 'Löschen'), t('Cancel', 'Abbrechen')))) return;
+        if (!(await confirm(t('Delete comment', 'Kommentar löschen'), commentInfo(t, a), t('Delete', 'Löschen'), t('Cancel', 'Abbrechen')))) return;
         close();
         await run(ctx, Promise.resolve(filesPlan([], [a.dir], f.dir)));
       });
@@ -221,7 +222,7 @@ export function showAnnotations(ctx: Ctx, f: DocFragment): void {
         h(
           'div',
           { class: `vdd-annotation${a.severity ? ` vdd-sev-${a.severity}` : ''}` },
-          h('div', { class: 'vdd-annotation-head' }, a.dirName, a.severity ? h('span', { class: 'vdd-hint' }, ` · ${a.severity}`) : null),
+          h('div', { class: 'vdd-annotation-head', title: a.dirName }, commentInfo(t, a), a.severity ? h('span', { class: 'vdd-hint' }, ` · ${a.severity}`) : null),
           h('div', { class: 'vdd-annotation-text' }, a.text.trim() || t('(no text)', '(ohne Text)')),
           h('div', { class: 'vdd-buttons' }, edit, del),
         ),
