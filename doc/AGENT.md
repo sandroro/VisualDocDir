@@ -5,7 +5,8 @@ VS Code extension, source of its README), `doc/VDDManApp` and `doc/VDDManVim`
 (what only holds for the standalone app or Vim/Neovim, sources of
 `crates/vdd-app/README.md` and `editors/vim/README.md`), `doc/VDDSchema*` (generated schema docs). All are
 DocDir WorkingDirs. `tools/docdir/VDDHandbuch` collects the manual and the
-schema docs, which `docdir.toml` builds as its appendices. See the root [AGENT.md](../AGENT.md) for global rules.
+schema docs; `docdir.toml` builds it as document `VDDMan` (the text alone is
+`VDDManText`), so every build of the manual has the schema docs as appendices. See the root [AGENT.md](../AGENT.md) for global rules.
 
 ## Editing
 

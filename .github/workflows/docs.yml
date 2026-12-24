@@ -40,12 +40,24 @@ jobs:
         run: |
           for dir in doc/*/; do
             name=$(basename "$dir")
-            # the manual is built with its appendices
-            [ "$name" != VDDMan ] || name=VDDHandbuch
             for f in "$OUT/$name/pdf/$name.pdf" "$OUT/$name/html/$name.html"; do
               test -s "$f" || { echo "::error::missing: $f (documents are listed in docdir.toml)"; exit 1; }
             done
           done
+      - name: The manual has every schema as appendix (SCH-007)
+        env:
+          OUT: ${{ steps.docdir.outputs.out }}
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q poppler-utils
+          pdftotext -layout "$OUT/VDDMan/pdf/VDDMan.pdf" manual.txt
+          n=0
+          for dir in doc/VDDSchema*/; do
+            name=$(basename "$dir")
+            test -s "$OUT/VDDMan/html/$name.html" || { echo "::error::$name is missing in the HTML of the manual"; exit 1; }
+            n=$((n + 1))
+          done
+          found=$(grep -cE '^Anhang [A-Z] {2,}Metadaten-Schema' manual.txt || true)
+          [ "$found" = "$n" ] || { echo "::error::$found of $n appendices in the PDF of the manual"; exit 1; }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: documents

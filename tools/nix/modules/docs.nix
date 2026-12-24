@@ -19,8 +19,7 @@ let
   config = builtins.fromTOML (builtins.readFile (root + "/docdir.toml"));
 
   # Further DocDir outputs used by VisualDocDir: element list and build
-  # annotations as CSV/XLSX (PRV-002, CHK-002). VDDMan has its own PDF and HTML
-  # here only, docdir.toml builds it as part of VDDHandbuch.
+  # annotations as CSV/XLSX (PRV-002, CHK-002).
   withExtraOutputs = _: d: d // {
     outputs = pkgs.lib.unique (d.outputs ++ [ "pdf" "html" "html-one" "list" "log-annotations" ]);
   };
@@ -43,10 +42,9 @@ in
       VDDReq-pdf = doc.VDDReq.pdf;
       # fragment.full.xml with DocDir revisions, read by vdd-lsp (REF-008)
       VDDReq-full = doc.VDDReq.full;
+      # the manual with the schema documents as appendices (SCH-007)
       VDDMan-html = doc.VDDMan.html;
       VDDMan-pdf = doc.VDDMan.pdf;
-      # the manual with the schema documents as appendices (SCH-007)
-      VDDHandbuch-pdf = doc.VDDHandbuch.pdf;
     };
   };
 }
