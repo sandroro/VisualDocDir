@@ -74,7 +74,7 @@ pub const RPC_METHODS: &[&str] = &[
 ];
 
 /// Requests that do not need the files re-read first.
-const READ_ONLY: &[&str] = &["vdd/searchFragments", "vdd/relationTypes", "vdd/lineageOf", "vdd/traceFacets", "vdd/planWidened"];
+const READ_ONLY: &[&str] = &["vdd/searchFragments", "vdd/relationTypes", "vdd/lineageOf", "vdd/traceFacets", "vdd/planWidened", "vdd/metaForm"];
 
 /// Structure operations kept for undo (EDT-013).
 const UNDO_DEPTH: usize = 50;
@@ -547,7 +547,7 @@ impl Host {
                 let Some(model) = self.model(&doc) else {
                     return vec![json!({ "type": "navigate", "url": "/" })];
                 };
-                out.push(json!({ "type": "load", "model": model, "lang": self.settings.lang(), "keybindings": self.settings.keybindings() }));
+                out.push(json!({ "type": "load", "model": model, "lang": self.settings.lang(), "keybindings": self.settings.keybindings(), "layout": self.settings.layout }));
                 if let Some(f) = self.sessions.get_mut(sid).and_then(|s| s.focus.take()) {
                     out.push(json!({ "type": "focus", "dir": f }));
                 }
@@ -629,6 +629,15 @@ impl Host {
                 if let Some(model) = self.model(&doc) {
                     out.insert(0, json!({ "type": "update", "model": model }));
                     out.push(self.git_status(&doc, &model));
+                }
+            }
+            // Areas around the text (EDT-024): one layout for all documents.
+            "layout" => {
+                if msg["layout"].is_object() {
+                    self.settings.layout = msg["layout"].clone();
+                    if let Err(e) = self.settings.save() {
+                        eprintln!("settings.json: {e}");
+                    }
                 }
             }
             "history" => {

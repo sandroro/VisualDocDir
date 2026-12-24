@@ -405,6 +405,14 @@
               "type": "string",
               "markdownDescription": "%cfg.keys.nav.toggle%"
             },
+            "info.toggle": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.info.toggle%"
+            },
+            "layout.mode": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.layout.mode%"
+            },
             "search": {
               "type": "string",
               "markdownDescription": "%cfg.keys.search%"

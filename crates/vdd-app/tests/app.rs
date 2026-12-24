@@ -488,3 +488,25 @@ fn light_and_dark_mode() {
     assert_eq!(s.respond(&request("POST", "/theme", &[("host", &hostname)], "{}")).status, 403);
     let _ = fs::remove_dir_all(&base);
 }
+
+/// The layout of the areas around the text survives a restart and holds for
+/// every document (EDT-024).
+#[test]
+fn layout_survives_a_restart() {
+    let base = fixture("layout");
+    let ready = |h: &mut Host| {
+        let sid = h.new_session(&base.join("Spec"), None).expect("session");
+        let out = h.handle(&sid, &json!({ "type": "ready" }));
+        (sid, of_type(&out, "load").expect("load")["layout"].clone())
+    };
+    let (mut h, _) = host(&base);
+    let (sid, first) = ready(&mut h);
+    assert!(first.is_null(), "default layout: {first}");
+    let layout = json!({ "version": 1, "docks": { "left": [], "right": ["meta"], "bottom": ["outline"] }, "infoOff": true });
+    h.handle(&sid, &json!({ "type": "layout", "layout": layout }));
+    h.handle(&sid, &json!({ "type": "layout", "layout": "broken" }));
+    drop(h);
+
+    let (mut h, _) = host(&base);
+    assert_eq!(ready(&mut h).1, layout);
+}

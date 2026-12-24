@@ -35,6 +35,7 @@ test('editor renders the specification and saves edited fragments only', async (
   }
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
+  w.innerWidth = 1400; // room for the areas beside the text (EDT-024)
   // jsdom lacks layout; ProseMirror only needs these to exist.
   w.document.getSelection = w.document.getSelection ?? (() => null);
   w.Element.prototype.scrollIntoView = () => {};
@@ -98,6 +99,7 @@ test('structure operations: insert via menu, delete with link dialog and preview
   }
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
+  w.innerWidth = 1400; // room for the areas beside the text (EDT-024)
   w.Element.prototype.scrollIntoView = () => {};
   const sent: any[] = [];
   let receive: (msg: any) => void = () => {};
@@ -323,6 +325,7 @@ test('incoming links list who references a fragment', async (t) => {
   }
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
+  w.innerWidth = 1400; // room for the areas beside the text (EDT-024)
   const scrolled: string[] = [];
   w.Element.prototype.scrollIntoView = function () {
     scrolled.push(this.getAttribute('data-index'));
@@ -361,6 +364,7 @@ test('source toggle, link insertion and structural undo', async (t) => {
   }
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
+  w.innerWidth = 1400; // room for the areas beside the text (EDT-024)
   w.Element.prototype.scrollIntoView = () => {};
   const sent: any[] = [];
   let receive: (msg: any) => void = () => {};
@@ -445,6 +449,7 @@ test('navigation pane, search and toolbar', async (t) => {
   }
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
+  w.innerWidth = 1400; // room for the areas beside the text (EDT-024)
   w.Element.prototype.scrollIntoView = () => {};
   const rect = () => ({ top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0 });
   w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
@@ -536,6 +541,7 @@ test('phase 2: meta form, insert menu, views, preview, outline drag and drop, sp
   }
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
+  w.innerWidth = 1400; // room for the areas beside the text (EDT-024)
   w.Element.prototype.scrollIntoView = () => {};
   const rect = () => ({ top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0 });
   w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
@@ -736,6 +742,7 @@ test('phase 3: rendered diagrams, build messages, DocDir view', async (t) => {
   }
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
+  w.innerWidth = 1400; // room for the areas beside the text (EDT-024)
   w.Element.prototype.scrollIntoView = () => {};
   w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
   w.Range.prototype.getClientRects = () => [];
@@ -831,6 +838,7 @@ test('imported Jira issues: read only, Jira markup, link to the issue (IMP-004)'
   }
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
+  w.innerWidth = 1400; // room for the areas beside the text (EDT-024)
   w.Element.prototype.scrollIntoView = () => {};
   w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
   w.Range.prototype.getClientRects = () => [];
@@ -870,6 +878,7 @@ test('phase 4: relation chips, graph with suspect relation, matrix, coverage, im
   }
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
+  w.innerWidth = 1400; // room for the areas beside the text (EDT-024)
   w.Element.prototype.scrollIntoView = () => {};
   w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
   w.Range.prototype.getClientRects = () => [];
@@ -1083,6 +1092,7 @@ test('unify names of a document (STR-013)', async (t) => {
   }
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
+  w.innerWidth = 1400; // room for the areas beside the text (EDT-024)
   w.Element.prototype.scrollIntoView = () => {};
   w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
   w.Range.prototype.getClientRects = () => [];
@@ -1128,6 +1138,7 @@ test('hovering a link shows a tip and leaves the document unchanged', async (t) 
   }
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
+  w.innerWidth = 1400; // room for the areas beside the text (EDT-024)
   w.Element.prototype.scrollIntoView = () => {};
   w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
   w.Range.prototype.getClientRects = () => [];
@@ -1166,6 +1177,7 @@ test('keyboard shortcuts: defaults, own keys, overview (EDT-019)', async (t) => 
   }
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
+  w.innerWidth = 1400; // room for the areas beside the text (EDT-024)
   w.Element.prototype.scrollIntoView = () => {};
   w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
   w.Range.prototype.getClientRects = () => [];
@@ -1230,6 +1242,7 @@ test('code locations referencing a fragment (TRC-006)', async (t) => {
   }
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
+  w.innerWidth = 1400; // room for the areas beside the text (EDT-024)
   w.Element.prototype.scrollIntoView = () => {};
   w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
   w.Range.prototype.getClientRects = () => [];
@@ -1263,6 +1276,7 @@ test('comment navigation and comment list (EDT-018)', async (t) => {
   }
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
+  w.innerWidth = 1400; // room for the areas beside the text (EDT-024)
   w.Element.prototype.scrollIntoView = () => {};
   w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
   w.Range.prototype.getClientRects = () => [];
@@ -1320,6 +1334,7 @@ test('margin clicks keep the cursor; build pre-check registers a copied document
   }
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
+  w.innerWidth = 1400; // room for the areas beside the text (EDT-024)
   w.Element.prototype.scrollIntoView = () => {};
   w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
   w.Range.prototype.getClientRects = () => [];
@@ -1381,6 +1396,7 @@ test('bulleted and numbered lists: toolbar, shortcut state, typing "- " (EDT-021
   }
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
+  w.innerWidth = 1400; // room for the areas beside the text (EDT-024)
   w.Element.prototype.scrollIntoView = () => {};
   w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
   w.Range.prototype.getClientRects = () => [];
@@ -1458,6 +1474,7 @@ test('sort prefixes: ask once whether to widen, remember the answer (STR-002)', 
   }
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
+  w.innerWidth = 1400; // room for the areas beside the text (EDT-024)
   w.Element.prototype.scrollIntoView = () => {};
   w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
   w.Range.prototype.getClientRects = () => [];
@@ -1542,6 +1559,7 @@ test('sort prefixes: ask once whether to widen, remember the answer (STR-002)', 
 function smallEditor(sources: string[], links: any[][] = []) {
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
+  w.innerWidth = 1400; // room for the areas beside the text (EDT-024)
   w.document.getSelection = w.document.getSelection ?? (() => null);
   w.Element.prototype.scrollIntoView = () => {};
   w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
@@ -1661,6 +1679,7 @@ test('object into its own fragment: dialog, links stay on the parent by default,
   }
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
+  w.innerWidth = 1400; // room for the areas beside the text (EDT-024)
   w.Element.prototype.scrollIntoView = () => {};
   w.Range.prototype.getClientRects = () => [];
   w.Element.prototype.getClientRects = () => [];
@@ -1793,4 +1812,177 @@ test('object into its own fragment: dialog, links stay on the parent by default,
   await sleep(30);
   const source = calls('vdd/promoteInfo')[3].params;
   assert.deepEqual([source.before, source.object, source.after], [second.before, second.object, second.after]);
+});
+
+test('info panel follows the cursor, edits with plans; layout mode (EDT-023, EDT-024, EDT-013)', async (t) => {
+  const m = model();
+  if (!m || !fs.existsSync(bundle)) {
+    t.skip('cargo or editor bundle not available');
+    return;
+  }
+  const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
+  const w = dom.window as any;
+  w.innerWidth = 1400;
+  w.Range.prototype.getClientRects = () => [];
+  w.Element.prototype.getClientRects = () => [];
+  w.Element.prototype.scrollIntoView = () => {};
+  const sent: any[] = [];
+  let receive: (msg: any) => void = () => {};
+  const str = m.fragments.findIndex((f: any) => f.alias === 'STR-001');
+  const field = (key: string, value: unknown, values: string[] = []) => ({ key, values, pattern: key === 'date' ? '\\d{4}-\\d\\d-\\d\\d' : null, multiple: false, complex: false, doc: null, value });
+  const forms = () => ({
+    fields: [field('type', 'requirement'), field('shortText', 'Kurz'), field('date', '2026-01-01'), field('req:status', 'draft', ['draft', 'proposed', 'approved', 'implemented', 'verified']), field('author', null)],
+    schemas: [],
+    itemType: null,
+    classes: [],
+    metaFile: 'meta.yaml',
+    views: [],
+    types: [{ value: 'requirement', name: 'Anforderung', schemas: ['req'] }],
+  });
+  const plan = () => ({ edits: [], renames: [], creates: [], deletes: [], lineage: [], lineageFile: null, focus: m.fragments[str].dir });
+  w.vddHost = {
+    post: (msg: any) => {
+      sent.push(msg);
+      const reply = (result: any) => setTimeout(() => receive({ type: 'response', id: msg.id, result }), 0);
+      if (msg.type === 'rpc') reply(msg.method === 'vdd/metaForm' ? forms() : plan());
+      if (msg.type === 'execute' || msg.type === 'undo') reply(true);
+    },
+    onMessage: (cb: any) => (receive = cb),
+  };
+  w.eval(fs.readFileSync(bundle, 'utf8'));
+  receive({ type: 'load', model: m, lang: 'de', layout: { version: 1, docks: { left: ['outline'], bottom: ['comments', 'gone'], right: ['meta'] }, size: { left: 200, right: 'x', bottom: 1 }, weight: {}, collapsed: [], hidden: [], infoOff: false } });
+  const doc = w.document;
+  const view = w.vddView;
+  const click = (e: any) => e.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  const key = (e: any, init: any) => e.dispatchEvent(new w.KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }));
+  const count = (type: string, method?: string) => sent.filter((s) => s.type === type && (!method || s.method === method)).length;
+  const areas = (dock: string) => Array.from(doc.querySelectorAll(`.vdd-dock-${dock} .vdd-area`)).map((e: any) => e.dataset.area);
+  const cursorTo = (index: number) => {
+    let pos = 0;
+    for (let i = 0; i < index; i++) pos += view.state.doc.child(i).nodeSize;
+    const Sel = view.state.selection.constructor;
+    view.dispatch(view.state.tr.setSelection(Sel.near(view.state.doc.resolve(pos + 2))));
+  };
+
+  // A stored layout with unknown and missing areas stays usable.
+  assert.deepEqual(areas('bottom'), ['comments']);
+  assert.deepEqual(areas('right'), ['meta', 'relations']);
+
+  // The panel shows the fragment with the cursor; scrolling changes nothing.
+  cursorTo(str);
+  await sleep(250);
+  assert.equal(doc.querySelector('.vdd-dock-right .vdd-dock-where b').textContent, 'STR-001');
+  assert.equal(doc.querySelector('#vdd-info-shortText').value, 'Kurz');
+  const loads = count('rpc', 'vdd/metaForm');
+  w.dispatchEvent(new w.Event('scroll'));
+  await sleep(200);
+  assert.equal(doc.querySelector('.vdd-dock-right .vdd-dock-where b').textContent, 'STR-001');
+  assert.equal(count('rpc', 'vdd/metaForm'), loads);
+  assert.equal(doc.querySelector('#vdd-info-author'), null, 'unused general fields only in the dialog');
+
+  // Text, meta, text: undo in the reverse order of the input.
+  const text = () => view.state.doc.child(str).textContent;
+  const original = text();
+  const type = (s: string) => view.dispatch(view.state.tr.insertText(s));
+  type('Eins ');
+  const status = doc.querySelector('#vdd-info-req-status');
+  status.value = 'approved';
+  status.dispatchEvent(new w.Event('change', { bubbles: true }));
+  await sleep(100);
+  const meta = sent.find((s) => s.method === 'vdd/planMeta');
+  assert.equal(JSON.stringify(meta.params), JSON.stringify({ dir: m.fragments[str].dir, edit: { fields: { 'req:status': 'approved' }, itemType: null, classes: null } }));
+  assert.equal(sent.find((s) => s.type === 'execute').plan.focus, null, 'the cursor stays');
+  type('Zwei ');
+  const undo = () => click(doc.querySelector('[data-tool="undo"]'));
+  undo();
+  assert.ok(text().includes('Eins') && !text().includes('Zwei'), text().slice(0, 40));
+  assert.equal(count('undo'), 0);
+  undo();
+  assert.equal(count('undo'), 1, 'then the plan');
+  assert.ok(text().includes('Eins'));
+  await sleep(50);
+  undo();
+  assert.equal(count('undo'), 1);
+  assert.equal(text(), original);
+
+  // Undo from a field of the panel, unless it holds unsaved text.
+  const short = doc.querySelector('#vdd-info-shortText');
+  short.value = 'Neu';
+  key(short, { key: 'z', ctrlKey: true });
+  assert.equal(count('undo'), 1);
+  // A value that does not match the schema is not written.
+  const date = doc.querySelector('#vdd-info-date');
+  date.value = 'gestern';
+  date.dispatchEvent(new w.Event('change', { bubbles: true }));
+  await sleep(50);
+  assert.equal(count('rpc', 'vdd/planMeta'), 1);
+  assert.equal(date.getAttribute('aria-invalid'), 'true');
+  // Escape discards the entry.
+  key(date, { key: 'Escape' });
+  assert.equal(date.value, '2026-01-01');
+  assert.equal(date.getAttribute('aria-invalid'), null);
+
+  // Comments: new one, counter in the title and in the margin.
+  const area = doc.querySelector('#vdd-info-comment-new');
+  area.value = 'Bitte prüfen';
+  area.dispatchEvent(new w.Event('input'));
+  key(area, { key: 'Enter', ctrlKey: true });
+  await sleep(50);
+  assert.equal(sent.find((s) => s.method === 'vdd/planAnnotation').params.text, 'Bitte prüfen');
+  const m2 = JSON.parse(JSON.stringify(m));
+  m2.fragments[str].annotations = [{ dirName: '@Note', dir: m.fragments[str].dir + '/@Note', itemLevel: false, file: 'text.md', text: 'Bitte prüfen', severity: null }];
+  receive({ type: 'update', model: m2 });
+  assert.equal(doc.querySelector('[data-area="comments"] .vdd-area-count').textContent, '1');
+  assert.ok(doc.querySelector(`#editor [data-index="${str}"] .vdd-annotation-badge`), 'badge in the margin');
+  assert.equal(doc.querySelector('.vdd-info-comment-text').textContent, 'Bitte prüfen');
+
+  // An object counts as the fragment with the cursor when it is clicked.
+  const diagram = m.fragments.findIndex((f: any) => f.kind === 'diagram');
+  doc.querySelector(`#editor [data-index="${diagram}"] .vdd-foreign`).dispatchEvent(new w.MouseEvent('mousedown', { bubbles: true }));
+  assert.equal(doc.querySelector('.vdd-dock-where b').textContent, m.fragments[diagram].alias);
+  assert.ok(doc.querySelector('[data-tool="bold"]').disabled);
+
+  // Outside the layout mode the arrow keys move nothing; in it they do.
+  const title = () => doc.querySelector('[data-area="relations"] .vdd-area-toggle');
+  key(title(), { key: 'ArrowUp' });
+  assert.deepEqual(areas('right'), ['meta', 'relations']);
+  const alt = (k: string) => key(doc, { key: k, code: `Key${k.toUpperCase()}`, altKey: true });
+  alt('l');
+  assert.ok(doc.body.classList.contains('vdd-layout-mode'));
+  assert.ok(doc.querySelector('#editor').inert);
+  key(title(), { key: 'ArrowUp' });
+  assert.deepEqual(areas('right'), ['relations', 'meta']);
+  key(title(), { key: 'ArrowLeft' });
+  assert.deepEqual(areas('bottom'), ['comments', 'relations']);
+  // No command reaches the locked text.
+  const plans = count('rpc');
+  key(doc, { key: 'ArrowUp', altKey: true });
+  assert.equal(count('rpc'), plans);
+  key(doc, { key: 'Escape' });
+  assert.ok(!doc.body.classList.contains('vdd-layout-mode'));
+  assert.ok(!doc.querySelector('#editor').inert);
+  const last = () => sent.filter((s) => s.type === 'layout').at(-1).layout;
+  assert.equal(last().docks.bottom.join(), 'comments,relations');
+
+  // Discard restores the layout from before the mode, also after a reset.
+  alt('l');
+  const [reset, discard] = doc.querySelectorAll('.vdd-layout-bar > button');
+  click(reset);
+  assert.deepEqual(areas('right'), ['meta', 'relations', 'comments']);
+  click(discard);
+  assert.deepEqual(areas('bottom'), ['comments', 'relations']);
+
+  // Alt+R shows and hides the info areas together.
+  alt('r');
+  assert.equal(doc.querySelectorAll('.vdd-dock-right, .vdd-dock-bottom').length, 0);
+  assert.equal(last().infoOff, true);
+  alt('r');
+  assert.deepEqual(areas('right'), ['meta']);
+
+  // Narrow window: strips at the sides, the stored layout is unchanged.
+  const stored = count('layout');
+  w.innerWidth = 500;
+  w.dispatchEvent(new w.Event('resize'));
+  assert.equal(doc.querySelectorAll('.vdd-dock-strip').length, 2);
+  assert.equal(count('layout'), stored);
 });

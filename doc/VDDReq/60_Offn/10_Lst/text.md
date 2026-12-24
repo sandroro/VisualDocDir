@@ -2,7 +2,6 @@
 2. **Projektvorlage**: Wie ein neues DocDir-Repository (Flake mit DocDir-Input) im abgeschotteten Netz initialisiert wird, ist mit der vorhandenen Infrastruktur (Bitbucket, Hydra) abzustimmen.
 3. **DOORS-Import**: VisualDocDir bindet DocDirs DOORS-Import an; die Daten liefert normalerweise DocDirs Gather-Dienst (Branch `data/doors-<Name>`). Getestet ist mit Beispieldaten im Format von `gather-doors` (`tools/doors-sample`); ein Test mit einer echten Aufzeichnung steht aus. `gather-doors` direkt aus VisualDocDir braucht DocDirs DOORS-Client (`wine-doors` mit DOORS-Installer) im Nix-Store; ob er ins Offline-Image gehört, ist zu prüfen.
 4. **Feste WebView2-Version**: Die Firewall-Regel (ENV-008) erfasst das WebView2 der Windows-Laufzeit nicht, weil eine Regel dafür jedes Programm träfe, das sie nutzt. Optional soll das Standalone-Paket eine feste WebView2-Version (Fixed Version Runtime, rund 180 MB) mitbringen können, die das Firewall-Skript dann gezielt sperrt; der Nachweis der Verbindungen unter Windows (Process Monitor) steht aus.
-5. **Info-Panel und Layout-Modus** (EDT-023, EDT-024): Vor der Umsetzung zu bestätigen sind vier Vorschläge: zunächst nur andocken, keine schwebenden Bereiche; die Gliederung gehört ins Layout; Meta, Relationen und Kommentare sind drei einzelne Bereiche; Nummer, Kürzel und Zähler bleiben am Textrand.
 
 **Erledigt:**
 
@@ -15,3 +14,4 @@
 - **Schemata und Vorlagen**: werden mitgeliefert (siehe SCH).
 - **Zusammenarbeit**: nur über Git (siehe COL).
 - **Fenster der Standalone-Anwendung**: Tauri (WebView2) mit dem Feature `tauri`; es braucht zum Bauen eine MinGW-w64-Toolchain. Ohne das Feature öffnet `vdd-app` den Editor in Edge/Chromium im App-Modus; Kern, Server und Editor sind in beiden Fällen dieselben.
+- **Info-Panel und Layout-Modus** (EDT-023, EDT-024): Bereiche lassen sich andocken, schweben aber nicht; die Gliederung gehört ins Layout; Meta, Relationen und Kommentare sind drei einzelne Bereiche; Nummer, Kürzel und Zähler bleiben am Textrand.

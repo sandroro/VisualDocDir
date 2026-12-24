@@ -164,26 +164,35 @@ export function siblings(m: DocumentModel, index: number): number[] {
 }
 
 export async function run(ctx: Context, plan: Promise<Plan>): Promise<void> {
+  await tryRun(ctx, plan);
+}
+
+/** Runs a plan with a confirmation (`message`); false if it failed or was cancelled. */
+export async function tryRun(ctx: Context, plan: Promise<Plan>, message?: string): Promise<boolean> {
   ctx.flush();
   try {
-    if (await execute(ctx, await plan)) done(ctx);
+    if (!(await execute(ctx, await plan))) return false;
+    done(ctx, message);
+    return true;
   } catch (e) {
     toast((e as Error).message, true);
+    return false;
   }
 }
 
 /** Confirmation with an undo button (EDT-013). */
-function done(ctx: Context): void {
+function done(ctx: Context, message?: string): void {
   const { t } = ctx;
-  toast(t('Structure changed.', 'Struktur geändert.'), false, { label: t('Undo', 'Rückgängig'), run: () => void undoStructure(ctx) });
+  toast(message ?? t('Structure changed.', 'Struktur geändert.'), false, { label: t('Undo', 'Rückgängig'), run: () => void undoStructure(ctx) });
 }
 
 /** Undoes the last structure operation. */
 export async function undoStructure(ctx: Context): Promise<void> {
   const { t } = ctx;
+  ctx.flush();
   try {
     const undone = await rpc.undoStructure();
-    toast(undone ? t('Structure change undone.', 'Strukturänderung rückgängig gemacht.') : t('Nothing to undo.', 'Nichts rückgängig zu machen.'));
+    toast(undone ? t('Change undone.', 'Änderung rückgängig gemacht.') : t('Nothing to undo.', 'Nichts rückgängig zu machen.'));
   } catch (e) {
     toast((e as Error).message, true);
   }

@@ -151,7 +151,7 @@ export interface ObjectType {
 
 /** Messages from the host to the editor. */
 export type HostMessage =
-  | { type: 'load'; model: DocumentModel; lang: string; keybindings?: Record<string, string> }
+  | { type: 'load'; model: DocumentModel; lang: string; keybindings?: Record<string, string>; /** Stored layout of the areas (EDT-024). */ layout?: unknown }
   /** Own shortcuts changed (EDT-019, setting visualdocdir.editor.keybindings). */
   | { type: 'keybindings'; map: Record<string, string> }
   | { type: 'update'; model: DocumentModel; focus?: string }
@@ -193,7 +193,9 @@ export type EditorMessage =
   /** Shows the DocDir HTML export, at fragment `urn` (EDT-015). */
   | { type: 'showDocDir'; urn: string | null }
   /** Opens the setting of the shortcuts (EDT-019). */
-  | { type: 'customizeKeys' };
+  | { type: 'customizeKeys' }
+  /** Stores the layout of the areas per user (EDT-024). */
+  | { type: 'layout'; layout: unknown };
 
 export interface Host {
   post(msg: EditorMessage): void;

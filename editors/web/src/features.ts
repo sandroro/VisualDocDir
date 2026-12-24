@@ -81,9 +81,13 @@ export function join(dir: string, name: string): string {
 }
 
 /** Writes files through a plan, so that the change can be undone. */
-function writeFiles(ctx: Context, files: [string, string][], focus: string): Promise<void> {
-  const plan = { edits: [], renames: [], creates: files.map(([path, text]) => ({ path, text, data: null })), deletes: [], lineage: [], lineageFile: null, focus };
-  return run(ctx, Promise.resolve(plan as unknown as Plan));
+async function writeFiles(ctx: Context, files: [string, string][], focus: string): Promise<void> {
+  await run(ctx, Promise.resolve(filesPlan(files, [], focus)));
+}
+
+/** Plan that writes files with this content and deletes paths. */
+export function filesPlan(files: [string, string][], deletes: string[] = [], focus: string | null = null): Plan {
+  return { edits: [], renames: [], creates: files.map(([path, text]) => ({ path, text, data: null })), deletes, lineage: [], lineageFile: null, focus } as unknown as Plan;
 }
 
 function placementFor(f: DocFragment): Placement {
@@ -211,8 +215,7 @@ export function showAnnotations(ctx: Ctx, f: DocFragment): void {
       del.addEventListener('click', async () => {
         if (!(await confirm(t('Delete comment', 'Kommentar löschen'), a.dirName, t('Delete', 'Löschen'), t('Cancel', 'Abbrechen')))) return;
         close();
-        const plan = { edits: [], renames: [], creates: [], deletes: [a.dir], lineage: [], lineageFile: null, focus: f.dir };
-        await run(ctx, Promise.resolve(plan as unknown as Plan));
+        await run(ctx, Promise.resolve(filesPlan([], [a.dir], f.dir)));
       });
       list.append(
         h(
@@ -898,7 +901,7 @@ export function fragmentMenuItems(ctx: Ctx, index: number): (MenuItem | null)[] 
 }
 
 /** Document-wide actions (toolbar "Document", Alt+D). */
-export function documentMenuItems(ctx: Ctx, extras: { views: MenuItem[]; build: MenuItem[]; showKeys: () => void }): (MenuItem | null)[] {
+export function documentMenuItems(ctx: Ctx, extras: { views: MenuItem[]; build: MenuItem[]; layout: MenuItem[]; showKeys: () => void }): (MenuItem | null)[] {
   const { t } = ctx;
   const m = ctx.model();
   const root = m.fragments[0];
@@ -912,6 +915,8 @@ export function documentMenuItems(ctx: Ctx, extras: { views: MenuItem[]; build: 
     { label: t('Preview', 'Vorschau'), hint: key(ctx, 'preview'), run: () => showPreview(ctx) },
     { label: t('DocDir HTML view', 'DocDir-HTML-Ansicht'), hint: key(ctx, 'docdir.view'), run: () => ctx.showDocDir(null) },
     { label: t('DocDir build', 'DocDir-Build'), hint: key(ctx, 'build.menu'), run: () => {}, submenu: () => extras.build },
+    null,
+    ...extras.layout,
     null,
     { label: t('Keyboard shortcuts…', 'Tastenkürzel…'), hint: key(ctx, 'keys.help'), run: () => extras.showKeys() },
   ];

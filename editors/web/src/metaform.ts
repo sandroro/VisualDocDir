@@ -11,7 +11,7 @@ import * as rpc from './rpc';
 import { Plan, run } from './structure';
 import type { DocFragment } from './types';
 
-interface FormField {
+export interface FormField {
   key: string;
   values: string[];
   pattern: string | null;
@@ -21,7 +21,7 @@ interface FormField {
   value: unknown;
 }
 
-interface MetaForm {
+export interface MetaForm {
   fields: FormField[];
   schemas: { prefix: string; namespace: string; declared: boolean; docUrn: string | null; docDir: string | null }[];
   itemType: string | null;
@@ -165,7 +165,7 @@ export function relLabel(t: T, rel: string | null): string {
   return rel ? label(t, REL_LABELS, rel, rel) : t('link', 'Link');
 }
 
-function valueText(v: unknown): string {
+export function valueText(v: unknown): string {
   if (v === null || v === undefined) return '';
   if (Array.isArray(v)) return v.map(String).join(', ');
   if (typeof v === 'object') return JSON.stringify(v);
@@ -197,6 +197,102 @@ function segmented(t: T, fd: FormField): boolean {
   return fd.values.length <= 4 && fd.values.reduce((n, v) => n + valueLabel(t, fd.key, v).length, 0) <= 20;
 }
 
+/**
+ * Input of one field. It fires `change` when a value is chosen or a text is
+ * left, also for the segmented control (the info panel saves then, EDT-023).
+ */
+export function fieldControl(t: T, form: MetaForm, fd: FormField, prefix: string): { el: HTMLElement; read: () => string; focus: HTMLElement } {
+  const initial = valueText(fd.value);
+  const id = `${prefix}-${fd.key.replace(/[^A-Za-z0-9]/g, '-')}`;
+  if (fd.complex) {
+    const el = h('span', { class: 'vdd-hint', id }, initial ? t('structured – edit in the source (meta file)', 'strukturiert – im Quelltext bearbeiten (Metadatei)') : '–');
+    return { el, read: () => initial, focus: el };
+  }
+  if (fd.key === 'view') {
+    const boxes = form.views.map((v) => {
+      const b = h('input', { type: 'checkbox', value: v, id: `${id}-${v.replace(/[^A-Za-z0-9]/g, '-')}` });
+      b.checked = Array.isArray(fd.value) ? (fd.value as unknown[]).includes(v) : fd.value === v;
+      return b;
+    });
+    const extra = h('input', { type: 'text', id, placeholder: t('new views, comma separated', 'neue Views, mit Komma getrennt') });
+    const el = h('div', { class: 'vdd-meta-views' }, ...boxes.map((b) => h('label', { class: 'vdd-meta-check' }, b, b.value)), extra);
+    return {
+      el,
+      read: () => [...boxes.filter((b) => b.checked).map((b) => b.value), ...extra.value.split(',').map((s) => s.trim()).filter(Boolean)].join(', '),
+      focus: boxes[0] ?? extra,
+    };
+  }
+  if (fd.values.length && !fd.multiple && segmented(t, fd)) {
+    let current = initial;
+    const buttons = fd.values.map((v) => {
+      const b = h('button', { type: 'button', role: 'radio', 'aria-checked': String(v === current) }, valueLabel(t, fd.key, v));
+      b.title = v;
+      b.addEventListener('click', () => {
+        // Clicking the chosen value again clears the field.
+        current = current === v ? '' : v;
+        for (const [i, x] of buttons.entries()) x.setAttribute('aria-checked', String(fd.values[i] === current));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      return b;
+    });
+    const el = h('div', { class: 'vdd-segmented', role: 'radiogroup', id, 'aria-label': fieldLabel(t, fd.key) }, ...buttons);
+    if (initial && !fd.values.includes(initial)) el.append(h('span', { class: 'vdd-hint' }, initial));
+    return { el, read: () => current, focus: buttons[0] };
+  }
+  if (fd.values.length && !fd.multiple) {
+    const sel = h('select', { id }, h('option', { value: '' }, t('not set', 'nicht festgelegt')), ...fd.values.map((v) => h('option', { value: v }, valueLabel(t, fd.key, v))));
+    if (initial && !fd.values.includes(initial)) sel.append(h('option', { value: initial }, initial));
+    sel.value = initial;
+    sel.classList.toggle('vdd-unset', !sel.value);
+    sel.addEventListener('change', () => sel.classList.toggle('vdd-unset', !sel.value));
+    return { el: sel, read: () => sel.value, focus: sel };
+  }
+  const long = /rationale|desc/.test(fd.key);
+  const input = long ? h('textarea', { id, rows: '2' }) : h('input', { type: 'text', id });
+  input.value = initial;
+  if (fd.multiple) input.setAttribute('placeholder', t('comma separated', 'mit Komma getrennt'));
+  else if (fd.key === 'req:rationale') input.setAttribute('placeholder', t('Why is this required?', 'Warum wird das gefordert?'));
+  else if (fd.key === 'date') input.setAttribute('placeholder', 'JJJJ-MM-TT');
+  else if (fd.pattern) input.setAttribute('placeholder', fd.pattern);
+  if (fd.key === 'type') {
+    const list = h('datalist', { id: `${id}-list` }, ...(form.types ?? []).map((s) => h('option', { value: s.value }, s.name ?? s.value)));
+    input.setAttribute('list', list.id);
+    const hint = h('span', { class: 'vdd-hint' });
+    const update = () => (hint.textContent = typeName(form.types, input.value.trim()) ?? '');
+    input.addEventListener('input', update);
+    update();
+    return { el: h('div', { class: 'vdd-meta-type' }, input, hint, list), read: () => input.value.trim(), focus: input };
+  }
+  return { el: input, read: () => input.value.trim(), focus: input };
+}
+
+/** Value of a field for `vdd/planMeta` from the text of its input. */
+export function fieldValue(fd: FormField, text: string): unknown {
+  return fd.multiple || fd.key === 'view' ? text.split(',').map((s) => s.trim()).filter(Boolean) : text || null;
+}
+
+/** Message if a text does not match the pattern of its field. */
+export function fieldError(t: T, fd: FormField, text: string): string | null {
+  if (!fd.pattern || !text || fd.multiple || new RegExp(`^(?:${fd.pattern})$`).test(text)) return null;
+  return t(`${fieldLabel(t, fd.key)}: value does not match ${fd.pattern}`, `${fieldLabel(t, fd.key)}: Wert passt nicht zum Muster ${fd.pattern}`);
+}
+
+/** Fields for a short form (EDT-023): the groups in use, general ones only if usual or set. */
+export function shortFields(form: MetaForm): FormField[] {
+  const type = valueText(form.fields.find((x) => x.key === 'type')?.value) || null;
+  const groups = visibleGroups(form, type);
+  const own = typeSchema(form.types, type);
+  // As in the dialog: the schema of the type, other schemas, then the usual general fields.
+  const rank = (fd: FormField) => {
+    const p = prefixOf(fd.key);
+    if (p) return p === own ? 0 : 1;
+    return GENERAL_SHOWN.includes(fd.key) ? 2 + GENERAL_SHOWN.indexOf(fd.key) : 2 + GENERAL_SHOWN.length;
+  };
+  return orderFields(form.fields)
+    .filter((fd) => !fd.complex && groups.has(prefixOf(fd.key)) && (prefixOf(fd.key) !== '' || GENERAL_SHOWN.includes(fd.key) || !!valueText(fd.value)))
+    .sort((a, b) => rank(a) - rank(b));
+}
+
 /** Meta data dialog of a fragment (EDT-009, STR-005, SCH-003, REF-004). */
 export async function metaForm(ctx: Ctx, f: DocFragment): Promise<void> {
   const { t } = ctx;
@@ -215,69 +311,7 @@ export async function metaForm(ctx: Ctx, f: DocFragment): Promise<void> {
     const body = h('div', { class: 'vdd-meta-body' });
 
     // ------------------------------------------------------------ fields
-    const control = (fd: FormField): { el: HTMLElement; read: () => string; focus: HTMLElement } => {
-      const initial = valueText(fd.value);
-      const id = `vdd-meta-${fd.key.replace(/[^A-Za-z0-9]/g, '-')}`;
-      if (fd.complex) {
-        const el = h('span', { class: 'vdd-hint', id }, initial ? t('structured – edit in the source (meta file)', 'strukturiert – im Quelltext bearbeiten (Metadatei)') : '–');
-        return { el, read: () => initial, focus: el };
-      }
-      if (fd.key === 'view') {
-        const boxes = form.views.map((v) => {
-          const b = h('input', { type: 'checkbox', value: v });
-          b.checked = Array.isArray(fd.value) ? (fd.value as unknown[]).includes(v) : fd.value === v;
-          return b;
-        });
-        const extra = h('input', { type: 'text', id, placeholder: t('new views, comma separated', 'neue Views, mit Komma getrennt') });
-        const el = h('div', { class: 'vdd-meta-views' }, ...boxes.map((b) => h('label', { class: 'vdd-meta-check' }, b, b.value)), extra);
-        return {
-          el,
-          read: () => [...boxes.filter((b) => b.checked).map((b) => b.value), ...extra.value.split(',').map((s) => s.trim()).filter(Boolean)].join(', '),
-          focus: boxes[0] ?? extra,
-        };
-      }
-      if (fd.values.length && !fd.multiple && segmented(t, fd)) {
-        let current = initial;
-        const buttons = fd.values.map((v) => {
-          const b = h('button', { type: 'button', role: 'radio', 'aria-checked': String(v === current) }, valueLabel(t, fd.key, v));
-          b.title = v;
-          b.addEventListener('click', () => {
-            // Clicking the chosen value again clears the field.
-            current = current === v ? '' : v;
-            for (const [i, x] of buttons.entries()) x.setAttribute('aria-checked', String(fd.values[i] === current));
-          });
-          return b;
-        });
-        const el = h('div', { class: 'vdd-segmented', role: 'radiogroup', id, 'aria-label': fieldLabel(t, fd.key) }, ...buttons);
-        if (initial && !fd.values.includes(initial)) el.append(h('span', { class: 'vdd-hint' }, initial));
-        return { el, read: () => current, focus: buttons[0] };
-      }
-      if (fd.values.length && !fd.multiple) {
-        const sel = h('select', { id }, h('option', { value: '' }, t('not set', 'nicht festgelegt')), ...fd.values.map((v) => h('option', { value: v }, valueLabel(t, fd.key, v))));
-        if (initial && !fd.values.includes(initial)) sel.append(h('option', { value: initial }, initial));
-        sel.value = initial;
-        sel.classList.toggle('vdd-unset', !sel.value);
-        sel.addEventListener('change', () => sel.classList.toggle('vdd-unset', !sel.value));
-        return { el: sel, read: () => sel.value, focus: sel };
-      }
-      const long = /rationale|desc/.test(fd.key);
-      const input = long ? h('textarea', { id, rows: '2' }) : h('input', { type: 'text', id });
-      input.value = initial;
-      if (fd.multiple) input.setAttribute('placeholder', t('comma separated', 'mit Komma getrennt'));
-      else if (fd.key === 'req:rationale') input.setAttribute('placeholder', t('Why is this required?', 'Warum wird das gefordert?'));
-      else if (fd.key === 'date') input.setAttribute('placeholder', 'JJJJ-MM-TT');
-      else if (fd.pattern) input.setAttribute('placeholder', fd.pattern);
-      if (fd.key === 'type') {
-        const list = h('datalist', { id: `${id}-list` }, ...(form.types ?? []).map((s) => h('option', { value: s.value }, s.name ?? s.value)));
-        input.setAttribute('list', list.id);
-        const hint = h('span', { class: 'vdd-hint' });
-        const update = () => (hint.textContent = typeName(form.types, input.value.trim()) ?? '');
-        input.addEventListener('input', update);
-        update();
-        return { el: h('div', { class: 'vdd-meta-type' }, input, hint, list), read: () => input.value.trim(), focus: input };
-      }
-      return { el: input, read: () => input.value.trim(), focus: input };
-    };
+    const control = (fd: FormField) => fieldControl(t, form, fd, 'vdd-meta');
 
     /** Adds a field row (label left, control right) to a grid. */
     const addRow = (grid: HTMLElement, fd: FormField, before: Node | null = null): HTMLElement => {
@@ -468,11 +502,12 @@ export async function metaForm(ctx: Ctx, f: DocFragment): Promise<void> {
         if (fd.complex || !read) continue;
         const v = read();
         if (v === valueText(fd.value)) continue;
-        if (fd.pattern && v && !fd.multiple && !new RegExp(`^(?:${fd.pattern})$`).test(v)) {
-          toast(t(`${fieldLabel(t, fd.key)}: value does not match ${fd.pattern}`, `${fieldLabel(t, fd.key)}: Wert passt nicht zum Muster ${fd.pattern}`), true);
+        const wrong = fieldError(t, fd, v);
+        if (wrong) {
+          toast(wrong, true);
           return;
         }
-        fields[fd.key] = fd.multiple || fd.key === 'view' ? v.split(',').map((s) => s.trim()).filter(Boolean) : v || null;
+        fields[fd.key] = fieldValue(fd, v);
       }
       const cls = classes.value.split(',').map((s) => s.trim()).filter(Boolean);
       const edit = {
