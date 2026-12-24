@@ -5,7 +5,7 @@
 //!
 //! dd:urn:uuid:2579edfe-4caf-4c24-b5de-62253807e71d?rel=implement
 
-/// Page script: the selection in the page, passed on to all open windows.
+/// Page script: the switch in the page, passed on to all open windows.
 pub const THEME_JS: &str = include_str!("theme.js");
 
 /// Colours of the app's own pages, light.
@@ -62,22 +62,50 @@ pub fn root_attribute(theme: &str) -> String {
 pub fn css() -> String {
     let dark = |root: &str| format!("{root} {{ {DARK} }}{}", DARK_RULES.replace("ROOT", root));
     format!(
-        ":root {{ color-scheme: light; {LIGHT} }}\n@media screen and (prefers-color-scheme: dark) {{\n{}}}\n@media screen {{\n{}}}\n.vdd-theme {{ font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 0.1rem 0.2rem; }}\n",
+        ":root {{ color-scheme: light; {LIGHT} }}\n@media screen and (prefers-color-scheme: dark) {{\n{}}}\n@media screen {{\n{}}}\n{SWITCH}",
         dark(":root:not([data-theme])"),
         dark(":root[data-theme=\"dark\"]")
     )
 }
 
-/// The selection for the bar of a page.
-pub fn select(theme: &str, de: bool) -> String {
+/// Style of the switch: three buttons, the chosen one filled.
+const SWITCH: &str = "
+.vdd-theme { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; font: 0.8rem system-ui, 'Segoe UI', sans-serif; white-space: nowrap; }
+.vdd-theme button { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.55rem; color: var(--fg); background: var(--bg); cursor: pointer; }
+.vdd-theme button + button { border-left: 1px solid var(--border); }
+.vdd-theme button:hover { background: var(--line); }
+.vdd-theme button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.vdd-theme button[aria-pressed=true] { background: var(--btn); color: #fff; }
+.vdd-theme svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.vdd-theme-corner { float: right; margin: 0 0 0.5rem 1rem; }
+@media (max-width: 48rem) { .vdd-app-bar .vdd-theme span, .src-bar .vdd-theme span { display: none; } }
+@media print { .vdd-theme { display: none; } }
+";
+
+/// The switch "Light / Dark / System" of a page; theme.js makes it work.
+pub fn switch(theme: &str, de: bool) -> String {
+    const SUN: &str = "<circle cx=\"8\" cy=\"8\" r=\"3\"/><path d=\"M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1 1M12 12l1 1M3 13l1-1M12 4l1-1\"/>";
+    const MOON: &str = "<path d=\"M13.5 9.5A6 6 0 0 1 6.5 2.5a6 6 0 1 0 7 7z\"/>";
+    const SCREEN: &str = "<rect x=\"1.5\" y=\"2.5\" width=\"13\" height=\"8.5\" rx=\"1\"/><path d=\"M5.5 14h5M8 11v3\"/>";
     let now = normalize(theme);
-    let (label, names) = if de { ("Darstellung", ["System", "Hell", "Dunkel"]) } else { ("Appearance", ["System", "Light", "Dark"]) };
-    let options: String = ["system", "light", "dark"]
+    let (label, names) = if de {
+        ("Darstellung", [("Hell", "Heller Modus"), ("Dunkel", "Dunkler Modus"), ("System", "Wie das Betriebssystem")])
+    } else {
+        ("Appearance", [("Light", "Light mode"), ("Dark", "Dark mode"), ("System", "As the operating system")])
+    };
+    let buttons: String = [("light", SUN), ("dark", MOON), ("system", SCREEN)]
         .iter()
         .zip(names)
-        .map(|(v, n)| format!("<option value=\"{v}\"{}>{n}</option>", if *v == now { " selected" } else { "" }))
+        .map(|((mode, icon), (name, title))| {
+            format!("<button type=\"button\" data-mode=\"{mode}\" aria-pressed=\"{}\" aria-label=\"{title}\" title=\"{title}\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\">{icon}</svg><span>{name}</span></button>", *mode == now)
+        })
         .collect();
-    format!("<select id=\"vdd-theme\" class=\"vdd-theme\" title=\"{label}\" aria-label=\"{label}\" autocomplete=\"off\">{options}</select>")
+    format!("<div class=\"vdd-theme\" role=\"group\" aria-label=\"{label}\">{buttons}</div>")
+}
+
+/// The switch in the upper right corner of a page without a bar.
+pub fn corner(theme: &str, de: bool) -> String {
+    format!("<div class=\"vdd-theme-corner\">{}</div>", switch(theme, de))
 }
 
 #[cfg(test)]
@@ -108,6 +136,6 @@ mod tests {
         assert_eq!(root_attribute(""), "");
         assert_eq!(root_attribute("\"><script>"), "");
         assert_eq!(root_attribute("dark"), " data-theme=\"dark\"");
-        assert!(select("dunkel", true).contains("value=\"system\" selected"));
+        assert!(switch("dunkel", true).contains("data-mode=\"system\" aria-pressed=\"true\""));
     }
 }

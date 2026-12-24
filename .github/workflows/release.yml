@@ -308,7 +308,7 @@ jobs:
     name: VS Code Marketplace and Open VSX (token check on branches)
     needs: publish
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 75
     env:
       PUBLISH: ${{ github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main') }}
       VSCE_PAT: ${{ secrets.VSCE_PAT }}
@@ -337,9 +337,7 @@ jobs:
         if: env.PUBLISH == 'true'
         run: |
           # Pre-release or not comes from the packages (--pre-release for odd
-          # minor versions). --skip-duplicate makes a re-run after a partial
-          # failure safe.
-          for f in store/*.vsix; do
-            if [ -n "$VSCE_PAT" ]; then vsce publish --packagePath "$f" --skip-duplicate; fi
-            if [ -n "$OVSX_PAT" ]; then ovsx publish "$f" --skip-duplicate; fi
-          done
+          # minor versions). Waits until every package is public and fails
+          # otherwise; a re-run skips what the stores have already.
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+          node tools/release/stores.mjs publish store "$version"

@@ -134,5 +134,6 @@
   "Search the fragment to link: name, path or ID": "Fragment für den Link suchen: Name, Pfad oder ID",
   "Register and build": "Eintragen und bauen",
   "The document {0} is not registered in the collection ({1}), so DocDir cannot build it. Register it now?": "Das Dokument {0} ist nicht in der Collection ({1}) eingetragen, daher kann DocDir es nicht bauen. Jetzt eintragen?",
+  "[VisualDocDir] Something the build needs is missing in the offline mode. Run \"docker pull {0}\" once with network (or load the image with \"docker load\") and set visualdocdir.build.dockerImage to \"auto\".": "[VisualDocDir] Im Offline-Modus fehlt etwas, das der Build braucht. Einmal mit Netz „docker pull {0}“ ausführen (oder das Image mit „docker load“ laden) und visualdocdir.build.dockerImage auf „auto“ stellen.",
   "[VisualDocDir] No build messages: the document builds without warnings.": "[VisualDocDir] Keine Build-Meldungen: Das Dokument baut ohne Warnungen."
 }
