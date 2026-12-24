@@ -27,3 +27,5 @@ try {
   $env:PATH = $path
   Remove-Item -Recurse -Force $stub
 }
+# Not the exit code of the last call, which failed on purpose.
+exit 0
