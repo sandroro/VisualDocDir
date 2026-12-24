@@ -2,7 +2,7 @@ Rechts neben dem Text stehen **Meta**, **Relationen** und **Kommentare** des Ele
 
 - **Meta:** Auswahlfelder gelten sofort, Textfelder beim Verlassen oder mit Enter; **Esc** verwirft die Eingabe. Passt ein Wert nicht zum Schema, wird das Feld rot und nichts geschrieben. „Alle Metadaten…“ öffnet den vollständigen Dialog, etwa für Elementart und Klassen.
 - **Relationen:** Eigene Relationen lassen sich hinzufügen und mit ✕ entfernen, eingehende werden angezeigt. Ein Klick auf das Ziel springt dorthin.
-- **Kommentare:** schreiben, bearbeiten und löschen; **Strg+Enter** speichert. Ein angefangener Kommentar bleibt beim Element, solange der Editor offen ist.
+- **Kommentare:** mit Autor und Zeitpunkt; schreiben, bearbeiten und löschen; **Strg+Enter** speichert. Ein angefangener Kommentar bleibt beim Element, solange der Editor offen ist.
 
 Jede Änderung ist ein eigener Schritt für **Strg+Z**. Text-, Struktur- und Panel-Änderungen werden in der umgekehrten Reihenfolge der Eingabe zurückgenommen. Importierte Elemente sind nur lesbar.
 

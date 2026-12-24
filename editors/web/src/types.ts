@@ -104,6 +104,10 @@ export interface DocAnnotation {
   file: string | null;
   text: string;
   severity: string | null;
+  /** Missing in comments without them (older ones, build annotations). */
+  author?: string | null;
+  /** Day or UTC time (`2026-12-24T09:14:40Z`). */
+  date?: string | null;
 }
 
 export interface DocReference {

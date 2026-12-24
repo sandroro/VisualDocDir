@@ -177,8 +177,35 @@ fn meta_copy_and_annotations() {
 
     // Annotation as a comment.
     let ws = Workspace::open(&base);
-    apply(&ops::plan_annotation(&ws, by_alias(&ws, "B"), "Bitte prüfen.", false).unwrap()).unwrap();
-    assert_eq!(text(&doc.join("50_B/@Note/text.md")), "Bitte prüfen.\n");
+    let plan = ops::plan_annotation(&ws, by_alias(&ws, "B"), "Bitte prüfen.", false, Some("Kim: O'Neil")).unwrap();
+    apply(&plan).unwrap();
+    let dir = plan.creates[0].path.parent().unwrap().to_path_buf();
+    assert_eq!(text(&dir.join("text.md")), "Bitte prüfen.\n");
+    // Named after the time with a random suffix; valid on Windows, too.
+    let name = dir.file_name().unwrap().to_str().unwrap();
+    assert!(regex::Regex::new(r"^@Note_\d{8}T\d{6}Z-[0-9a-f]{4}$").unwrap().is_match(name), "{name}");
+
+    // Two branches comment the same fragment: no common file (COL-005).
+    let id = by_alias(&ws, "B");
+    let paths: std::collections::HashSet<_> = (0..20)
+        .flat_map(|_| ops::plan_annotation(&ws, id, "x", false, None).unwrap().creates)
+        .map(|c| c.path)
+        .collect();
+    assert!(paths.len() > 36, "names differ within a second: {}", paths.len());
+
+    // Older comments keep their name and come first; author and time are read.
+    for (n, t) in [("@Note", "Alt 1\n"), ("@Note2", "Alt 2\n")] {
+        fs::create_dir_all(doc.join("50_B").join(n)).unwrap();
+        fs::write(doc.join("50_B").join(n).join("text.md"), t).unwrap();
+    }
+    let ws = Workspace::open(&base);
+    let model = vdd_core::document::document_model(&ws, ws.get(by_alias(&ws, "B")).parent.unwrap(), "de");
+    let notes = &model.fragments.iter().find(|f| f.alias == "B").unwrap().annotations;
+    assert_eq!(notes.iter().map(|a| a.text.trim()).collect::<Vec<_>>(), ["Alt 1", "Alt 2", "Bitte prüfen."]);
+    assert_eq!(notes[2].author.as_deref(), Some("Kim: O'Neil"));
+    let date = notes[2].date.as_deref().unwrap();
+    assert_eq!(date.chars().filter(|c| !"-:".contains(*c)).collect::<String>(), name[6..22]);
+    assert_eq!((&notes[0].author, &notes[0].date), (&None, &None));
 
     let ws = Workspace::open(&base);
     assert_eq!(errors(&ws), Vec::<String>::new());

@@ -15,7 +15,7 @@ import { blocksToMarkdown, markdownToBlocks, Originals } from './convert';
 import { h, menu, MenuItem, modal, toast } from './dialog';
 import * as features from './features';
 import { editHtmlTable, editTable, findHtmlTable, parseCsv, parseMarkdownTable, serializeMarkdownTable } from './tables';
-import { NavPane, nextComment } from './nav';
+import { commentInfo, NavPane, nextComment } from './nav';
 import { parse, serializeBody } from './markdown';
 import { isPicture, objectType, setObjectTypes } from './objects';
 import { pickTarget } from './picker';
@@ -258,7 +258,7 @@ function fillFrame(dom: HTMLElement, index: number) {
   if (f.annotations.length) {
     const level = features.annotationLevel(f.annotations);
     const b = el('button', `vdd-annotation-badge vdd-sev-${level}`, `💬 ${f.annotations.length}`);
-    b.title = f.annotations.map((a) => `${a.dirName}${a.severity ? ` (${a.severity})` : ''}: ${a.text.trim().split('\n')[0]}`).join('\n');
+    b.title = f.annotations.map((a) => `${commentInfo(t, a)}${a.severity ? ` (${a.severity})` : ''}: ${a.text.trim().split('\n')[0]}`).join('\n');
     b.addEventListener('click', () => features.showAnnotations(ctx, f));
     margin.append(b);
   }

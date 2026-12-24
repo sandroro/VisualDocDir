@@ -198,7 +198,8 @@ impl State {
     }
 
     pub fn plan_annotation(&self, p: &AnnotationParams) -> Result<Plan, String> {
-        ops::plan_annotation(&self.ws, self.fragment_at(&p.dir)?, &p.text, p.item_level).map_err(|e| self.localize_ops(e))
+        let author = ops::git_user(&p.dir);
+        ops::plan_annotation(&self.ws, self.fragment_at(&p.dir)?, &p.text, p.item_level, author.as_deref()).map_err(|e| self.localize_ops(e))
     }
 
     pub fn plan_table_list(&self, p: &DirParams, c: Convert) -> Result<Plan, String> {
