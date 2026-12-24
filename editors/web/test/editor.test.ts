@@ -1286,7 +1286,7 @@ test('comment navigation and comment list (EDT-018)', async (t) => {
   for (const f of m.fragments) f.annotations = [];
   const a = m.fragments.findIndex((f: any) => f.alias === 'STR-001');
   const b = m.fragments.findIndex((f: any) => f.alias === 'STR-007');
-  m.fragments[a].annotations = [ann('Bitte prüfen', null)];
+  m.fragments[a].annotations = [{ ...ann('Bitte prüfen', null), author: 'Kim', date: '2026-12-24T09:14:40Z' }];
   m.fragments[b].annotations = [ann('Link kaputt', 'err'), ann('Hinweis', 'warning')];
   let receive: (msg: any) => void = () => {};
   w.vddHost = { post: () => {}, onMessage: (cb: any) => (receive = cb) };
@@ -1300,6 +1300,9 @@ test('comment navigation and comment list (EDT-018)', async (t) => {
   // List in the navigation pane, filterable by severity.
   const entries = () => Array.from(doc.querySelectorAll('.vdd-comment-entry')) as any[];
   assert.equal(entries().length, 3);
+  // Author and time; comments without them stay as they are (EDT-011).
+  assert.match(entries()[0].querySelector('.vdd-comment-info').textContent, /^Kim · 2[34]\.12\.2026, \d\d:\d\d$/);
+  assert.equal(entries()[1].querySelector('.vdd-comment-info'), null);
   assert.ok(entries()[1].classList.contains('vdd-sev-error'));
   assert.ok(entries()[1].textContent.includes('Link kaputt'));
   const filter = doc.querySelector('.vdd-comments-filter');
@@ -1930,8 +1933,9 @@ test('info panel follows the cursor, edits with plans; layout mode (EDT-023, EDT
   await sleep(50);
   assert.equal(sent.find((s) => s.method === 'vdd/planAnnotation').params.text, 'Bitte prüfen');
   const m2 = JSON.parse(JSON.stringify(m));
-  m2.fragments[str].annotations = [{ dirName: '@Note', dir: m.fragments[str].dir + '/@Note', itemLevel: false, file: 'text.md', text: 'Bitte prüfen', severity: null }];
+  m2.fragments[str].annotations = [{ dirName: '@Note', dir: m.fragments[str].dir + '/@Note', itemLevel: false, file: 'text.md', text: 'Bitte prüfen', severity: null, author: 'Kim', date: '2026-12-24' }];
   receive({ type: 'update', model: m2 });
+  assert.equal(doc.querySelector('.vdd-info-comment-head span').textContent, 'Kim · 2026-12-24', 'author and date (EDT-011)');
   assert.equal(doc.querySelector('[data-area="comments"] .vdd-area-count').textContent, '1');
   assert.ok(doc.querySelector(`#editor [data-index="${str}"] .vdd-annotation-badge`), 'badge in the margin');
   assert.equal(doc.querySelector('.vdd-info-comment-text').textContent, 'Bitte prüfen');

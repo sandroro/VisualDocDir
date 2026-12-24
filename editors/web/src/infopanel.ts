@@ -7,7 +7,7 @@ import { h, toast } from './dialog';
 import type { Ctx } from './features';
 import * as features from './features';
 import { FormField, fieldControl, fieldError, fieldLabel, fieldValue, MetaForm, metaForm, relLabel, shortFields, valueText } from './metaform';
-import { commentLevel, CommentLevel } from './nav';
+import { commentInfo, commentLevel, CommentLevel } from './nav';
 import { pickTarget } from './picker';
 import * as rpc from './rpc';
 import { Plan, tryRun } from './structure';
@@ -259,7 +259,7 @@ export class InfoPanel {
     const { t } = this;
     const level = commentLevel(a.severity);
     const names = { error: t('Error', 'Fehler'), warning: t('Warning', 'Warnung'), note: t('Note', 'Hinweis') };
-    const head = h('div', { class: 'vdd-info-comment-head' }, h('span', { title: a.dirName }, a.severity ? `${names[level]} · ${a.dirName}` : a.dirName));
+    const head = h('div', { class: 'vdd-info-comment-head' }, h('span', { title: a.dirName }, a.severity ? `${names[level]} · ${commentInfo(t, a)}` : commentInfo(t, a)));
     if (!readOnly) {
       const edit = iconButton('✎', t('Edit comment', 'Kommentar bearbeiten'));
       edit.addEventListener('click', () => {

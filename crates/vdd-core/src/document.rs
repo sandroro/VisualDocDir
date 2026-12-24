@@ -122,6 +122,9 @@ pub struct DocAnnotation {
     pub text: String,
     /// `log:severity` of build annotations (`warning`, `err`, `crit`, …).
     pub severity: Option<String>,
+    /// `author` and `date` (day or UTC time) of `meta.yaml`; missing in older comments.
+    pub author: Option<String>,
+    pub date: Option<String>,
 }
 
 /// Target of a reference fragment with the included text.
@@ -163,18 +166,21 @@ fn origin_url(a: &crate::model::Annotation) -> Option<String> {
 fn annotation(a: &crate::model::Annotation) -> DocAnnotation {
     let file = ["text.md", "text.txt"].into_iter().find(|f| a.dir.join(f).is_file());
     let text = file.and_then(|f| std::fs::read_to_string(a.dir.join(f)).ok()).unwrap_or_default();
-    let severity = ["meta.yaml", "meta.json"]
+    let meta = ["meta.yaml", "meta.json"]
         .iter()
         .find_map(|m| std::fs::read_to_string(a.dir.join(m)).ok())
         .and_then(|s| serde_yaml::from_str::<serde_yaml::Mapping>(&s).ok())
-        .and_then(|m| m.get("log:severity").and_then(|v| v.as_str()).map(str::to_string));
+        .unwrap_or_default();
+    let field = |k: &str| meta.get(k).and_then(|v| v.as_str()).map(str::to_string);
     DocAnnotation {
         dir_name: a.dir_name.clone(),
         dir: a.dir.clone(),
         item_level: a.item_level,
         file: file.map(str::to_string),
         text,
-        severity,
+        severity: field("log:severity"),
+        author: field("author"),
+        date: field("date"),
     }
 }
 

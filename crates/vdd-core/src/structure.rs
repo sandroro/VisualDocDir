@@ -233,10 +233,15 @@ pub fn alias_from_title(title: &str) -> String {
 
 /// Today's date (UTC) as `YYYY-MM-DD`, for `meta.yaml`.
 pub fn today() -> String {
-    let secs = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0);
+    now_utc()[..10].to_string()
+}
+
+/// Date and time (UTC) as `YYYY-MM-DDThh:mm:ssZ`.
+pub(crate) fn now_utc() -> String {
+    utc(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0))
+}
+
+pub(crate) fn utc(secs: u64) -> String {
     // Civil date from days since 1970-01-01 (H. Hinnant's algorithm).
     let z = (secs / 86_400) as i64 + 719_468;
     let era = z.div_euclid(146_097);
@@ -247,7 +252,8 @@ pub fn today() -> String {
     let d = doy - (153 * mp + 2) / 5 + 1;
     let m = if mp < 10 { mp + 3 } else { mp - 9 };
     let y = yoe + era * 400 + i64::from(m <= 2);
-    format!("{y:04}-{m:02}-{d:02}")
+    let s = secs % 86_400;
+    format!("{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}Z", s / 3600, s / 60 % 60, s % 60)
 }
 
 /// Sort prefix of a directory name (`20_Intro` → (20, 2)).
