@@ -7,7 +7,7 @@ import { h, toast } from './dialog';
 import type { Ctx } from './features';
 import * as features from './features';
 import { FormField, fieldControl, fieldError, fieldLabel, fieldValue, MetaForm, metaForm, relLabel, shortFields, valueText } from './metaform';
-import { commentLevel } from './nav';
+import { commentLevel, CommentLevel } from './nav';
 import { pickTarget } from './picker';
 import * as rpc from './rpc';
 import { Plan, tryRun } from './structure';
@@ -20,7 +20,7 @@ export interface InfoContext {
   /** Goes to the fragment an incoming relation comes from. */
   openSource(l: DocFragment['incomingLinks'][number]): void;
   /** Number shown in the title of an area. */
-  count(area: 'relations' | 'comments', n: number): void;
+  count(area: 'relations' | 'comments', n: number, level?: CommentLevel): void;
   /** Whether the meta data can be seen (they are loaded on demand). */
   metaVisible(): boolean;
 }
@@ -223,7 +223,8 @@ export class InfoPanel {
     const { t } = this;
     const f = this.f!;
     const reason = this.readOnly(f);
-    this.ic.count('comments', f.annotations.length);
+    const levels = f.annotations.map((a) => commentLevel(a.severity));
+    this.ic.count('comments', levels.length, (['error', 'warning'] as const).find((l) => levels.includes(l)));
     if (this.editing && !f.annotations.some((a) => a.dir === this.editing!.dir)) this.editing = null;
     keepFocus(this.comments, () => {
       this.comments.textContent = '';

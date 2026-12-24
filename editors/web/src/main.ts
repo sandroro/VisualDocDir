@@ -1439,7 +1439,7 @@ function setupAreas(nav: NavPane) {
       if (i >= 0) jump(i);
       else host.post({ type: 'openFile', dir: l.fromDir, file: l.file, line: l.line });
     },
-    count: (area, n) => layout?.setCount(area, n),
+    count: (area, n, level) => layout?.setCount(area, n, level),
     metaVisible: () => !!layout?.visible('meta'),
   });
   layout = new LayoutManager(

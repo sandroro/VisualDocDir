@@ -4,7 +4,7 @@ Alle Komponenten (Rust-Crates, VS-Code-Extension, Web-Editor) tragen dieselbe Ve
 
 ## Unveröffentlicht
 
-- Info-Panel (EDT-023, #13): Meta, Relationen und Kommentare des Elements am Cursor stehen in Bereichen neben dem Text, bleiben beim Scrollen stehen und lassen sich dort direkt ändern. Alt+R blendet sie ein und aus.
+- Info-Panel (EDT-023, #13): Meta, Relationen und Kommentare des Elements am Cursor stehen in Bereichen neben dem Text, bleiben beim Scrollen stehen und lassen sich dort direkt ändern. Zugeklappte Bereiche zeigen vorhandene Relationen und Kommentare mit einem farbigen Symbol und der Anzahl an. Alt+R blendet sie ein und aus.
 - Layout-Modus (EDT-024, #13): Mit Alt+L lassen sich Navigation, Meta, Relationen und Kommentare links, rechts oder unten andocken, sortieren, in der Größe ändern und ausblenden, auch mit der Tastatur. Das Layout bleibt nach einem Neustart erhalten; das Standardlayout ist wiederherstellbar.
 - Rückgängig (EDT-013): Strg+Z nimmt Text- und Strukturänderungen in der umgekehrten Reihenfolge der Eingabe zurück. Bisher kam immer erst der gesamte Text an die Reihe.
 - In eigenes Fragment umwandeln (STR-018, #16): Tabelle, Bild oder Diagramm am Cursor wird mit Alt+O oder „⋯ → Umwandeln“ ein eigenes Element mit Namen und Beschriftung. Der Text davor behält URN und Links, Objekt und Text danach werden seine Unterelemente. Ein Dialog zeigt vorher, was entsteht und welche Formatierung CSV nicht darstellen kann. Links auf den Text bleiben standardmäßig dort und lassen sich vor dem Ausführen einzeln umhängen; Abbrechen ändert nichts.

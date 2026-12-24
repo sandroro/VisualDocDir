@@ -4,6 +4,14 @@
 // dd:urn:uuid:8d148623-422f-4f03-885c-c25a73b4cd09?rel=implement
 
 import { h } from './dialog';
+import type { CommentLevel } from './nav';
+
+const SVG = 'http://www.w3.org/2000/svg';
+/** Icons of the areas with a counter, drawn in the text colour: two arrows, speech bubble. */
+const ICONS: Record<string, string> = {
+  relations: 'M2 5.5h11M10 2.5l3 3-3 3M14 10.5H3M6 7.5l-3 3 3 3',
+  comments: 'M2.5 2.5h11v8H7.5l-3 3v-3h-2z',
+};
 
 export type Dock = 'left' | 'bottom' | 'right';
 export const DOCKS: Dock[] = ['left', 'bottom', 'right'];
@@ -104,6 +112,7 @@ export class LayoutManager {
   readonly bar: HTMLElement;
   private layout: Layout;
   private before: Layout | null = null;
+  private readonly counts = new Map<string, { n: number; level: CommentLevel }>();
   private readonly boxes = new Map<string, { box: HTMLElement; toggle: HTMLElement; count: HTMLElement }>();
   private built: Built[] = [];
   /** Side docks folded to a strip in a narrow window. */
@@ -259,8 +268,35 @@ export class LayoutManager {
   }
 
   /** Number in the title of an area (0: none). */
-  setCount(id: string, n: number): void {
+  setCount(id: string, n: number, level: CommentLevel = 'note'): void {
+    this.counts.set(id, { n, level });
     this.boxes.get(id)!.count.textContent = n ? String(n) : '';
+    document.querySelectorAll<HTMLElement>(`.vdd-area-badge[data-badge="${id}"]`).forEach((b) => this.fillBadge(b, id));
+    const box = this.boxes.get(id)!.box;
+    this.fillBadge(box.querySelector<HTMLElement>('.vdd-area-badge')!, id);
+  }
+
+  /** Highlighted icon with the number for a folded area that is not empty. */
+  private badge(id: string): HTMLElement {
+    const b = h('span', { class: 'vdd-area-badge', 'data-badge': id });
+    this.fillBadge(b, id);
+    return b;
+  }
+
+  private fillBadge(b: HTMLElement, id: string): void {
+    const { n, level } = this.counts.get(id) ?? { n: 0, level: 'note' };
+    const icon = ICONS[id];
+    b.hidden = !n || !icon;
+    b.className = `vdd-area-badge vdd-badge-${level}`;
+    b.replaceChildren();
+    if (b.hidden) return;
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS(SVG, 'path');
+    path.setAttribute('d', icon);
+    svg.append(path);
+    b.append(svg, String(n));
   }
 
   private fillWhere(e: Element | null): void {
@@ -281,7 +317,7 @@ export class LayoutManager {
     const { t } = this.ctx;
     const mark = h('span', { class: 'vdd-area-mark', 'aria-hidden': 'true' });
     const count = h('span', { class: 'vdd-area-count' });
-    const toggle = h('button', { type: 'button', class: 'vdd-area-toggle' }, mark, a.title, ' ', count);
+    const toggle = h('button', { type: 'button', class: 'vdd-area-toggle' }, mark, a.title, ' ', count, this.badge(a.id));
     const hide = h('button', { type: 'button', class: 'vdd-area-hide', title: t('Hide', 'Ausblenden'), 'aria-label': t(`Hide ${a.title}`, `${a.title} ausblenden`) }, '✕');
     const head = h('div', { class: 'vdd-area-head' }, h('span', { class: 'vdd-area-grip', 'aria-hidden': 'true' }, '⠿'), toggle, hide);
     const body = h('div', { class: 'vdd-area-body' }, a.dom);
@@ -519,7 +555,7 @@ export class LayoutManager {
   private strip(dock: Dock, ids: string[]): HTMLElement {
     const s = h('div', { class: `vdd-dock-strip vdd-dock-strip-${dock}` });
     for (const id of ids) {
-      const b = h('button', { type: 'button', 'aria-expanded': String(this.open === dock) }, this.area(id).title);
+      const b = h('button', { type: 'button', 'aria-expanded': String(this.open === dock) }, this.area(id).title, this.badge(id));
       b.addEventListener('click', () => {
         if (this.open === dock) this.closeStrip();
         else this.reveal(id);

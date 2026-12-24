@@ -1936,6 +1936,21 @@ test('info panel follows the cursor, edits with plans; layout mode (EDT-023, EDT
   assert.ok(doc.querySelector(`#editor [data-index="${str}"] .vdd-annotation-badge`), 'badge in the margin');
   assert.equal(doc.querySelector('.vdd-info-comment-text').textContent, 'Bitte prüfen');
 
+  // Folded, the title shows a highlighted icon in the colour of the worst comment.
+  const badge = () => doc.querySelector('.vdd-area-closed .vdd-area-badge[data-badge="comments"]:not([hidden])');
+  assert.equal(badge(), null, 'open: no icon');
+  click(doc.querySelector('[data-area="comments"] .vdd-area-toggle'));
+  assert.equal(badge().textContent, '1');
+  assert.ok(badge().querySelector('svg') && badge().classList.contains('vdd-badge-note'));
+  const m3 = JSON.parse(JSON.stringify(m2));
+  m3.fragments[str].annotations.push({ ...m2.fragments[str].annotations[0], dirName: '@Err', dir: m.fragments[str].dir + '/@Err', severity: 'err' });
+  receive({ type: 'update', model: m3 });
+  assert.equal(badge().textContent, '2');
+  assert.ok(badge().classList.contains('vdd-badge-error'));
+  receive({ type: 'update', model: m });
+  assert.equal(badge(), null, 'nothing there: no icon');
+  click(doc.querySelector('[data-area="comments"] .vdd-area-toggle'));
+
   // An object counts as the fragment with the cursor when it is clicked.
   const diagram = m.fragments.findIndex((f: any) => f.kind === 'diagram');
   doc.querySelector(`#editor [data-index="${diagram}"] .vdd-foreign`).dispatchEvent(new w.MouseEvent('mousedown', { bubbles: true }));
