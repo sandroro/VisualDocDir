@@ -668,7 +668,7 @@ fn run(jobs: &Jobs, key: &str, cfg: &BuildSettings, src: &ImportSource, frame: &
                 c.args(["-e", &format!("{k}={v}")]);
             }
         }
-        c.args([cfg.docker_image.as_str(), "sh", "-c", &script]);
+        c.args([crate::image::for_import(&cfg.docker_image), "sh", "-c", &script]);
         c
     } else {
         let mut c = proc::import("sh");
@@ -740,7 +740,7 @@ fn run(jobs: &Jobs, key: &str, cfg: &BuildSettings, src: &ImportSource, frame: &
             }
         }
         Storage::Volume => {
-            if let Err(e) = copy_to_volume(&cfg.docker_image, alias, &data) {
+            if let Err(e) = copy_to_volume(crate::image::for_import(&cfg.docker_image), alias, &data) {
                 return Outcome::FailedWith(e);
             }
             let _ = fs::remove_dir_all(&data);

@@ -152,7 +152,7 @@
         },
         "visualdocdir.build.dockerImage": {
           "type": "string",
-          "default": "nixos/nix",
+          "default": "auto",
           "description": "%cfg.build.dockerImage%"
         },
         "visualdocdir.build.nixStoreVolume": {

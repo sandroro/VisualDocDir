@@ -471,16 +471,19 @@ fn light_and_dark_mode() {
     let auth = [("host", hostname.as_str()), ("cookie", cookie.as_str())];
     let source = format!("/source?path={}", vdd_app::server::url_encode(&base.join("Spec/text.md").to_string_lossy()));
     let edit = format!("/edit?doc={}", vdd_app::server::url_encode(&base.join("Spec").to_string_lossy()));
-    let pages = || ["/", "/imports", source.as_str(), edit.as_str()].map(|p| String::from_utf8(s.respond(&request("GET", p, &auth, "")).body).unwrap());
+    let log = edit.replace("/edit", "/build-log");
+    let pages = || ["/", "/imports", source.as_str(), edit.as_str(), log.as_str()].map(|p| String::from_utf8(s.respond(&request("GET", p, &auth, "")).body).unwrap());
     let set = |theme: &str| s.respond(&request("POST", "/theme", &auth, &json!({ "theme": theme }).to_string())).status;
 
     for p in pages() {
         assert!(p.contains("<html lang=\"de\">") && p.contains("prefers-color-scheme: dark") && p.contains("/theme.js"), "{p}");
+        // The switch is on every page.
+        assert!(p.contains("data-mode=\"dark\" aria-pressed=\"false\"") && p.contains("data-mode=\"system\" aria-pressed=\"true\""), "{p}");
     }
     assert_eq!(set("dark"), 200);
     assert_eq!(Settings::load(&base.join(".config")).theme, "dark");
     for p in pages() {
-        assert!(p.contains("<html lang=\"de\" data-theme=\"dark\">"), "{p}");
+        assert!(p.contains("<html lang=\"de\" data-theme=\"dark\">") && p.contains("data-mode=\"dark\" aria-pressed=\"true\""), "{p}");
     }
     assert_eq!(set("bunt"), 200);
     assert_eq!(Settings::load(&base.join(".config")).theme, "system");

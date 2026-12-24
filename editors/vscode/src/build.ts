@@ -13,6 +13,7 @@ import * as vscode from 'vscode';
 
 import { BuildDiagnostic, parseAnnotations, parseBuildLog } from './buildlog';
 import { extractBranch, IMPORT_VOLUME } from './importer';
+import * as img from './imagelib';
 import * as proc from './proc';
 import { buildAlias, containerFlake, flakeImports } from './importlib';
 
@@ -54,9 +55,10 @@ function available(cmd: 'nix' | 'docker'): Promise<boolean> {
   return new Promise((resolve) => proc.execFile(cmd, args, { timeout: 20000 }, (err) => resolve(!err)));
 }
 
-/** Single-quotes an argument for `sh -c`. */
-function sq(s: string): string {
-  return `'${s.replace(/'/g, `'\\''`)}'`;
+/** Entry point of an image as JSON; undefined if it is not on this machine. */
+function imageEntrypoint(image: string): Promise<string | undefined> {
+  const args = ['image', 'inspect', '--format', '{{json .Config.Entrypoint}}', image];
+  return new Promise((resolve) => proc.execFile('docker', args, { timeout: 20000 }, (err, stdout) => resolve(err ? undefined : stdout.trim())));
 }
 
 function copyTree(src: string, dst: string): void {
@@ -308,31 +310,51 @@ export async function build(docDir: string, docAlias: string, stage: string, log
           }
         }
       } else {
-        const override = (useSubmodule ? ` --override-input docdir path:/work/external/DocDir` : '') + importArgs.map((a) => ` ${sq(a)}`).join('');
-        const nix = (a: string, link: string) =>
-          `nix --extra-experimental-features 'nix-command flakes' --option sandbox false build ${sq(`path:/work#${a}`)} -L --out-link ${link}${override} ${extra.map(sq).join(' ')}`;
+        // DocDir's own image has everything but another layout (imagelib.ts).
+        const { sq } = img;
+        const read = (f: string) => (fs.existsSync(path.join(root, f)) ? fs.readFileSync(path.join(root, f), 'utf8') : '');
+        const attribute = config.get<string>('attribute', img.ATTRIBUTE);
+        const byToml = attribute === img.ATTRIBUTE && img.tomlLists(read('docdir.toml'), alias);
+        const fitting = !useSubmodule && img.fits(read('flake.lock'), read('flake.nix'), byToml);
+        const { image, docdir: docdirImage } = await img.choose(config.get<string>('dockerImage', img.AUTO), fitting, imageEntrypoint);
+        const override = (docdirImage ? img.flakeOverrides(useSubmodule) : useSubmodule ? ` --override-input docdir path:/work/external/DocDir` : '') + importArgs.map((a) => ` ${sq(a)}`).join('');
+        const nix = (s: string, a: string, link: string) => {
+          const target = docdirImage && byToml ? img.tomlTarget(alias, s) : `${sq(`path:/work#${a}`)}${override}`;
+          return `nix --extra-experimental-features 'nix-command flakes' --option sandbox false build ${target} -L --out-link ${link} ${extra.map(sq).join(' ')}`;
+        };
         const script = [
           'set -e',
-          'cp -r /src /work',
+          // DocDir's image has an empty /work already.
+          'mkdir -p /work && cp -r /src/. /work/',
           // Windows bind mounts mark every file executable; redo would then run
           // `.do` files directly instead of with sh. Keep it only for scripts.
-          `find /work -type f -perm -u+x | while IFS= read -r f; do [ "$(head -c 2 "$f")" = "#!" ] || chmod a-x "$f"; done`,
+          `find /work -type f -perm -u+x | while IFS= read -r f; do head -c 2 "$f" | grep -q '^#!' || chmod a-x "$f"; done`,
           'cd /work',
-          nix(attr, 'result'),
+          docdirImage ? img.SETUP : 'true',
+          nix(stage, attr, 'result'),
           'rm -rf /out/* /out/.[!.]* 2>/dev/null || true',
           'cp -rL result/. /out/',
           // Build annotations (CHK-002); their absence does not fail the build.
           // Built quietly: DocDir's stage fails on a document without any build message.
           annotations
-            ? `if ${nix(annAttr, 'annotations')} >/tmp/ann.log 2>&1; then mkdir -p /out/.annotations && cp -rL annotations/. /out/.annotations/; elif grep -q ${sq(NO_MESSAGES)} /tmp/ann.log; then echo ${sq(vscode.l10n.t('[VisualDocDir] No build messages: the document builds without warnings.'))}; else cat /tmp/ann.log; echo '[VisualDocDir] build annotations are not available (stage log-annotations)'; fi`
+            ? `if ${nix('log-annotations', annAttr, 'annotations')} >/tmp/ann.log 2>&1; then mkdir -p /out/.annotations && cp -rL annotations/. /out/.annotations/; elif grep -q ${sq(NO_MESSAGES)} /tmp/ann.log; then echo ${sq(vscode.l10n.t('[VisualDocDir] No build messages: the document builds without warnings.'))}; else cat /tmp/ann.log; echo '[VisualDocDir] build annotations are not available (stage log-annotations)'; fi`
             : 'true',
         ].join('\n');
-        const image = config.get<string>('dockerImage', 'nixos/nix');
         const volume = config.get<string>('nixStoreVolume', 'vdd-nix');
-        const mounts = volume ? ['-v', `${volume}:/nix`] : [];
+        // A store volume would hide the tools of DocDir's image.
+        const mounts = volume && !docdirImage ? ['-v', `${volume}:/nix`] : [];
         if (proc.offline()) log.appendLine(`[VisualDocDir] offline mode: container without network, image ${image} must be available locally (docker load)`);
+        log.appendLine(`[VisualDocDir] Docker image ${image}${docdirImage ? ' (DocDir with all tools, without the store volume)' : ''}`);
         if (importVolume) mounts.push('-v', `${IMPORT_VOLUME}:/import:ro`);
-        code = await run('docker', ['run', '--rm', '--name', container, ...mounts, '-v', `${staging}:/src:ro`, '-v', `${outDir}:/out`, image, 'sh', '-c', script]);
+        code = await run('docker', ['run', '--rm', '--name', container, ...mounts, '-v', `${staging}:/src:ro`, '-v', `${outDir}:/out`, '--entrypoint', 'sh', image, '-c', script]);
+        if (code !== 0 && offline && img.missingOffline(text)) {
+          log.appendLine(
+            vscode.l10n.t(
+              '[VisualDocDir] Something the build needs is missing in the offline mode. Run "docker pull {0}" once with network (or load the image with "docker load") and set visualdocdir.build.dockerImage to "auto".',
+              img.DOCDIR_IMAGE,
+            ),
+          );
+        }
       }
       fs.rmSync(staging, { recursive: true, force: true });
       if (token.isCancellationRequested) {

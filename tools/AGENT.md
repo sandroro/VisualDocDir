@@ -18,6 +18,13 @@ Applies to builds (`editors/vscode/src/build.ts`), imports (`importer.ts`,
 - Containers reach host services as `http://host.docker.internal:<port>`
   (works under Rancher without `--add-host`).
 
+- DocDir's image (`image.rs`, `imagelib.ts`, change both together): entry
+  point `docdir` → `--entrypoint sh`; never mount a volume at `/nix` (hides its
+  tools); `/work` exists; no `tar`, `sed`; no substituters. DocDir and nixpkgs
+  come from the image (`DOCDIR_FLAKE` in the wrapper, `/share/docdir/nixpkgs`).
+  Documents of a `docdir.toml` build with `fromConfig`, so other inputs of the
+  root flake (flake-parts …) are not needed.
+
 ## Windows working trees break DocDir – the build copies and fixes them
 
 - **CRLF**: checkouts with `core.autocrlf` give `$'\r': command not found`
@@ -236,7 +243,10 @@ Applies to builds (`editors/vscode/src/build.ts`), imports (`importer.ts`,
   musl server; README images pinned to `v<version>`); job `store` publishes
   them with `vsce` (secret `VSCE_PAT`, Azure DevOps PAT *Marketplace →
   Manage*) and `ovsx` (`OVSX_PAT`), `--skip-duplicate`, pre-release from the
-  package. Dry run: `verify-pat` only. Missing secret → warning, store skipped.
+  package. `tools/release/stores.mjs` uploads one platform after the other,
+  Windows first, and waits until each is public: "Published" of `vsce` and `ovsx`
+  only means uploaded (26.1.1: only alpine-x64 appeared). `node tools/release/stores.mjs
+  check <version>` shows what users can install. Dry run: `verify-pat` only. Missing secret → warning, store skipped.
 - Signing: `tools/release/sign.ps1` (Authenticode via
   `Set-AuthenticodeSignature`) loads the PFX from the secrets
   `WINDOWS_CERT_PFX` (base64) / `WINDOWS_CERT_PASSWORD` in memory only;

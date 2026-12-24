@@ -15,6 +15,7 @@ import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
 
+import { AUTO, forImport } from './imagelib';
 import * as proc from './proc';
 import { containerFlake, curlrcFor, docdirUrl, flakeImports, gathersDoors, prepareDoorsDisplay, ImportSource, modulesCsv, needsSecret, netrcFor, parseProgress, Secrets, toolFlake, validateSource } from './importlib';
 
@@ -306,7 +307,7 @@ export async function runImport(context: vscode.ExtensionContext, src: ImportSou
         });
         return new Promise<number>((resolve) => {
           if (docker) {
-            const image = config.get<string>('dockerImage', 'nixos/nix');
+            const image = forImport(config.get<string>('dockerImage', AUTO));
             const volume = config.get<string>('nixStoreVolume', 'vdd-nix');
             const args = ['run', '--rm', '--name', container, ...(volume ? ['-v', `${volume}:/nix`] : [])];
             args.push('-v', `${path.join(tmp, 'flake')}:/flake:ro`, '-v', `${secretDir}:/secrets:ro`, '-v', `${next}:/out`);
@@ -411,7 +412,7 @@ export async function commitData(root: string, input: string, dataDir: string, m
 
 /** Copies the data into the Docker volume of imports (`/<alias>`). */
 async function copyToVolume(alias: string, dataDir: string): Promise<void> {
-  const image = vscode.workspace.getConfiguration('visualdocdir.build').get<string>('dockerImage', 'nixos/nix');
+  const image = forImport(vscode.workspace.getConfiguration('visualdocdir.build').get<string>('dockerImage', AUTO));
   await exec('docker', ['run', '--rm', '-v', `${IMPORT_VOLUME}:/import`, '-v', `${dataDir}:/d:ro`, image, 'sh', '-c', `rm -rf '/import/${alias}' && mkdir -p '/import/${alias}' && cp -r /d/. '/import/${alias}/'`]);
 }
 
