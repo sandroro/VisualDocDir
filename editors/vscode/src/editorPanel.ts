@@ -58,7 +58,7 @@ const RPC_METHODS = new Set([
 ]);
 
 /** Requests that only read the index; no reload needed before them. */
-const READ_ONLY = new Set(['vdd/searchFragments', 'vdd/relationTypes', 'vdd/lineageOf', 'vdd/traceFacets', 'vdd/planWidened']);
+const READ_ONLY = new Set(['vdd/searchFragments', 'vdd/relationTypes', 'vdd/lineageOf', 'vdd/traceFacets', 'vdd/planWidened', 'vdd/metaForm']);
 
 interface DocFragment {
   urn: string | null;
@@ -91,7 +91,11 @@ type EditorMessage =
   | { type: 'build'; stage: string }
   | { type: 'showDocDir'; urn: string | null }
   | { type: 'openOrigin'; url: string }
-  | { type: 'customizeKeys' };
+  | { type: 'customizeKeys' }
+  | { type: 'layout'; layout: unknown };
+
+/** Layout of the areas around the text, per user for all documents (EDT-024). */
+const LAYOUT_KEY = 'visualdocdir.editor.layout';
 
 /** Own shortcuts of the visual editor: action id → key (EDT-019). */
 function keybindings(): Record<string, string> {
@@ -256,7 +260,7 @@ export class EditorPanel {
   private async onMessage(m: EditorMessage): Promise<void> {
     switch (m.type) {
       case 'ready':
-        await this.panel.webview.postMessage({ type: 'load', model: this.withUris(this.model), lang: vscode.env.language, keybindings: keybindings() });
+        await this.panel.webview.postMessage({ type: 'load', model: this.withUris(this.model), lang: vscode.env.language, keybindings: keybindings(), layout: this.context.globalState.get(LAYOUT_KEY) });
         if (this.pendingFocus) await this.panel.webview.postMessage({ type: 'focus', dir: this.pendingFocus });
         this.pendingFocus = undefined;
         this.scheduleGitStatus(0);
@@ -364,6 +368,9 @@ export class EditorPanel {
       }
       case 'openFragment':
         await EditorPanel.open(this.context, this.client, vscode.Uri.file(m.dir), m.dir);
+        break;
+      case 'layout':
+        await this.context.globalState.update(LAYOUT_KEY, m.layout);
         break;
       case 'customizeKeys':
         await vscode.commands.executeCommand('workbench.action.openSettings', 'visualdocdir.editor.keybindings');

@@ -101,12 +101,26 @@ Bilder, Diagramm-Quelltexte, CSV-Tabellen und Referenzen werden angezeigt.
 Links neben dem Text steht die Navigationsleiste mit der Gliederung des Dokuments: alle Abschnitte mit Nummer und Name.
 Ein Klick auf einen Abschnitt springt dorthin und setzt den Cursor an seinen Anfang; der Abschnitt an der aktuellen Position ist hervorgehoben.
 Unterabschnitte lassen sich mit ▸/▾ auf- und zuklappen.
-**Alt+N** oder die Schaltfläche ☰ blendet die Leiste ein und aus.
+**Alt+N** oder die Schaltfläche ☰ blendet die Leiste ein und aus; ihr Platz und ihre Breite lassen sich im Layout-Modus ändern (siehe „Info-Panel und Layout“).
 
 Das Suchfeld oben in der Leiste (**Strg+F**) durchsucht alle Dokumente – dieselbe Suche wie beim Einfügen von Links.
 Gesucht wird nach Name, Alias, URN und mit Filtern wie `kind:abbildung` oder `doc:VDDMan`.
 Treffer im geöffneten Dokument stehen oben; Pfeiltasten wählen, **Enter** springt.
 Treffer in anderen Dokumenten (↗) öffnen deren visuellen Editor an der Fundstelle.
+
+### Info-Panel und Layout
+
+Rechts neben dem Text stehen **Meta**, **Relationen** und **Kommentare** des Elements, in dem der Cursor steht. Beim Scrollen bleiben sie stehen; der Inhalt wechselt erst, wenn der Cursor in ein anderes Element kommt – per Klick, Tastatur, Gliederung oder Suche. Auch eine angeklickte Tabelle, ein Bild oder ein Diagramm zählt als Element am Cursor. Ein Klick auf Kürzel und Name oben im Panel scrollt zum Element zurück. **Alt+R** oder „Dokument ▾ → Info-Panel“ blendet alle drei Bereiche ein und aus.
+
+- **Meta:** Auswahlfelder gelten sofort, Textfelder beim Verlassen oder mit Enter; **Esc** verwirft die Eingabe. Passt ein Wert nicht zum Schema, wird das Feld rot und nichts geschrieben. „Alle Metadaten…“ öffnet den vollständigen Dialog, etwa für Elementart und Klassen.
+- **Relationen:** Eigene Relationen lassen sich hinzufügen und mit ✕ entfernen, eingehende werden angezeigt. Ein Klick auf das Ziel springt dorthin.
+- **Kommentare:** schreiben, bearbeiten und löschen; **Strg+Enter** speichert. Ein angefangener Kommentar bleibt beim Element, solange der Editor offen ist.
+
+Jede Änderung ist ein eigener Schritt für **Strg+Z**. Text-, Struktur- und Panel-Änderungen werden in der umgekehrten Reihenfolge der Eingabe zurückgenommen. Importierte Elemente sind nur lesbar.
+
+**Layout anpassen:** **Alt+L** oder „Dokument ▾ → Layout anpassen…“ schaltet den Layout-Modus ein. Solange er an ist, ist der Text gesperrt. Navigation, Meta, Relationen und Kommentare lassen sich dann an der Titelzeile nach links, rechts oder unten ziehen, mit ✕ ausblenden und an den blauen Balken in der Größe ändern. Mit der Tastatur verschieben die Pfeiltasten den Bereich, dessen Titel den Fokus hat. **Fertig** oder **Esc** behält die Änderungen, **Verwerfen** nimmt sie zurück, **Standardlayout** stellt die Vorgabe wieder her. Außerhalb des Layout-Modus klappt ein Klick auf die Titelzeile den Bereich ein und aus. Hat das Element am Cursor Relationen oder Kommentare, zeigt der zugeklappte Bereich ein farbiges Symbol mit der Anzahl – bei Kommentaren rot für Fehler, gelb für Warnungen, sonst blau.
+
+Das Layout gilt für alle Dokumente und bleibt nach einem Neustart erhalten. Wird das Fenster zu schmal, klappen die seitlichen Bereiche zu Streifen am Rand ein; ein Klick auf den Streifen öffnet den Bereich über dem Text.
 
 ### Werkzeugleiste
 
@@ -119,14 +133,14 @@ Beim Scrollen bleibt die Werkzeugleiste sichtbar; lange Zeilen in Code und Tabel
 | --- | --- | --- |
 | ☰ | Navigationsleiste ein/aus | Alt+N |
 | ⌕ | In allen Dokumenten suchen | Strg+F |
-| ↶ / ↷ | Rückgängig (Text, dann Struktur) / Wiederholen | Strg+Z / Strg+Y |
+| ↶ / ↷ | Letzte Änderung rückgängig (Text, Struktur oder Info-Panel) / Text wiederholen | Strg+Z / Strg+Y |
 | B, I, ‹›, S | Fett, kursiv, Code, durchgestrichen | Strg+B, Strg+I, Strg+\`, Strg+Umschalt+X |
 | 🔗 | Link einfügen | Strg+K |
 | •≡ / 1.≡ | Aufzählung / Nummerierung: gewählte Absätze werden zur Liste, ein zweiter Klick macht sie wieder zu Absätzen; „- “ bzw. „1. “ am Absatzanfang tippen wirkt genauso | Strg+Umschalt+8 / Strg+Umschalt+7 |
 | + ▾ | Menü *Einfügen*: Abschnitt/Text danach oder darin, Bild, Diagramm, Tabelle, Platzhalter, Annotation | Alt+I |
 | 💬 ▾ | Menü *Kommentare*: nächster, vorheriger, Liste in der Navigationsleiste | Alt+C (F8 / Umschalt+F8) |
 | ⋯ ▾ | Menü *Fragment* (wie ⋯ am Rand): Einfügen, Anordnen, Umwandeln, Meta und Relationen, Annotationen, Quelltext, Traceability, Git, Löschen | Alt+E |
-| Dokument ▾ | Menü *Dokument*: Meta des Dokuments, Listenansicht, View-Filter, Namen vereinheitlichen, Als Vorlage speichern, Vorschau (Alt+P), DocDir-HTML-Ansicht, Build, Tastenkürzel | Alt+D |
+| Dokument ▾ | Menü *Dokument*: Meta des Dokuments, Listenansicht, View-Filter, Namen vereinheitlichen, Als Vorlage speichern, Vorschau (Alt+P), DocDir-HTML-Ansicht, Build, Info-Panel (Alt+R), Layout anpassen (Alt+L), Tastenkürzel | Alt+D |
 | ⇄ ▾ | Menü *Traceability*: Relationsgraph, Auswirkungsanalyse, Trace-Matrix, Abdeckung | Alt+T |
 | ▶ Build | Mit DocDir bauen (HTML, PDF, Volltext-XML, Listen) | Alt+B |
 
@@ -138,7 +152,7 @@ Tasten werden als `Strg+Umschalt+Enter` oder `Mod-Shift-Enter` angegeben (Strg b
 
 | Aktion | Standard | Name in der Einstellung |
 | --- | --- | --- |
-| Rückgängig (Text, dann Struktur) | Strg+Z | `undo` |
+| Letzte Änderung rückgängig | Strg+Z | `undo` |
 | Text wiederholen | Strg+Y | `redo` |
 | Fett | Strg+B | `mark.bold` |
 | Kursiv | Strg+I | `mark.italic` |
@@ -163,6 +177,8 @@ Tasten werden als `Strg+Umschalt+Enter` oder `Mod-Shift-Enter` angegeben (Strg b
 | Menü Kommentare | Alt+C | `comments.menu` |
 | Fragment löschen… (Navigationsleiste) | Entf | `fragment.delete` |
 | Navigationsleiste | Alt+N | `nav.toggle` |
+| Info-Panel (Meta, Relationen, Kommentare) | Alt+R | `info.toggle` |
+| Layout anpassen | Alt+L | `layout.mode` |
 | In allen Dokumenten suchen | Strg+F | `search` |
 | Dokument-Menü | Alt+D | `document.menu` |
 | Menü Traceability | Alt+T | `trace.menu` |
@@ -233,7 +249,7 @@ Das `!` am Ende eines Verzeichnisnamens (`STR-011!`) ist DocDir-Syntax: Der Alia
 Kommt ein neues Element hinter den größten zweistelligen Präfix (`90_…`) – beim Einfügen, Teilen, Duplizieren oder Verschieben –, fragt der Editor einmal: **Alle umbenennen** gibt allen Elementen der Ebene eine Stelle mehr (`010_` … `090_` per `git mv`, das neue wird `100_…`), **95_… verwenden** nutzt den freien Platz ohne Umbenennung. Mit *Merken, solange der Editor offen ist* gilt die Antwort bis zum Schließen des Editors. Ist auf einer Ebene gar kein Präfix mehr frei, bestätigt man die nötigen Umbenennungen jedes Mal. (DocDir sortiert nach dem Verzeichnisnamen Zeichen für Zeichen: `100_` stünde sonst vor `10_`.)
 
 Beim Verschieben bleibt die URN erhalten; nur das Verzeichnis wird umbenannt, mit `git mv`, damit Git die Verschiebung als Umbenennung erkennt.
-Jede Strukturänderung lässt sich mit Strg+Z (sobald keine Textänderung mehr zurückzunehmen ist) oder über **Rückgängig** im eingeblendeten Hinweis zurücknehmen – auch Löschen und Umbenennen.
+Jede Strukturänderung lässt sich mit Strg+Z (Text- und Strukturänderungen in der umgekehrten Reihenfolge der Eingabe) oder über **Rückgängig** im eingeblendeten Hinweis zurücknehmen – auch Löschen und Umbenennen.
 Strukturänderungen sind atomar: Vor dem ersten Schreiben wird geprüft, ob die Dateien noch zum geplanten Stand passen (sonst erscheint ein Hinweis, die Aktion erneut auszuführen). Scheitert ein Schritt unterwegs – etwa weil eine Datei gesperrt ist –, wird alles bereits Geänderte zurückgesetzt; ein halb umgebautes Dokument bleibt nicht zurück.
 
 ### Fortlaufende IDs
@@ -266,7 +282,7 @@ Unterstützt werden PNG, JPEG, SVG, PDF sowie PlantUML-, Graphviz-, ditaa- und P
 - **Diagramme** (PlantUML, Graphviz, ditaa, Pikchr) mit lauffähigem Startinhalt, mit Beschriftung als Abbildung. Der Quelltext wird direkt im Editor bearbeitet und beim Tippen gespeichert; die Grafik rendert der DocDir-Build.
 - **Tabellen** über einen Tabelleneditor mit Zeilen, Spalten und Beschriftung (`text.csv`). CSV-, Markdown- und HTML-Tabellen öffnen sich mit „Tabelle bearbeiten…“ im selben Editor; bei HTML-Tabellen bleiben verbundene Zellen (Zeilen- und Spaltenverbund) erhalten, Zellen werden als HTML bearbeitet. Ein senkrechter Strich `|` lässt sich in jede Zelle normal eintippen; die im Quelltext nötige Schreibweise (`&#124;` außerhalb von Code) setzt der Editor.
 - **Platzhalter** für Abkürzungsverzeichnis, Glossar, Definitionen, anzuwendende und referenzierte Dokumente sowie Trace-Tabellen. Der Editor zeigt kursiv, was DocDir voraussichtlich einsetzt.
-- **Kommentare** als DocDir-Annotationen (`@Note`). Der Rand zeigt 💬 mit der Anzahl; Build-Annotationen mit `err` oder `crit` erscheinen zusätzlich über dem Text. F8 und Umschalt+F8 (oder das Menü 💬 in der Werkzeugleiste) springen zum nächsten bzw. vorherigen Element mit Kommentar; die Navigationsleiste listet unter „Kommentare“ alle Kommentare und Build-Annotationen des Dokuments, filterbar nach Schweregrad (`log:severity`: Fehler, Warnungen, Hinweise).
+- **Kommentare** als DocDir-Annotationen (`@Note`). Der Rand zeigt 💬 mit der Anzahl; Build-Annotationen mit `err` oder `crit` erscheinen zusätzlich über dem Text. F8 und Umschalt+F8 (oder das Menü 💬 in der Werkzeugleiste) springen zum nächsten bzw. vorherigen Element mit Kommentar; die Navigationsleiste listet unter „Kommentare im Dokument“ alle Kommentare und Build-Annotationen des Dokuments, filterbar nach Schweregrad (`log:severity`: Fehler, Warnungen, Hinweise). Kommentare des Elements am Cursor zeigt und ändert das Info-Panel.
 
 **YAML-Fragmente:** Elemente, die in einer `fragment.yaml` definiert sind (DocDir erzeugt daraus beim Build Verzeichnisse), zeigt der Editor wie normale Elemente – mit Nummer, Namen und Links –, aber schreibgeschützt; „fragment.yaml öffnen“ führt zur Quelle.
 

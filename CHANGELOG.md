@@ -4,6 +4,9 @@ Alle Komponenten (Rust-Crates, VS-Code-Extension, Web-Editor) tragen dieselbe Ve
 
 ## Unveröffentlicht
 
+- Info-Panel (EDT-023, #13): Meta, Relationen und Kommentare des Elements am Cursor stehen in Bereichen neben dem Text, bleiben beim Scrollen stehen und lassen sich dort direkt ändern. Zugeklappte Bereiche zeigen vorhandene Relationen und Kommentare mit einem farbigen Symbol und der Anzahl an. Alt+R blendet sie ein und aus.
+- Layout-Modus (EDT-024, #13): Mit Alt+L lassen sich Navigation, Meta, Relationen und Kommentare links, rechts oder unten andocken, sortieren, in der Größe ändern und ausblenden, auch mit der Tastatur. Das Layout bleibt nach einem Neustart erhalten; das Standardlayout ist wiederherstellbar.
+- Rückgängig (EDT-013): Strg+Z nimmt Text- und Strukturänderungen in der umgekehrten Reihenfolge der Eingabe zurück. Bisher kam immer erst der gesamte Text an die Reihe.
 - Builds mit dem DocDir-Image (ENV-002): Ein lokal vorhandenes `ghcr.io/sandroro/docdir:v1.1.0` wird ohne weitere Einstellung verwendet, auch im Offline-Modus und ohne Netz. Bisher baute VisualDocDir immer mit `nixos/nix` und scheiterte offline am Herunterladen; das DocDir-Image ließ sich auch als `dockerImage` nicht verwenden. Neue Vorgabe `auto`; die Standalone-Anwendung liest ein gespeichertes `nixos/nix` (alte Vorgabe) als `auto`. Fehlt offline etwas, nennt das Protokoll den Befehl.
 - Standalone-Anwendung (PLT-009): Der Umschalter „Hell / Dunkel / System“ ist jetzt als Schaltfläche mit Symbolen auf jeder Seite sichtbar, auch bei Importen und im Build-Protokoll. Bisher war es eine kleine Auswahlliste mit dem Text „System“.
 - Veröffentlichung in den Stores (NFR-007): Von 26.1.1 war im VS Code Marketplace nur das Paket für Alpine sichtbar und bei Open VSX keines, obwohl der Release-Lauf erfolgreich war. Der Lauf lädt die Plattformen jetzt nacheinander hoch, Windows zuerst, wartet, bis jede öffentlich ist, und schlägt sonst fehl.

@@ -4,7 +4,7 @@
 // the language server; edits are sent back per fragment as Markdown.
 
 import { baseKeymap, chainCommands, toggleMark } from 'prosemirror-commands';
-import { history, redo, undo } from 'prosemirror-history';
+import { closeHistory, history, redo, undo, undoDepth } from 'prosemirror-history';
 import { keymap } from 'prosemirror-keymap';
 import { Fragment as PMFragment, MarkType, Node as PMNode } from 'prosemirror-model';
 import { liftListItem, sinkListItem, splitListItem } from 'prosemirror-schema-list';
@@ -20,6 +20,8 @@ import { parse, serializeBody } from './markdown';
 import { isPicture, objectType, setObjectTypes } from './objects';
 import { pickTarget } from './picker';
 import { isObject, objectAt, Parts, promoteObject } from './promote';
+import { hasUnsavedText, InfoPanel } from './infopanel';
+import { LayoutManager } from './layout';
 import * as rpc from './rpc';
 import { addDefs, clipboard } from './clipboard';
 import { schema } from './schema';
@@ -188,87 +190,10 @@ class FragmentView implements NodeView {
     this.dom.setAttribute('data-index', String(node.attrs.index));
     this.dom.setAttribute('data-level', String(Math.min(6, f.depth + 1))); // of its `#` heading
 
-    const margin = document.createElement('div');
-    margin.className = 'vdd-margin';
-    margin.contentEditable = 'false';
-    const num = numberLabel(f.number);
-    margin.innerHTML = '';
-    if (num) margin.append(el('span', 'vdd-number', num));
-    margin.append(el('span', 'vdd-alias', f.alias));
-    if (f.incoming > 0) {
-      const b = el('button', 'vdd-incoming', `⇠ ${f.incoming}`);
-      b.title = t(`${f.incoming} incoming links – who references this?`, `${f.incoming} eingehende Links – wer verweist hierauf?`);
-      b.addEventListener('click', () => showIncoming(f, b));
-      margin.append(b);
-    }
-    // Source code referencing the fragment in comments (TRC-006).
-    if (f.codeRefs?.length) {
-      const b = el('button', 'vdd-code-refs', `</> ${f.codeRefs.length}`);
-      b.title = t(`${f.codeRefs.length} code locations reference this fragment`, `${f.codeRefs.length} Code-Stellen verweisen auf dieses Fragment`);
-      b.addEventListener('click', () =>
-        menu(
-          b,
-          f.codeRefs.map((r) => {
-            const cut = Math.max(r.path.lastIndexOf('/'), r.path.lastIndexOf('\\'));
-            return {
-              label: `${r.path.slice(cut + 1)}:${r.line + 1}`,
-              hint: `${r.rel ?? ''} · ${r.text}`.slice(0, 80),
-              run: () => host.post({ type: 'openFile', dir: r.path.slice(0, cut), file: r.path.slice(cut + 1), line: r.line }),
-            };
-          }),
-        ),
-      );
-      margin.append(b);
-    }
-    // Comments and build annotations (EDT-011).
-    if (f.annotations.length) {
-      const level = features.annotationLevel(f.annotations);
-      const b = el('button', `vdd-annotation-badge vdd-sev-${level}`, `💬 ${f.annotations.length}`);
-      b.title = f.annotations.map((a) => `${a.dirName}${a.severity ? ` (${a.severity})` : ''}: ${a.text.trim().split('\n')[0]}`).join('\n');
-      b.addEventListener('click', () => features.showAnnotations(ctx, f));
-      margin.append(b);
-    }
-    // Views the fragment belongs to (EDT-014).
-    if (f.views.length) margin.append(el('span', 'vdd-views', f.views.join(' · ')));
-    // Relations per type (TRC-007).
-    const chips = trace.relationChips(ctx, f);
-    if (chips) margin.append(chips);
-    margin.title = `${kindLabel(f.kind)} · ${f.aliasPath}`;
-    margin.addEventListener('click', (e) => {
-      if ((e.target as Element).closest('button')) return;
-      openSource(f);
-    });
-    // Buttons keep the editor's focus and cursor, like the toolbar.
-    margin.addEventListener('mousedown', (e) => {
-      if ((e.target as Element).closest('button')) e.preventDefault();
-    });
-    if (f.yamlSource) margin.append(el('span', 'vdd-views', 'YAML'));
-    // Imported content (IMP-004): key and status of the issue, link to the source.
-    if (f.imported) {
-      const key = typeof f.meta.shortName === 'string' ? f.meta.shortName : '';
-      const status = typeof f.meta['jira:status'] === 'string' ? f.meta['jira:status'] : '';
-      if (key || status) margin.append(el('span', 'vdd-views', [key, status].filter(Boolean).join(' · ')));
-    }
-    if (f.origin) margin.append(originButton(f.origin));
-    if (!f.imported) {
-      const menuButton = el('button', 'vdd-menu-button', '⋯');
-      menuButton.title = t('Fragment: insert, arrange, meta, delete…', 'Fragment: einfügen, anordnen, Meta, löschen…');
-      menuButton.addEventListener('click', () => menu(menuButton, features.fragmentMenuItems(ctx, node.attrs.index)));
-      margin.prepend(menuButton);
-    }
-    this.dom.append(margin);
-
     this.contentDOM = document.createElement('div');
     this.contentDOM.className = 'vdd-content';
-    // DocDir shows errors of build annotations above the content.
-    const severe = f.annotations.filter((a) => a.severity === 'err' || a.severity === 'crit');
-    if (severe.length) {
-      const banner = el('div', 'vdd-annotation-banner');
-      banner.contentEditable = 'false';
-      severe.forEach((a) => banner.append(el('div', '', `${a.severity}: ${a.text.replace(/<[^>]+>/g, '').trim()}`)));
-      this.dom.append(banner);
-    }
     this.dom.append(this.contentDOM);
+    fillFrame(this.dom, node.attrs.index);
     applyMarkers(this.dom, node.attrs.index);
   }
 
@@ -284,6 +209,96 @@ class FragmentView implements NodeView {
   stopEvent(e: Event) {
     const target = e.target instanceof Element ? e.target : e.target instanceof Node ? e.target.parentElement : null;
     return !!target && !this.contentDOM.contains(target) && !!target.closest('.vdd-margin, .vdd-annotation-banner');
+  }
+}
+
+/**
+ * What stands around the content of a fragment: number, alias, counters and
+ * menu in the margin, errors of annotations above the text. Drawn again when
+ * the model changes.
+ */
+function fillFrame(dom: HTMLElement, index: number) {
+  const f = model!.fragments[index];
+  dom.classList.toggle('vdd-prelim', f.classes.includes('prelim'));
+  dom.querySelector(':scope > .vdd-margin')?.remove();
+  dom.querySelector(':scope > .vdd-annotation-banner')?.remove();
+  const margin = document.createElement('div');
+  margin.className = 'vdd-margin';
+  margin.contentEditable = 'false';
+  const num = numberLabel(f.number);
+  margin.innerHTML = '';
+  if (num) margin.append(el('span', 'vdd-number', num));
+  margin.append(el('span', 'vdd-alias', f.alias));
+  if (f.incoming > 0) {
+    const b = el('button', 'vdd-incoming', `⇠ ${f.incoming}`);
+    b.title = t(`${f.incoming} incoming links – who references this?`, `${f.incoming} eingehende Links – wer verweist hierauf?`);
+    b.addEventListener('click', () => showIncoming(f, b));
+    margin.append(b);
+  }
+  // Source code referencing the fragment in comments (TRC-006).
+  if (f.codeRefs?.length) {
+    const b = el('button', 'vdd-code-refs', `</> ${f.codeRefs.length}`);
+    b.title = t(`${f.codeRefs.length} code locations reference this fragment`, `${f.codeRefs.length} Code-Stellen verweisen auf dieses Fragment`);
+    b.addEventListener('click', () =>
+      menu(
+        b,
+        f.codeRefs.map((r) => {
+          const cut = Math.max(r.path.lastIndexOf('/'), r.path.lastIndexOf('\\'));
+          return {
+            label: `${r.path.slice(cut + 1)}:${r.line + 1}`,
+            hint: `${r.rel ?? ''} · ${r.text}`.slice(0, 80),
+            run: () => host.post({ type: 'openFile', dir: r.path.slice(0, cut), file: r.path.slice(cut + 1), line: r.line }),
+          };
+        }),
+      ),
+    );
+    margin.append(b);
+  }
+  // Comments and build annotations (EDT-011).
+  if (f.annotations.length) {
+    const level = features.annotationLevel(f.annotations);
+    const b = el('button', `vdd-annotation-badge vdd-sev-${level}`, `💬 ${f.annotations.length}`);
+    b.title = f.annotations.map((a) => `${a.dirName}${a.severity ? ` (${a.severity})` : ''}: ${a.text.trim().split('\n')[0]}`).join('\n');
+    b.addEventListener('click', () => features.showAnnotations(ctx, f));
+    margin.append(b);
+  }
+  // Views the fragment belongs to (EDT-014).
+  if (f.views.length) margin.append(el('span', 'vdd-views', f.views.join(' · ')));
+  // Relations per type (TRC-007).
+  const chips = trace.relationChips(ctx, f);
+  if (chips) margin.append(chips);
+  margin.title = `${kindLabel(f.kind)} · ${f.aliasPath}`;
+  margin.addEventListener('click', (e) => {
+    if ((e.target as Element).closest('button')) return;
+    openSource(f);
+  });
+  // Buttons keep the editor's focus and cursor, like the toolbar.
+  margin.addEventListener('mousedown', (e) => {
+    if ((e.target as Element).closest('button')) e.preventDefault();
+  });
+  if (f.yamlSource) margin.append(el('span', 'vdd-views', 'YAML'));
+  // Imported content (IMP-004): key and status of the issue, link to the source.
+  if (f.imported) {
+    const key = typeof f.meta.shortName === 'string' ? f.meta.shortName : '';
+    const status = typeof f.meta['jira:status'] === 'string' ? f.meta['jira:status'] : '';
+    if (key || status) margin.append(el('span', 'vdd-views', [key, status].filter(Boolean).join(' · ')));
+  }
+  if (f.origin) margin.append(originButton(f.origin));
+  if (!f.imported) {
+    const menuButton = el('button', 'vdd-menu-button', '⋯');
+    menuButton.title = t('Fragment: insert, arrange, meta, delete…', 'Fragment: einfügen, anordnen, Meta, löschen…');
+    menuButton.addEventListener('click', () => menu(menuButton, features.fragmentMenuItems(ctx, index)));
+    margin.prepend(menuButton);
+  }
+  dom.prepend(margin);
+
+  // DocDir shows errors of build annotations above the content.
+  const severe = f.annotations.filter((a) => a.severity === 'err' || a.severity === 'crit');
+  if (severe.length) {
+    const banner = el('div', 'vdd-annotation-banner');
+    banner.contentEditable = 'false';
+    severe.forEach((a) => banner.append(el('div', '', `${a.severity}: ${a.text.replace(/<[^>]+>/g, '').trim()}`)));
+    margin.after(banner);
   }
 }
 
@@ -440,6 +455,7 @@ function applyMarkers(dom: HTMLElement, index: number) {
   const f = model?.fragments[index];
   if (!f) return;
   const g = features.gitOf(f.dir);
+  dom.classList.toggle('vdd-cursor', index === marked);
   dom.classList.toggle('vdd-git-new', g === 'new');
   dom.classList.toggle('vdd-git-modified', g === 'modified');
   if (g) dom.setAttribute('data-git', g === 'new' ? t('new', 'neu') : t('changed', 'geändert'));
@@ -794,7 +810,7 @@ function plugins(): Plugin[] {
 async function insertLink() {
   if (!view || !model) return;
   const state = view.state;
-  const index = currentFragment(state);
+  const index = cursorIndex();
   if (!state.doc.child(index).attrs.md || isSource(index)) return;
   const { from, to, empty } = state.selection;
   const picked = await pickTarget(t, empty ? '' : state.doc.textBetween(from, to));
@@ -902,6 +918,81 @@ function currentFragment(state: EditorState): number {
   return state.doc.resolve(state.selection.from).index(0);
 }
 
+/**
+ * Table, image or diagram chosen with a click or from the outline. It holds
+ * no text cursor, but counts as the fragment with the cursor (EDT-023) until
+ * the cursor is used in the text again.
+ */
+let chosenObject: number | null = null;
+/** Fragment marked as the one with the cursor. */
+let marked = -1;
+
+/** Index of the fragment with the cursor: commands and the info panel use it. */
+function cursorIndex(): number {
+  return chosenObject ?? (view ? currentFragment(view.state) : 0);
+}
+
+/** The info panel follows the cursor, never the scroll position (EDT-023). */
+function followCursor() {
+  if (!model || !view || !info) return;
+  const index = cursorIndex();
+  const f = model.fragments[index];
+  if (!f) return;
+  if (marked !== index) {
+    document.querySelector('#editor .vdd-cursor')?.classList.remove('vdd-cursor');
+    document.querySelector(`#editor [data-index="${index}"]`)?.classList.add('vdd-cursor');
+    marked = index;
+  }
+  layout?.setCurrent(f.alias, f.name);
+  info.show(f);
+}
+
+/** Puts the fragment with the cursor to `index`: text cursor at its start or the object itself. */
+function setCursor(index: number, focus = true) {
+  if (!view) return;
+  chosenObject = null;
+  if (view.state.doc.child(index).attrs.md) {
+    try {
+      const start = posOf(view.state.doc, index) + 1;
+      view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(start), 1)));
+      if (focus) view.focus();
+    } catch {
+      // no text position: only scroll
+    }
+  } else chosenObject = index;
+  followCursor();
+  toolbar?.update();
+}
+
+/** Clicks on objects choose them; the text cursor ends the choice. */
+function watchCursor(root: HTMLElement) {
+  const at = (e: Event) => {
+    const target = e.target instanceof Element ? e.target : null;
+    if (!target?.closest('.vdd-content')) return; // margin: keeps the cursor (STR-007)
+    const index = fragmentIndexOf(target);
+    if (index < 0 || !view) return;
+    chosenObject = view.state.doc.child(index).attrs.md ? null : index;
+    followCursor();
+    toolbar?.update();
+  };
+  root.addEventListener('mousedown', at, true);
+  root.addEventListener('focusin', (e) => {
+    // The editor itself gets the focus without a new cursor.
+    if (e.target !== view?.dom) at(e);
+  });
+  root.addEventListener(
+    'keydown',
+    (e) => {
+      if (chosenObject === null || e.target !== view?.dom || e.altKey) return;
+      if (!/^(Arrow|Home$|End$|Page)/.test(e.key) && (e.ctrlKey || e.metaKey || !(e.key.length === 1 || ['Enter', 'Backspace', 'Delete', 'Tab'].includes(e.key)))) return;
+      chosenObject = null;
+      followCursor();
+      toolbar?.update();
+    },
+    true,
+  );
+}
+
 function structureKey(fn: (index: number) => void) {
   return (state: EditorState) => {
     fn(currentFragment(state));
@@ -920,7 +1011,6 @@ function textKeys() {
     void insertLink();
     return true;
   });
-  // Text undo first; without text history, undo the last structure change.
   bind('undo', undoAny());
   bind('redo', redo);
   bind('mark.bold', toggleMark(schema.marks.strong));
@@ -977,7 +1067,9 @@ function applyKeybindings(map: Record<string, string> | null | undefined) {
 /** Runs an action of the shortcut table on the current fragment (or `index`). */
 function runAction(id: string, index?: number): boolean {
   if (!model) return false;
-  const i = index ?? (view ? currentFragment(view.state) : 0);
+  // The text is locked while the layout is arranged (EDT-024).
+  if (layout?.editing && id !== 'layout.mode') return false;
+  const i = index ?? cursorIndex();
   const f = model.fragments[i];
   if (!f) return false;
   const at = f.depth === 0 ? 'first-child' : 'after';
@@ -1038,6 +1130,12 @@ function runAction(id: string, index?: number): boolean {
     case 'nav.toggle':
       toggleNav();
       return true;
+    case 'info.toggle':
+      layout?.toggleInfo();
+      return true;
+    case 'layout.mode':
+      layout?.setMode(!layout.editing);
+      return true;
     case 'search':
       openSearch();
       return true;
@@ -1080,7 +1178,7 @@ function gotoComment(from: number, dir: 1 | -1) {
 }
 
 function showCommentList() {
-  if (!document.body.classList.contains('vdd-nav-open')) toggleNav();
+  layout?.reveal('outline');
   nav?.showComments();
 }
 
@@ -1092,13 +1190,25 @@ function showKeys() {
 function documentMenu() {
   if (!model) return;
   flush();
-  menu(toolButton('document'), features.documentMenuItems(ctx, { views: viewItems(), build: buildItems(), showKeys }));
+  menu(toolButton('document'), features.documentMenuItems(ctx, { views: viewItems(), build: buildItems(), layout: layoutItems(), showKeys }));
+}
+
+/** Areas beside the text (EDT-023, EDT-024) in the document menu. */
+function layoutItems(): MenuItem[] {
+  return [
+    { label: t('Info panel', 'Info-Panel'), hint: `${layout?.infoEnabled ? '✓ ' : ''}${features.key(ctx, 'info.toggle') ?? ''}`, tip: t('meta, relations, comments', 'Meta, Relationen, Kommentare'), run: () => runAction('info.toggle') },
+    { label: t('Customize layout…', 'Layout anpassen…'), hint: features.key(ctx, 'layout.mode'), run: () => runAction('layout.mode') },
+  ];
 }
 
 // ------------------------------------------------- toolbar and navigation
 
 let toolbar: Toolbar | null = null;
 let nav: NavPane | null = null;
+let info: InfoPanel | null = null;
+let layout: LayoutManager | null = null;
+/** Layout stored by the host. */
+let storedLayout: unknown = null;
 
 /** Runs a ProseMirror command from the toolbar and returns to the text. */
 function pm(cmd: Command) {
@@ -1113,7 +1223,7 @@ function pm(cmd: Command) {
 function onFragment(fn: (index: number, f: DocFragment) => void) {
   return () => {
     if (!view || !model) return;
-    const i = currentFragment(view.state);
+    const i = cursorIndex();
     fn(i, model.fragments[i]);
   };
 }
@@ -1121,7 +1231,7 @@ function onFragment(fn: (index: number, f: DocFragment) => void) {
 /** Whether the cursor is in visually editable text. */
 function inText(): boolean {
   if (!view || !model) return false;
-  const i = currentFragment(view.state);
+  const i = cursorIndex();
   return !!view.state.doc.child(i)?.attrs.md && !isSource(i);
 }
 
@@ -1132,9 +1242,31 @@ function markActive(type: MarkType): boolean {
   return view.state.doc.rangeHasMark(from, to, type);
 }
 
+/**
+ * Executed plans the host can undo, oldest first, each with the number of
+ * text changes made before it: undo takes back text and plans in the reverse
+ * order of the input (EDT-013).
+ */
+let plans: { textBefore: number }[] = [];
+
+rpc.watchPlans({
+  executing() {
+    const p = { textBefore: 0 };
+    if (view) {
+      // Text typed from now on is a change of its own.
+      view.dispatch(closeHistory(view.state.tr));
+      p.textBefore = undoDepth(view.state);
+    }
+    plans.push(p);
+    return () => (plans = plans.filter((x) => x !== p));
+  },
+  undoing: () => void plans.pop(),
+});
+
 function undoAny(): Command {
   return (state, dispatch) => {
-    if (undo(state, dispatch)) return true;
+    const last = plans[plans.length - 1];
+    if ((!last || undoDepth(state) > last.textBefore) && undo(state, dispatch)) return true;
     void structure.undoStructure(ctx);
     return true;
   };
@@ -1152,10 +1284,10 @@ function tools(): ToolList {
     enabled: inText,
   });
   return [
-    { id: 'nav', icon: '☰', label: t('Navigation pane', 'Navigationsleiste'), key: k('nav.toggle'), run: () => toggleNav(), active: () => document.body.classList.contains('vdd-nav-open') },
+    { id: 'nav', icon: '☰', label: t('Navigation pane', 'Navigationsleiste'), key: k('nav.toggle'), run: () => toggleNav(), active: () => !!layout?.visible('outline') },
     { id: 'search', icon: '⌕', label: t('Search all documents', 'In allen Dokumenten suchen'), key: k('search'), run: () => openSearch() },
     null,
-    { id: 'undo', icon: '↶', label: t('Undo (text, then structure)', 'Rückgängig (Text, dann Struktur)'), key: k('undo'), run: pm(undoAny()) },
+    { id: 'undo', icon: '↶', label: t('Undo the last change', 'Letzte Änderung rückgängig'), key: k('undo'), run: pm(undoAny()) },
     { id: 'redo', icon: '↷', label: t('Redo text', 'Text wiederholen'), key: k('redo'), run: pm(redo) },
     null,
     mark('bold', 'B', t('Bold', 'Fett'), schema.marks.strong),
@@ -1251,7 +1383,10 @@ function setupChrome() {
   nav = new NavPane({
     t,
     model: () => model,
-    jump,
+    jump: (index) => {
+      layout?.closeStrip();
+      jump(index);
+    },
     openElsewhere: (r) => host.post({ type: 'openFragment', dir: r.dir }),
     hidden: (i) => !!model && features.hiddenByView(model, i),
     git: (dir) => features.gitOf(dir),
@@ -1265,9 +1400,10 @@ function setupChrome() {
       return !!id && runAction(id, i);
     },
   });
-  document.body.prepend(toolbar.dom, nav.dom);
+  document.body.prepend(toolbar.dom);
   document.body.classList.add('vdd-app');
-  if (window.innerWidth >= 900) document.body.classList.add('vdd-nav-open');
+  setupAreas(nav);
+  watchCursor(document.getElementById('editor')!);
 
   // Shortcuts of the action table that work everywhere in the editor window
   // (EDT-019); text shortcuts are handled by the editor's keymap first.
@@ -1289,15 +1425,88 @@ function setupChrome() {
   });
 }
 
-function toggleNav() {
-  document.body.classList.toggle('vdd-nav-open');
+/** Outline, meta, relations and comments as areas around the text (EDT-023, EDT-024). */
+function setupAreas(nav: NavPane) {
+  info = new InfoPanel({
+    ctx,
+    follow: (l) => {
+      const i = model?.fragments.findIndex((f) => f.urn === l.targetUrn) ?? -1;
+      if (i >= 0) jump(i);
+      else host.post({ type: 'openUrn', urn: l.targetUrn });
+    },
+    openSource: (l) => {
+      const i = l.sameArticle && l.fromUrn ? (model?.fragments.findIndex((f) => f.urn === l.fromUrn) ?? -1) : -1;
+      if (i >= 0) jump(i);
+      else host.post({ type: 'openFile', dir: l.fromDir, file: l.file, line: l.line });
+    },
+    count: (area, n, level) => layout?.setCount(area, n, level),
+    metaVisible: () => !!layout?.visible('meta'),
+  });
+  layout = new LayoutManager(
+    [
+      { id: 'outline', title: t('Navigation', 'Navigation'), dom: nav.dom },
+      { id: 'meta', title: 'Meta', dom: info.meta, info: true },
+      { id: 'relations', title: t('Relations', 'Relationen'), dom: info.relations, info: true },
+      { id: 'comments', title: t('Comments', 'Kommentare'), dom: info.comments, info: true },
+    ],
+    storedLayout,
+    {
+      t,
+      save: (l) => host.post({ type: 'layout', layout: l }),
+      mode: (on) => {
+        if (on) flush();
+        for (const id of ['header', 'editor']) document.getElementById(id)!.inert = on;
+        if (!on) view?.focus();
+      },
+      changed: () => layoutChanged(),
+      showCurrent: () => {
+        layout?.closeStrip();
+        scrollToFragment(cursorIndex(), 'center');
+      },
+    },
+  );
+  toolbar!.dom.before(layout.bar);
+  layoutChanged();
+  // Shortcuts in the areas: undo works on the document unless a field holds
+  // text that is not saved; showing and arranging areas also from a field.
+  for (const dom of [info.meta, info.relations, info.comments]) {
+    dom.addEventListener('keydown', (e) => {
+      const target = e.target as Element;
+      if (keyTable.matches(e, keyTable.keyOf('undo')) && !hasUnsavedText(target)) {
+        e.preventDefault();
+        if (view) undoAny()(view.state, view.dispatch);
+        return;
+      }
+      const id = target.matches('input, textarea, select') ? keyTable.actionFor(e, ['global']) : null;
+      if (id && ['info.toggle', 'layout.mode', 'nav.toggle', 'search', 'comment.next', 'comment.prev'].includes(id) && runAction(id)) e.preventDefault();
+    });
+  }
+}
+
+/** Areas moved: the text keeps clear of them. */
+function layoutChanged() {
+  if (!layout) return; // still under construction
+  document.body.classList.toggle('vdd-nav-open', layout.visible('outline'));
+  const bottom = layout.bottom;
+  view?.setProps({ scrollThreshold: { top: 0, right: 0, left: 0, bottom }, scrollMargin: { top: 5, right: 5, left: 5, bottom: bottom + 5 } });
+  info?.shown();
   toolbar?.update();
 }
 
+function toggleNav() {
+  layout?.toggle('outline');
+}
+
 function openSearch() {
-  document.body.classList.add('vdd-nav-open');
-  toolbar?.update();
+  layout?.reveal('outline');
   nav?.focusSearch();
+}
+
+function scrollToFragment(index: number, block: ScrollLogicalPosition) {
+  const e = document.querySelector(`#editor [data-index="${index}"]`);
+  e?.scrollIntoView({ behavior: 'smooth', block });
+  e?.classList.add('vdd-flash');
+  setTimeout(() => e?.classList.remove('vdd-flash'), 1200);
 }
 
 /** Index of the first fragment visible below the toolbar. */
@@ -1315,25 +1524,15 @@ function topFragment(): number {
 /** Scrolls to fragment `index` and puts the cursor at its start. */
 function jump(index: number) {
   if (!view || !model) return;
-  const node = view.state.doc.child(index);
-  if (!node) return;
-  if (node.attrs.md) {
-    try {
-      const start = posOf(view.state.doc, index) + 1;
-      view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(start), 1)));
-      view.focus();
-    } catch {
-      // no text position: only scroll
-    }
-  }
-  const e = document.querySelector(`#editor [data-index="${index}"]`);
-  e?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  e?.classList.add('vdd-flash');
-  setTimeout(() => e?.classList.remove('vdd-flash'), 1200);
+  if (index < 0 || index >= view.state.doc.childCount) return;
+  setCursor(index);
+  scrollToFragment(index, 'start');
   nav?.setCurrent(index);
 }
 
 function render(m: DocumentModel) {
+  // The cursor stays in its fragment, also when fragments were added or removed.
+  const last = model && view ? model.fragments[cursorIndex()]?.dir : undefined;
   model = m;
   setObjectTypes(m.objectTypes);
   document.title = m.name;
@@ -1347,6 +1546,10 @@ function render(m: DocumentModel) {
     plugins: plugins(),
   });
   view?.destroy();
+  chosenObject = null;
+  marked = -1;
+  // The history of the text starts again.
+  plans.forEach((p) => (p.textBefore = 0));
   view = new EditorView(root, {
     state,
     nodeViews: {
@@ -1359,11 +1562,13 @@ function render(m: DocumentModel) {
       if (!view) return;
       if (!allowed(tr, view.state)) return;
       const before = view.state.doc;
+      if (tr.docChanged && !tr.getMeta('vdd-external')) chosenObject = null;
       view.updateState(view.state.apply(tr));
       if (tr.docChanged && !tr.getMeta('vdd-external')) trackChanges(before, view.state.doc);
       if (tr.docChanged && ['paste', 'drop'].includes(tr.getMeta('uiEvent'))) labelAutorefs();
       toolbar?.update();
       if (tr.selectionSet) nav?.setCurrent(currentFragment(view.state));
+      if (tr.selectionSet || tr.docChanged) followCursor();
     },
     handlePaste(v, e) {
       // Pasted images become image/figure fragments (STR-004).
@@ -1412,7 +1617,10 @@ function render(m: DocumentModel) {
   (window as unknown as { vddView: EditorView }).vddView = view;
   labelAutorefs();
   nav?.render();
-  toolbar?.update();
+  const at = last === undefined ? -1 : m.fragments.findIndex((f) => f.dir === last);
+  if (at > 0) setCursor(at, false);
+  followCursor();
+  layoutChanged();
 }
 
 let linkTip: HTMLElement | null = null;
@@ -1446,6 +1654,7 @@ function focusFragment(dir: string) {
   if (!view || !model) return;
   const index = model.fragments.findIndex((f) => f.dir === dir);
   if (index < 0) return;
+  chosenObject = null;
   const node = view.state.doc.child(index);
   const end = posOf(view.state.doc, index) + node.nodeSize - 1;
   if (node.attrs.md) {
@@ -1455,11 +1664,9 @@ function focusFragment(dir: string) {
     } catch {
       // selection outside text: only scroll
     }
-  }
-  const e = document.querySelector(`[data-index="${index}"]`);
-  e?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  e?.classList.add('vdd-flash');
-  setTimeout(() => e?.classList.remove('vdd-flash'), 1200);
+  } else chosenObject = index;
+  followCursor();
+  scrollToFragment(index, 'center');
 }
 
 function update(m: DocumentModel) {
@@ -1475,12 +1682,20 @@ function update(m: DocumentModel) {
     const pos = posOf(tr.doc, i);
     tr = tr.replaceWith(pos, pos + tr.doc.child(i).nodeSize, fragmentNode(f, i));
   });
+  // Counters, name and annotations of a fragment may have changed (EDT-023).
+  const frame = (f: DocFragment) => JSON.stringify({ ...f, source: null, objectSource: null });
+  const redraw = m.fragments.map((f, i) => i).filter((i) => frame(m.fragments[i]) !== frame(model!.fragments[i]));
   model = m;
   setObjectTypes(m.objectTypes);
   view.dispatch(tr);
+  for (const i of redraw) {
+    const dom = document.querySelector<HTMLElement>(`#editor section[data-index="${i}"]`);
+    if (dom) fillFrame(dom, i);
+  }
   labelAutorefs();
   // Hints at the elements belong to the new model; renders the navigation, too.
   refreshMarkers();
+  followCursor();
 }
 
 function posOf(doc: PMNode, index: number): number {
@@ -1519,6 +1734,7 @@ host.onMessage((msg) => {
       trace.resetFacets();
       keyTable.setOverrides(msg.keybindings);
       lang = msg.lang;
+      storedLayout = msg.layout;
       document.documentElement.lang = lang.startsWith('de') ? 'de' : 'en';
       render(msg.model);
       features.refreshPreview();

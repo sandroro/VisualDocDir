@@ -70,7 +70,7 @@ pub fn css() -> String {
 
 /// Style of the switch: three buttons, the chosen one filled.
 const SWITCH: &str = "
-.vdd-theme { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; font: 0.8rem system-ui, 'Segoe UI', sans-serif; white-space: nowrap; }
+.vdd-theme { display: inline-flex; flex: none; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; font: 0.8rem system-ui, 'Segoe UI', sans-serif; white-space: nowrap; }
 .vdd-theme button { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.55rem; color: var(--fg); background: var(--bg); cursor: pointer; }
 .vdd-theme button + button { border-left: 1px solid var(--border); }
 .vdd-theme button:hover { background: var(--line); }
@@ -78,7 +78,9 @@ const SWITCH: &str = "
 .vdd-theme button[aria-pressed=true] { background: var(--btn); color: #fff; }
 .vdd-theme svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .vdd-theme-corner { float: right; margin: 0 0 0.5rem 1rem; }
-@media (max-width: 48rem) { .vdd-app-bar .vdd-theme span, .src-bar .vdd-theme span { display: none; } }
+/* Bars beside docked panels (EDT-024) are narrower than the window: only the symbols. */
+.vdd-app-bar, .src-bar { container-type: inline-size; }
+@container (max-width: 44rem) { .vdd-theme span { display: none; } }
 @media print { .vdd-theme { display: none; } }
 ";
 

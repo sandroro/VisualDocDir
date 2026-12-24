@@ -1,6 +1,6 @@
 | Aktion | Standard | Name in der Einstellung |
 | --- | --- | --- |
-| Rückgängig (Text, dann Struktur) | Strg+Z | `undo` |
+| Letzte Änderung rückgängig | Strg+Z | `undo` |
 | Text wiederholen | Strg+Y | `redo` |
 | Fett | Strg+B | `mark.bold` |
 | Kursiv | Strg+I | `mark.italic` |
@@ -25,6 +25,8 @@
 | Menü Kommentare | Alt+C | `comments.menu` |
 | Fragment löschen… (Navigationsleiste) | Entf | `fragment.delete` |
 | Navigationsleiste | Alt+N | `nav.toggle` |
+| Info-Panel (Meta, Relationen, Kommentare) | Alt+R | `info.toggle` |
+| Layout anpassen | Alt+L | `layout.mode` |
 | In allen Dokumenten suchen | Strg+F | `search` |
 | Dokument-Menü | Alt+D | `document.menu` |
 | Menü Traceability | Alt+T | `trace.menu` |

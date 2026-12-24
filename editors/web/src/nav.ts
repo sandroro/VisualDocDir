@@ -104,7 +104,7 @@ export class NavPane {
       this.level = filter.value as CommentLevel | 'all';
       this.renderComments();
     });
-    this.commentsHeading = h('div', { class: 'vdd-nav-heading vdd-comments-heading' }, t('Comments', 'Kommentare'), filter);
+    this.commentsHeading = h('div', { class: 'vdd-nav-heading vdd-comments-heading' }, t('Comments in the document', 'Kommentare im Dokument'), filter);
     this.comments = h('div', { class: 'vdd-comments', 'aria-label': t('Comments', 'Kommentare') });
     this.dom = h(
       'aside',

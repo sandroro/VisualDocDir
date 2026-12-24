@@ -14,3 +14,4 @@
 - **Schemata und Vorlagen**: werden mitgeliefert (siehe SCH).
 - **Zusammenarbeit**: nur über Git (siehe COL).
 - **Fenster der Standalone-Anwendung**: Tauri (WebView2) mit dem Feature `tauri`; es braucht zum Bauen eine MinGW-w64-Toolchain. Ohne das Feature öffnet `vdd-app` den Editor in Edge/Chromium im App-Modus; Kern, Server und Editor sind in beiden Fällen dieselben.
+- **Info-Panel und Layout-Modus** (EDT-023, EDT-024): Bereiche lassen sich andocken, schweben aber nicht; die Gliederung gehört ins Layout; Meta, Relationen und Kommentare sind drei einzelne Bereiche; Nummer, Kürzel und Zähler bleiben am Textrand.

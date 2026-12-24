@@ -33,6 +33,9 @@ pub struct Settings {
     /// Personal configuration folders with `templates/` and `types/`
     /// (SCH-008, as `visualdocdir.configDirs`).
     pub config_dirs: Vec<PathBuf>,
+    /// Areas around the text in the visual editor (EDT-024), as the web editor
+    /// stores it; null: default layout.
+    pub layout: serde_json::Value,
     #[serde(skip)]
     path: PathBuf,
 }
@@ -49,6 +52,7 @@ impl Default for Settings {
             imports: Vec::new(),
             offline: true,
             config_dirs: Vec::new(),
+            layout: serde_json::Value::Null,
             path: PathBuf::new(),
         }
     }
