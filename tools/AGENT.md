@@ -185,6 +185,10 @@ Applies to builds (`editors/vscode/src/build.ts`), imports (`importer.ts`,
   `build/<target>/`: links into the store do not work on Windows.
 - `vsix.nix` takes only tracked files of `editors/vscode` (`gitTracked`) and
   replaces the prepublish build of `../web` by the package `visualdocdir-editor`.
+- Docker builds without the Nix sandbox, so the build directory differs.
+  `servers.nix` maps it to `/build` (`--remap-path-prefix`), else rustc
+  writes it into the programs. Check that both ways stay byte-identical:
+  `nix build .#vsix --rebuild --option sandbox false` (fails on a difference).
 - Releases still build on Windows (`release.yml`): signing needs it. Keep
   the layout of `windows.nix` and `package.sh` in step.
 

@@ -15,6 +15,14 @@ let
     cargoLock.lockFile = "${src}/Cargo.lock";
     # Tests run in the CI on the platform itself.
     doCheck = false;
+    # Same programs with and without the Nix sandbox (Docker): rustc writes
+    # source paths into panic messages, and the build directory differs.
+    # As cargo config, because RUSTFLAGS would replace the flags of nixpkgs
+    # for the target (e.g. static linking).
+    postConfigure = ''
+      mkdir -p .cargo
+      printf "\n[target.'cfg(all())']\nrustflags = [\"--remap-path-prefix=%s=/build\"]\n" "$NIX_BUILD_TOP" >> .cargo/config.toml
+    '';
   } // args);
 in
 {
