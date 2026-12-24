@@ -4,6 +4,7 @@ Alle Komponenten (Rust-Crates, VS-Code-Extension, Web-Editor) tragen dieselbe Ve
 
 ## Unveröffentlicht
 
+- Bauen mit Nix (PLT-010): `tools/build.sh` baut die VS-Code-Extension mit den Language Servern für Windows und Linux nach `build/vsix`, auf Wunsch auch die Standalone-Anwendung für Windows. Unter Windows reicht Docker; Rust, Node.js und MinGW müssen nicht installiert sein. Mit Nix direkt: `nix build .#vsix`.
 - Kommentare (EDT-011, COL-005, #29): Neue Kommentare heißen nach Zeitpunkt und zufälligem Suffix (`@Note_20261224T091440Z-3f9a`) statt fortlaufend `@Note`, `@Note2`. Kommentare mehrerer Branches am selben Element führen beim Merge nicht mehr zu Konflikten. Autor (`user.name` aus Git) und Zeitpunkt werden gespeichert und angezeigt; bestehende Kommentare bleiben unverändert.
 - Info-Panel (EDT-023, #13): Meta, Relationen und Kommentare des Elements am Cursor stehen in Bereichen neben dem Text, bleiben beim Scrollen stehen und lassen sich dort direkt ändern. Zugeklappte Bereiche zeigen vorhandene Relationen und Kommentare mit einem farbigen Symbol und der Anzahl an. Alt+R blendet sie ein und aus.
 - Layout-Modus (EDT-024, #13): Mit Alt+L lassen sich Navigation, Meta, Relationen und Kommentare links, rechts oder unten andocken, sortieren, in der Größe ändern und ausblenden, auch mit der Tastatur. Das Layout bleibt nach einem Neustart erhalten; das Standardlayout ist wiederherstellbar.

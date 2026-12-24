@@ -82,7 +82,23 @@ The VSIX ships the language server next to the extension
 (`editors/vscode/server/`). Releases contain both servers; for a local
 package one is enough.
 
-Linux:
+With Nix or Docker, one command builds everything – no Rust, Node.js or
+MinGW needed, on Windows in Git Bash with Docker running:
+
+```sh
+tools/build.sh                                  # build/vsix/visualdocdir-<version>.vsix (both servers)
+code --install-extension build/vsix/visualdocdir-<version>.vsix --force
+tools/build.sh windows                          # build/windows/VisualDocDir-<version>-windows-x64.zip
+```
+
+Then run "Developer: Reload Window" in VS Code. `--force` replaces an
+installed extension with the same version. The script runs `nix build` and
+copies the result to `build/`. In Docker the Nix store lives in the volume
+`vdd-nix`, so only the first run takes long. It builds the files git knows
+(`git add` new ones). `cargo build` and `cargo test` do not change the
+installed extension. Directly with Nix: `nix build .#vsix` (link `result`).
+
+Without Nix and Docker on Linux:
 
 ```sh
 cargo build --release -p vdd-lsp

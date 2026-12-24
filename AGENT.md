@@ -97,6 +97,7 @@ cargo test --workspace && cargo clippy --workspace --all-targets   # must be cle
 cargo run -q -p vdd-cli -- check doc                               # 0 errors, 0 warnings
 (cd editors/web && npm run build && npm test)                      # editor bundle + jsdom tests
 (cd editors/vscode && npm test)                                    # extension unit tests
+tools/build.sh [vsix] [windows] [<flake package>]                   # Nix (local or Docker) → build/<target>/ (PLT-010)
 # release: cargo build --release -p vdd-lsp; cp target/release/vdd-lsp.exe editors/vscode/server/
 (cd editors/vscode && npm run package)                             # VSIX
 node tools/licenses/generate.mjs        # after dependency changes (CI runs --check)

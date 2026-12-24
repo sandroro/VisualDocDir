@@ -171,6 +171,18 @@ jobs:
           nix eval --raw .#devShells.x86_64-linux.default.drvPath
       - name: nix build (Tauri and browser variant)
         run: nix build -L .#visualdocdir .#visualdocdir-browser
+      - name: VS Code extension and Windows app into build/ (PLT-010)
+        run: |
+          set -e
+          tools/build.sh vsix windows
+          unzip -l build/vsix/*.vsix > "$RUNNER_TEMP/vsix.txt"
+          for f in server/vdd-lsp server/vdd-lsp.exe media/editor.js media/editor.css out/extension.js templates/README.md firewall/vdd-firewall.ps1; do
+            grep -q " extension/$f\$" "$RUNNER_TEMP/vsix.txt" || { echo "missing in the VSIX: $f"; exit 1; }
+          done
+          unzip -l build/windows/*.zip > "$RUNNER_TEMP/zip.txt"
+          for f in VisualDocDir.exe WebView2Loader.dll vdd-lsp.exe media/editor.js LIESMICH.txt vdd-firewall.ps1; do
+            grep -q "windows-x64/$f\$" "$RUNNER_TEMP/zip.txt" || { echo "missing in the zip: $f"; exit 1; }
+          done
       - name: Package contents and server start
         run: |
           set -e

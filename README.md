@@ -109,6 +109,7 @@ cargo run -q -p vdd-cli -- check doc                # checks the project's own d
 (cd editors/vscode && npm ci && npm test)           # extension unit tests
 cargo run --release -p vdd-app -- <folder>          # standalone app in Chromium/Edge
 nix build .#VDDReq-html                             # the specification with DocDir
+tools/build.sh                                      # VS Code extension into build/vsix (Nix or Docker)
 ```
 
 To package the VS Code extension yourself (Linux and Windows), see

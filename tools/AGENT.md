@@ -174,6 +174,20 @@ Applies to builds (`editors/vscode/src/build.ts`), imports (`importer.ts`,
   (`vdd_app::resource_dir`). The CI job `nix` builds both variants and
   starts the server.
 
+## Extension and Windows app with Nix (PLT-010)
+
+- `servers.nix` cross compiles `vdd-lsp-linux` (static, musl),
+  `vdd-lsp-windows` and `vdd-app-windows` (MinGW-w64, msvcrt), `vsix.nix`
+  and `windows.nix` package them – all on x86_64-linux only. Packages:
+  `vsix`, `visualdocdir-windows`.
+- `tools/build.sh [vsix|windows|linux|<package>]…` runs `nix build` (local
+  Nix, else Docker `nixos/nix` with `vdd-nix`) and copies the result to
+  `build/<target>/`: links into the store do not work on Windows.
+- `vsix.nix` takes only tracked files of `editors/vscode` (`gitTracked`) and
+  replaces the prepublish build of `../web` by the package `visualdocdir-editor`.
+- Releases still build on Windows (`release.yml`): signing needs it. Keep
+  the layout of `windows.nix` and `package.sh` in step.
+
 ## Neovim test (PLT-003)
 
 - `tools/vim-test/run.sh [nvim] [vdd-lsp]` builds a scratch collection,

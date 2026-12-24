@@ -1,0 +1,5 @@
+date: 2026-12-24
+type: requirement
+shortText: Extension und Windows-Paket mit Nix
+req:status: implemented
+req:priority: should
