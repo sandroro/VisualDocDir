@@ -82,21 +82,41 @@ The VSIX ships the language server next to the extension
 (`editors/vscode/server/`). Releases contain both servers; for a local
 package one is enough.
 
-With Nix or Docker, one command builds everything – no Rust, Node.js or
-MinGW needed, on Windows in Git Bash with Docker running:
+With Nix, one command in the repository root builds everything – no Rust,
+Node.js or MinGW needed:
 
 ```sh
-tools/build.sh                                  # build/vsix/visualdocdir-<version>.vsix (both servers)
-code --install-extension build/vsix/visualdocdir-<version>.vsix --force
-tools/build.sh windows                          # build/windows/VisualDocDir-<version>-windows-x64.zip
+nix build                                       # everything into result/
+nix build .#vsix                                # only the extension
+code --install-extension result/visualdocdir-<version>.vsix --force
 ```
 
-Then run "Developer: Reload Window" in VS Code. `--force` replaces an
-installed extension with the same version. The script runs `nix build` and
-copies the result to `build/`. In Docker the Nix store lives in the volume
-`vdd-nix`, so only the first run takes long. It builds the files git knows
+| `nix build …` | Result |
+| --- | --- |
+| (nothing) | all packages below: `*.vsix`, `store/`, `*-windows-x64.zip`, `vdd-lsp-*`, `linux/` |
+| `.#vsix`, `.#vsix-store` | extension with both servers; one package per platform for the stores |
+| `.#visualdocdir-windows` | standalone app for Windows (zip) |
+| `.#visualdocdir`, `.#visualdocdir-browser` | standalone app for Linux |
+| `.#vdd-lsp-windows`, `.#vdd-lsp-linux` | language server |
+| `.#docs` | all documents as PDF and HTML |
+
+**Windows:** Nix does not run on Windows itself. `nix.cmd` in the repository
+root runs the same commands in Docker, which must be running: `nix build` in
+cmd, `.\nix build` in PowerShell, `tools/nix/nix.sh build` in Git Bash. The
+Nix store lives in the volume `vdd-nix`, so only the first run takes long.
+In WSL with Nix installed, use `nix build` directly.
+
+Afterwards run "Developer: Reload Window" in VS Code. `--force` replaces an
+installed extension with the same version. Nix builds the files git knows
 (`git add` new ones). `cargo build` and `cargo test` do not change the
-installed extension. Directly with Nix: `nix build .#vsix` (link `result`).
+installed extension.
+
+**Signing** is a step after the build, on Windows, with the certificate in
+the environment (see `tools/release/sign.ps1`):
+
+```sh
+pwsh -File tools/release/sign-packages.ps1 result signed
+```
 
 Without Nix and Docker on Linux:
 

@@ -1,6 +1,6 @@
 # Standalone app for Windows (PLT-006, PLT-010) as folder and zip, cross compiled:
-# the same layout as tools/app-package/package.sh, but unsigned (the release
-# builds and signs on Windows).
+# the same layout as tools/app-package/package.sh, but unsigned
+# (tools/release/sign-packages.ps1 signs the finished packages).
 #
 #   nix build .#visualdocdir-windows   result/VisualDocDir-<version>-windows-x64.zip
 #

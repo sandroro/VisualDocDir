@@ -1,11 +1,14 @@
-# Release (NFR-007): a tag v<version> builds the VSIX (servers for Windows
-# and Linux), the standalone package for Windows and the single language
-# servers, signs the Windows programs when a code-signing certificate is
+# Release (NFR-007): a tag v<version> builds all packages with `nix build`
+# (PLT-010: VSIX with the servers for Windows and Linux, store packages,
+# standalone app for Windows, single language servers), then signs the
+# Windows programs in them on Windows when a code-signing certificate is
 # stored as secret (WINDOWS_CERT_PFX, WINDOWS_CERT_PASSWORD) and publishes
 # everything with SHA-256 checksums as a GitHub release. Versions with an
 # odd minor number (26.1.0) or a pre-release part become pre-releases – the
-# scheme of the VS Code Marketplace, which accepts only major.minor.patch. The standalone app
-# for Linux (PLT-008) is a tar.gz with Tauri on WebKitGTK.
+# scheme of the VS Code Marketplace, which accepts only major.minor.patch.
+# The standalone app for Linux (PLT-008) is a tar.gz with Tauri on WebKitGTK;
+# it is built on Ubuntu instead of with Nix, because Nix programs only run
+# with the Nix store.
 #
 # Stores: one VSIX per platform (win32-x64, linux-x64, alpine-x64 – each with
 # only its own language server, README images pinned to the tag) goes to the
@@ -13,13 +16,14 @@
 # missing secret skips that store with a warning. The dry run only checks
 # that the tokens may publish for the publisher.
 #
-# Dry run: a push to a branch that changes this workflow or the package
-# scripts, or a manual start (workflow_dispatch), runs every build and the
+# Dry run: a push to a branch that changes this workflow, the package or
+# signing scripts or the Nix build, or a manual start (workflow_dispatch), runs every build and the
 # release notes, keeps the files as artifact "release" and publishes nothing.
 # A manual start on main with "publish" checked creates the tag v<version>
 # (version from Cargo.toml) on the commit it built and publishes the release
 # – the way without a local git (browser only).
-# Built without caches: a cache written by another run cannot change a release.
+# Built without caches of this repository: a cache written by another run cannot
+# change a release. Nix takes compilers and libraries from cache.nixos.org (signed).
 # dd:urn:uuid:f70380de-c6bf-4139-a0f1-747c6440a2e0?rel=implement
 name: Release
 
@@ -31,6 +35,10 @@ on:
     paths:
       - .github/workflows/release.yml
       - tools/app-package/**
+      - tools/nix/**
+      - tools/release/**
+      - flake.nix
+      - flake.lock
   workflow_dispatch:
     inputs:
       publish:
@@ -48,12 +56,12 @@ env:
   CARGO_INCREMENTAL: 0
 
 jobs:
-  linux-server:
-    name: Language server for Linux (static, musl)
+  packages:
+    name: Packages (nix build)
     permissions:
       contents: read # checkout
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -63,23 +71,25 @@ jobs:
         run: |
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
           test "v$version" = "$GITHUB_REF_NAME" || { echo "::error::Tag $GITHUB_REF_NAME does not match Cargo.toml version $version"; exit 1; }
-      - name: Rust with musl target
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - run: nix build -L
+      - name: Unsigned packages (without the Linux app, which needs the Nix store)
         run: |
-          rustup toolchain install stable --profile minimal --target x86_64-unknown-linux-musl
-          rustup default stable
-          sudo apt-get update -q && sudo apt-get install -y -q musl-tools
-      - run: cargo build --release --locked -p vdd-lsp --target x86_64-unknown-linux-musl
+          mkdir unsigned
+          cp -rL result/*.vsix result/*.zip result/vdd-lsp-* result/store unsigned/
+          chmod -R u+w unsigned
+          find unsigned -type f -exec ls -l {} +
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: vdd-lsp-linux
-          path: target/x86_64-unknown-linux-musl/release/vdd-lsp
+          name: unsigned
+          path: unsigned/
           retention-days: 3
 
   linux-app:
     name: Standalone app for Linux (Tauri, WebKitGTK)
     permissions:
       contents: read # checkout
-    needs: linux-server
+    needs: packages
     # The oldest supported runner: the app then runs on distributions with
     # glibc 2.35 and WebKitGTK 4.1 or newer.
     runs-on: ubuntu-22.04
@@ -101,12 +111,13 @@ jobs:
       - run: (cd editors/web && npm ci)
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: vdd-lsp-linux
+          name: unsigned
           path: lsp
-      - name: Package (static language server from the musl build)
+      - name: Package (static language server from the Nix build)
         run: |
-          chmod +x lsp/vdd-lsp
-          VDD_LSP=lsp/vdd-lsp bash tools/app-package/package-linux.sh
+          server=$(echo lsp/vdd-lsp-*-linux-x64)
+          chmod +x "$server"
+          VDD_LSP=$server bash tools/app-package/package-linux.sh
       - name: Package contents and server start from the unpacked archive
         run: |
           set -e
@@ -140,93 +151,42 @@ jobs:
     name: VSIX and standalone package (Windows)
     permissions:
       contents: read # checkout
-    needs: linux-server
+    needs: packages
     runs-on: windows-2022
-    timeout-minutes: 90
-    defaults:
-      run:
-        shell: bash
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Rust (GNU toolchain)
-        run: |
-          rustup toolchain install stable-x86_64-pc-windows-gnu --profile minimal
-          rustup default stable-x86_64-pc-windows-gnu
-      - name: MinGW-w64 for the Tauri build
-        id: msys2
-        uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          msystem: MINGW64
-          update: false
-          install: mingw-w64-x86_64-gcc mingw-w64-x86_64-binutils
-      - env:
-          MSYS2: ${{ steps.msys2.outputs.msys2-location }}
-        run: printf '%s\n' "MINGW_BIN=$MSYS2\mingw64\bin" >> "$GITHUB_ENV"
-      # v4 caches only with the input cache; from v5 on set package-manager-cache: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v4 # zizmor: ignore[cache-poisoning]
-        with:
-          node-version: 22
-      - name: npm ci
-        run: |
-          (cd editors/web && npm ci)
-          (cd editors/vscode && npm ci)
-      - name: Standalone package (signed if the certificate is set)
+          name: unsigned
+          path: unsigned
+      - name: Signing works (test certificate, dry run only)
+        if: github.ref_type != 'tag' && !inputs.publish
+        shell: pwsh
+        run: tools/release/sign-packages.test.ps1 unsigned
+      - name: Signed packages (if the certificate is set)
+        shell: pwsh
         env:
           WINDOWS_CERT_PFX: ${{ secrets.WINDOWS_CERT_PFX }}
           WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
           WINDOWS_TIMESTAMP_URL: ${{ vars.WINDOWS_TIMESTAMP_URL }}
-        run: sh tools/app-package/package.sh
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: vdd-lsp-linux
-          path: editors/vscode/server
-      - name: VSIX with both language servers
+        run: tools/release/sign-packages.ps1 unsigned release
+      - name: The programs of the packages start
+        shell: pwsh
+        run: tools/release/smoke.ps1 release
+      - name: Store packages apart
+        shell: pwsh
         run: |
-          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
-          # The (signed) Windows server from the package.
-          cp "dist/VisualDocDir-$version-windows-x64/vdd-lsp.exe" editors/vscode/server/
-          (cd editors/vscode && npm run package)
-      - name: Collect release files
-        run: |
-          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
-          mkdir release
-          cp "editors/vscode/visualdocdir-$version.vsix" release/
-          cp "dist/VisualDocDir-$version-windows-x64.zip" release/
-          cp "dist/VisualDocDir-$version-windows-x64/vdd-lsp.exe" "release/vdd-lsp-$version-windows-x64.exe"
-          cp editors/vscode/server/vdd-lsp "release/vdd-lsp-$version-linux-x64"
-          cp THIRD_PARTY_LICENSES.txt release/
-          ls -l release
+          Move-Item release/store store
+          Copy-Item THIRD_PARTY_LICENSES.txt release/
+          Get-ChildItem release, store
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release
           path: release/
           retention-days: 7
-      - name: Store packages (one VSIX per platform)
-        run: |
-          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
-          pre=
-          if [ $(( $(echo "$version" | cut -d. -f2) % 2 )) -eq 1 ]; then pre=--pre-release; fi
-          mkdir store
-          cd editors/vscode
-          # Both servers outside the extension folder, else vsce packs them too.
-          all="$RUNNER_TEMP/server-all"
-          mv server "$all"
-          # The static musl server also runs on Alpine.
-          for t in win32-x64:vdd-lsp.exe linux-x64:vdd-lsp alpine-x64:vdd-lsp; do
-            target=${t%%:*}
-            mkdir server
-            cp "$all/${t#*:}" server/
-            npm run package:store -- --target "$target" $pre --out "../../store/visualdocdir-$version-$target.vsix"
-            # Exactly one language server in the package.
-            # Windows' own tar (bsdtar) lists ZIP files; Git Bash has no unzip.
-            n=$(/c/Windows/System32/tar.exe -tf "../../store/visualdocdir-$version-$target.vsix" | grep -c 'vdd-lsp' || true)
-            [ "$n" = 1 ] || { echo "::error::$target: $n language servers in the VSIX"; exit 1; }
-            rm -r server
-          done
-          mv "$all" server
-          ls -l ../../store
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: store

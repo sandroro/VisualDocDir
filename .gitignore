@@ -1,6 +1,4 @@
 /target
-# output of tools/build.sh
-/build/
 /result*
 .vdd/build/
 .vdd/offline/

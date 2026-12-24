@@ -7,6 +7,7 @@
 #
 #   legacyPackages.x86_64-linux.doc.<VDDReq|VDDMan*|VDDSchema*>.<stage>
 #   packages.x86_64-linux.VDDReq-html … (short names)
+#   packages.x86_64-linux.docs            all of them: nix build .#docs
 { inputs, ... }:
 let
   system = "x86_64-linux";
@@ -30,10 +31,14 @@ let
   }).documents;
 in
 {
-  perSystem = { lib, system, ... }: lib.mkIf (system == "x86_64-linux") {
+  perSystem = { lib, pkgs, system, ... }: lib.mkIf (system == "x86_64-linux") {
     legacyPackages = { inherit doc; };
 
     packages = {
+      # All documents in the outputs of docdir.toml: result/<document>/<output>/
+      docs = pkgs.linkFarm "visualdocdir-docs" (lib.concatLists (lib.mapAttrsToList
+        (name: d: map (stage: { name = "${name}/${stage}"; path = doc.${name}.${stage}; }) d.outputs)
+        config.documents));
       VDDReq-html = doc.VDDReq.html;
       VDDReq-pdf = doc.VDDReq.pdf;
       # fragment.full.xml with DocDir revisions, read by vdd-lsp (REF-008)
