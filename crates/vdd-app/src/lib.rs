@@ -14,6 +14,7 @@ pub mod buildlog;
 pub mod docdir;
 pub mod git;
 pub mod host;
+pub mod image;
 pub mod importer;
 pub mod os;
 pub mod server;

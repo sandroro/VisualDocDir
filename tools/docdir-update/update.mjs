@@ -36,10 +36,16 @@ export const PINS = [
   ACTION,
   'flake.nix',
   'crates/vdd-core/src/lib.rs',
+  'editors/vscode/src/imagelib.ts',
+  'doc/VDDMan/78_Offln/10_Txt/text.md',
+  'doc/VDDManApp/40_Bauen/10_Txt/text.md',
+  'crates/vdd-app/README.md',
+  'editors/vscode/README.md',
   'doc/VDDReq/20_Anlys/00_Intr/text.md',
   'schemas/docdir/README.md',
   'editors/web/docdir/README.md',
   'tools/AGENT.md',
+  'tools/offline/README.md',
 ];
 const SCHEMAS = ['bib', 'glo', 'kdm'].map((n) => `${n}.meta.item.rnc`);
 /** Stylesheet of the HTML export, used by the preview (PRV-001). */

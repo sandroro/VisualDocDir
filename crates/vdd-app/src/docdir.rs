@@ -20,6 +20,7 @@ use vdd_core::proc::{self, Cmd};
 use vdd_lsp::state::BuildDiagnostic;
 
 use crate::buildlog;
+use crate::image;
 use crate::settings::BuildSettings;
 
 /// Docker volume with imported data (as `IMPORT_VOLUME` in importer.ts).
@@ -359,6 +360,14 @@ pub fn available(cmd: &str) -> bool {
     }
 }
 
+/// Entry point of an image as JSON; none if it is not on this machine.
+fn image_entrypoint(image: &str) -> Option<String> {
+    let mut c = proc::local("docker");
+    c.args(["image", "inspect", "--format", "{{json .Config.Entrypoint}}", image]).stdin(Stdio::null()).stderr(Stdio::null()).hidden();
+    let out = c.output().ok()?;
+    out.status.success().then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
+}
+
 /// Single-quotes an argument for `sh -c`.
 pub fn sq(s: &str) -> String {
     format!("'{}'", s.replace('\'', "'\\''"))
@@ -696,8 +705,12 @@ fn run(jobs: &Jobs, key: &str, cfg: &BuildSettings, doc: &Path, alias: &str, sta
         }
         code
     } else {
+        // DocDir's own image has everything but another layout (image.rs).
+        let by_toml = image::by_toml(&root, alias, &cfg.attribute);
+        let lock = fs::read_to_string(root.join("flake.lock")).unwrap_or_default();
+        let (image, docdir_image) = image::choose(&cfg.docker_image, !use_submodule && image::fits(&lock, &flake, by_toml), image_entrypoint);
         let mut overrides = String::new();
-        if use_submodule {
+        if use_submodule && !docdir_image {
             overrides.push_str(" --override-input docdir path:/work/external/DocDir");
         }
         for a in &import_args {
@@ -705,13 +718,19 @@ fn run(jobs: &Jobs, key: &str, cfg: &BuildSettings, doc: &Path, alias: &str, sta
             overrides.push_str(&sq(a));
         }
         let extra_sh = extra.iter().map(|a| sq(a)).collect::<Vec<_>>().join(" ");
-        let nix = |a: &str, link: &str| {
-            format!("nix --extra-experimental-features 'nix-command flakes' --option sandbox false build {} -L --out-link {link}{overrides} {extra_sh}", sq(&format!("path:/work#{a}")))
+        let nix = |format: &str, link: &str| {
+            let target = if docdir_image && by_toml {
+                image::toml_target(alias, format)
+            } else {
+                let own = if docdir_image { image::flake_overrides(use_submodule) } else { String::new() };
+                format!("{}{own}{overrides}", sq(&format!("path:/work#{}", attr_of(format))))
+            };
+            format!("nix --extra-experimental-features 'nix-command flakes' --option sandbox false build {target} -L --out-link {link} {extra_sh}")
         };
         let ann = if annotations {
             format!(
                 "if {} >/tmp/ann.log 2>&1; then mkdir -p /out/.annotations && cp -rL annotations/. /out/.annotations/; elif grep -q {} /tmp/ann.log; then echo {}; else cat /tmp/ann.log; echo '[VisualDocDir] build annotations are not available (stage log-annotations)'; fi",
-                nix(&ann_attr, "annotations"),
+                nix("log-annotations", "annotations"),
                 sq(NO_MESSAGES),
                 sq(no_messages_line(de).trim_end())
             )
@@ -720,31 +739,38 @@ fn run(jobs: &Jobs, key: &str, cfg: &BuildSettings, doc: &Path, alias: &str, sta
         };
         let script = [
             "set -e".to_string(),
-            "cp -r /src /work".into(),
+            // DocDir's image has an empty /work already.
+            "mkdir -p /work && cp -r /src/. /work/".into(),
             // Windows bind mounts mark every file executable; redo would then
             // run `.do` files directly instead of with sh.
-            "find /work -type f -perm -u+x | while IFS= read -r f; do [ \"$(head -c 2 \"$f\")\" = \"#!\" ] || chmod a-x \"$f\"; done".into(),
+            "find /work -type f -perm -u+x | while IFS= read -r f; do head -c 2 \"$f\" | grep -q '^#!' || chmod a-x \"$f\"; done".into(),
             "cd /work".into(),
-            nix(&attr, "result"),
+            if docdir_image { image::SETUP.into() } else { "true".into() },
+            nix(stage, "result"),
             "rm -rf /out/* /out/.[!.]* 2>/dev/null || true".into(),
             "cp -rL result/. /out/".into(),
             ann,
         ]
         .join("\n");
         let mut args: Vec<String> = vec!["run".into(), "--rm".into(), "--name".into(), container.clone()];
-        if !cfg.nix_store_volume.is_empty() {
+        // A store volume would hide the tools of DocDir's image.
+        if !cfg.nix_store_volume.is_empty() && !docdir_image {
             args.extend(["-v".into(), format!("{}:/nix", cfg.nix_store_volume)]);
         }
         if import_volume {
             args.extend(["-v".into(), format!("{IMPORT_VOLUME}:/import:ro")]);
         }
         args.extend(["-v".into(), format!("{}:/src:ro", staging.display()), "-v".into(), format!("{}:/out", out_dir.display())]);
-        args.extend([cfg.docker_image.clone(), "sh".into(), "-c".into(), script]);
+        args.extend(["--entrypoint".into(), "sh".into(), image.clone(), "-c".into(), script]);
+        log(&format!("[VisualDocDir] Docker image {image}{}\n", if docdir_image { " (DocDir with all tools, without the store volume)" } else { "" }));
         if proc::offline() {
-            log(&format!("[VisualDocDir] offline mode: container without network, image {} must be available locally (docker load)\n", cfg.docker_image));
+            log(&format!("[VisualDocDir] offline mode: container without network, image {image} must be available locally (docker load)\n"));
         }
         let (code, out) = run_process(jobs, key, proc::local("docker").args(&args), &cancel, &kill_container);
         text.push_str(&out);
+        if code != 0 && (cfg.offline || proc::offline()) && image::missing_offline(&out) {
+            log(&image::offline_hint(de));
+        }
         code
     };
     let _ = fs::remove_dir_all(&staging);

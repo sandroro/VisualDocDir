@@ -35,6 +35,10 @@ pub mod workspace;
 /// same as the submodule `external/DocDir` and the input of `flake.nix`.
 pub const DOCDIR_COMMIT: &str = "15770bd50c6582e5e28bd1d0a35ad0d393e83622";
 
+/// DocDir's Docker image of the same version, used for builds if it is on
+/// this machine (ENV-002); as in `editors/vscode/src/imagelib.ts`.
+pub const DOCDIR_IMAGE: &str = "ghcr.io/sandroro/docdir:v1.1.0";
+
 pub use check::{check, CheckOptions, Diagnostic, Severity};
 pub use revisions::Revisions;
 pub use schema::MetaSchema;
