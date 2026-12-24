@@ -1,0 +1,5 @@
+`nix build` im Hauptordner des Quellbaums soll alle ausgelieferten Pakete bauen: die VS-Code-Extension (VSIX mit den Language Servern für Windows und Linux, dazu je Plattform ein Paket für die Stores), die Standalone-Anwendung für Windows und Linux und die einzelnen Language Server. Die Windows-Programme entstehen dabei ohne Windows-Rechner; Rust, Node.js und MinGW müssen nicht installiert sein. Jedes Paket und die Dokumente müssen sich auch einzeln bauen lassen. Abhängigkeiten dürfen nur aus den Lock-Dateien des Quellbaums kommen (Cargo, npm, Nix).
+
+Unter Windows muss derselbe Befehl im Hauptordner funktionieren; Nix läuft dann in Docker, und das Ergebnis liegt als echte Dateien im Ordner `result`.
+
+Der Build darf keine Geheimnisse benötigen. Das Signieren der Windows-Programme ist ein eigener Schritt danach, der nur diese Programme in den fertigen Paketen ersetzt. Der Release-Ablauf muss dieselben Builds verwenden; ausgenommen ist das tar.gz für Linux, weil mit Nix gebaute Programme den Nix-Store benötigen.

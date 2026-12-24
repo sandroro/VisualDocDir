@@ -99,7 +99,7 @@ cd VisualDocDir
 ```
 
 With Nix, `direnv allow` (or `nix develop`) gives Rust and Node.js;
-`nix build` builds the Linux app. Otherwise install Rust (stable) and
+`nix build` builds all packages, also those for Windows. Otherwise install Rust (stable) and
 Node.js 22.
 
 ```sh
@@ -109,6 +109,7 @@ cargo run -q -p vdd-cli -- check doc                # checks the project's own d
 (cd editors/vscode && npm ci && npm test)           # extension unit tests
 cargo run --release -p vdd-app -- <folder>          # standalone app in Chromium/Edge
 nix build .#VDDReq-html                             # the specification with DocDir
+nix build                                           # extension and apps into result/ (Windows: nix.cmd, needs Docker)
 ```
 
 To package the VS Code extension yourself (Linux and Windows), see

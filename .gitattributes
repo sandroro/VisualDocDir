@@ -5,3 +5,5 @@
 *.jpeg binary
 *.jpg binary
 *.pdf binary
+# cmd.exe needs CRLF (labels, multi-line blocks)
+*.cmd text eol=crlf

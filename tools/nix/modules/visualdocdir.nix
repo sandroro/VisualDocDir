@@ -90,7 +90,6 @@ in
     packages = lib.mkIf pkgs.stdenv.hostPlatform.isLinux rec {
       visualdocdir = pkgs.callPackage package { editor = config.packages.visualdocdir-editor; };
       visualdocdir-browser = visualdocdir.override { tauri = false; };
-      default = visualdocdir;
     };
   };
 

@@ -20,9 +20,11 @@ test('waiting: ends when public or when the time is over, errors are no answer',
   assert.equal(await until(async () => { if (++n < 6) throw new Error('HTTP 500'); return true; }, 5, sleep), true);
 });
 
-test('Windows first, and the workflow builds exactly these packages', () => {
+test('Windows first, and nix build makes exactly these packages', () => {
   assert.equal(TARGETS[0], 'win32-x64');
-  const yml = fs.readFileSync(new URL('../../.github/workflows/release.yml', import.meta.url), 'utf8');
-  const built = /for t in (.*); do/.exec(yml)[1].split(' ').map((t) => t.split(':')[0]);
-  assert.deepEqual([...built].sort(), [...TARGETS].sort());
+  const nix = fs.readFileSync(new URL('../nix/modules/vsix.nix', import.meta.url), 'utf8');
+  const built = [...nix.matchAll(/\(store "([^"]+)" (\w+)\)/g)].map((m) => [m[1], m[2]]);
+  assert.deepEqual(built.map(([target]) => target).sort(), [...TARGETS].sort());
+  // Each platform gets its own language server.
+  for (const [target, server] of built) assert.equal(server, target.startsWith('win32') ? 'windows' : 'linux');
 });

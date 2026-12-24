@@ -83,8 +83,8 @@ external/DocDir   DocDir (fork sandroro/DocDir) as git submodule (same commit as
 ## Commands
 
 Linux/macOS with Nix: `direnv allow` (or `nix develop`) gives Rust, clippy,
-rust-analyzer and Node.js 22; `nix build` builds the Linux standalone package
-(PLT-008), `nix build .#VDDReq-html` the specification. One flake for all
+rust-analyzer and Node.js 22; `nix build` builds all packages (PLT-010),
+`nix build .#visualdocdir` the Linux app (PLT-008), `nix build .#docs` the documents. One flake for all
 (modules in `tools/nix/modules`); new collections get
 `crates/vdd-core/src/collection.flake.lock`, not the root lock – after
 changing DocDir or its nixpkgs in `flake.lock`, update it too (a test checks).
@@ -97,6 +97,7 @@ cargo test --workspace && cargo clippy --workspace --all-targets   # must be cle
 cargo run -q -p vdd-cli -- check doc                               # 0 errors, 0 warnings
 (cd editors/web && npm run build && npm test)                      # editor bundle + jsdom tests
 (cd editors/vscode && npm test)                                    # extension unit tests
+nix build [.#vsix | .#visualdocdir-windows | .#docs …]              # everything or one package → result/ (PLT-010; Windows: nix.cmd in Docker)
 # release: cargo build --release -p vdd-lsp; cp target/release/vdd-lsp.exe editors/vscode/server/
 (cd editors/vscode && npm run package)                             # VSIX
 node tools/licenses/generate.mjs        # after dependency changes (CI runs --check)

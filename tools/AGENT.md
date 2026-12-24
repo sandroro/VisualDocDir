@@ -174,6 +174,33 @@ Applies to builds (`editors/vscode/src/build.ts`), imports (`importer.ts`,
   (`vdd_app::resource_dir`). The CI job `nix` builds both variants and
   starts the server.
 
+## Everything with `nix build` (PLT-010)
+
+- `default.nix` collects all packages under their release names (`result/*.vsix`,
+  `store/`, `*.zip`, `vdd-lsp-*`, `linux/`); `nix run .` stays the Linux app
+  (`apps.default`). Documents are a build of their own, `.#docs` (`docs.nix`).
+- `servers.nix` cross compiles `vdd-lsp-linux` (static, musl),
+  `vdd-lsp-windows` and `vdd-app-windows` (MinGW-w64, msvcrt); `vsix.nix`
+  (`vsix`, `vsix-store`) and `windows.nix` (`visualdocdir-windows`) package
+  them – all on x86_64-linux only.
+- `vsix.nix` takes only tracked files of `editors/vscode` (`gitTracked`) and
+  replaces the prepublish build of `../web` by the package `visualdocdir-editor`.
+- **Signing comes after the build**: `tools/release/sign-packages.ps1 <result>
+  <new folder>` replaces the programs in zip and VSIX by signed ones
+  (`sign.ps1`, on Windows). Never bring a secret into a Nix build: the store
+  is readable for everyone.
+- Windows: `nix.cmd` → Git's bash → `tools/nix/nix.sh` → Docker `nixos/nix`
+  with `vdd-nix`. `build` copies the result into `result*/` as real files.
+  Test with a stand-in for docker: `tools/nix/nix.test.ps1` (CI, Windows).
+- Docker builds without the Nix sandbox, so the build directory differs.
+  `servers.nix` maps it to `/build` (`--remap-path-prefix`), else rustc
+  writes it into the programs. Check that both ways stay byte-identical:
+  `nix build .#vsix --rebuild --option sandbox false` (fails on a difference).
+  The Windows app still differs: `env!("CARGO_MANIFEST_DIR")` and Tauri.
+- Not with Nix: the Linux tar.gz of a release (`package-linux.sh` on
+  ubuntu-22.04) – programs from Nix need the Nix store. `package.sh` builds
+  the Windows app on Windows without Nix; keep its layout and `windows.nix` in step.
+
 ## Neovim test (PLT-003)
 
 - `tools/vim-test/run.sh [nvim] [vdd-lsp]` builds a scratch collection,
@@ -226,20 +253,21 @@ Applies to builds (`editors/vscode/src/build.ts`), imports (`importer.ts`,
 - Dependencies: Dependabot (`.github/dependabot.yml`) proposes updates seven
   days after their release; by hand the same: `npm install --before=<date>`.
   GitHub reads this file and the weekly schedule from the default branch only.
-- `.github/workflows/release.yml` on tag `v*`: musl server (Linux) → Windows
-  package and VSIX with both servers, Linux app tar.gz (`package-linux.sh`
-  on ubuntu-22.04, smoke test of the unpacked archive) → `gh release create`
+- `.github/workflows/release.yml` on tag `v*`: `nix build` (Linux) → signing,
+  test certificate and start of the programs on Windows
+  (`tools/release/{sign-packages,sign-packages.test,smoke}.ps1`), Linux app
+  tar.gz (`package-linux.sh` on ubuntu-22.04, smoke test of the unpacked archive) → `gh release create`
   with `SHA256SUMS.txt`, notes from the CHANGELOG, `--prerelease` for odd minor
   versions (26.1.x). **Dry run**: a branch push that changes the workflow or
-  `tools/app-package/**`, or `workflow_dispatch` (only once the workflow is
+  `tools/{app-package,nix,release}/**`, or `workflow_dispatch` (only once the workflow is
   on `main`), builds everything and uploads `dry-run-release` without
   publishing; the version comes from `Cargo.toml`. Run it before every
   first tag of a changed release process. **Publish without local git**:
   `workflow_dispatch` on `main` with input `publish` creates the tag
   `v<Cargo version>` on the built commit (refused if it exists) and the
   release – a tag created by the workflow token starts no second run.
-- **Stores**: the Windows job also builds one VSIX per platform with
-  `npm run package:store` (win32-x64, linux-x64, alpine-x64 with the static
+- **Stores**: `nix build` also makes one VSIX per platform (`.#vsix-store`,
+  `package.mjs --store`; win32-x64, linux-x64, alpine-x64 with the static
   musl server; README images pinned to `v<version>`); job `store` publishes
   them with `vsce` (secret `VSCE_PAT`, Azure DevOps PAT *Marketplace →
   Manage*) and `ovsx` (`OVSX_PAT`), `--skip-duplicate`, pre-release from the
