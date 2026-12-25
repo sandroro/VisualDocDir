@@ -1,3 +1,3 @@
 Für jedes mitgelieferte Metadaten-Schema muss VisualDocDir ein DocDir-Dokument bereitstellen, das Namensraum, Felder, zulässige Werte, Beschreibungen, ein Beispiel und den Quelltext des Schemas zeigt.
 Die Dokumente werden aus den Schemadateien erzeugt (`vdd schema-doc`), damit Schema und Dokumentation nicht auseinanderlaufen; ein Test prüft ihre Aktualität.
-Die CI baut das Benutzerhandbuch als ein PDF, in dem jedes Schema-Dokument als eigener Anhang (A, B, …) mit Titelseite und Inhaltsverzeichnis folgt; das Handbuch verweist auf sie, das Metadaten-Formular (EDT-009) bietet „Schema anzeigen“ an.
+Die CI baut das Benutzerhandbuch als ein PDF, in dem jedes Schema-Dokument als eigener Anhang (A, B, …) mit Titelseite und Inhaltsverzeichnis folgt; jeder Build des Handbuchs (`VDDMan`), auch aus dem Editor und mit Nix, enthält diese Anhänge. Das Handbuch verweist auf sie, das Metadaten-Formular (EDT-009) bietet „Schema anzeigen“ an.

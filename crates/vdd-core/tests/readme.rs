@@ -42,11 +42,11 @@ fn schema_documents_are_up_to_date() {
 fn manual_has_every_schema_as_appendix() {
     let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let config = std::fs::read_to_string(repo.join("docdir.toml")).unwrap();
-    let section = config.split("[documents.VDDHandbuch]").nth(1).expect("VDDHandbuch in docdir.toml");
-    let deps = section.lines().find(|l| l.starts_with("deps = ")).expect("deps of VDDHandbuch");
-    assert!(deps.starts_with("deps = [\"VDDMan\", "), "the manual comes first: {deps}");
+    let section = config.split("[documents.VDDMan]").nth(1).expect("VDDMan in docdir.toml");
+    let deps = section.lines().find(|l| l.starts_with("deps = ")).expect("deps of VDDMan");
+    assert!(deps.starts_with("deps = [\"VDDManText\", "), "the manual comes first: {deps}");
     for s in vdd_core::schema::BUILTIN_SCHEMAS {
         let name = vdd_core::schema_doc::article_alias(s);
-        assert!(deps.contains(&format!("\"{name}\"")), "docdir.toml: {name} is no appendix of VDDHandbuch");
+        assert!(deps.contains(&format!("\"{name}\"")), "docdir.toml: {name} is no appendix of VDDMan");
     }
 }

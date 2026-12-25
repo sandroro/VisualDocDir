@@ -177,7 +177,7 @@ jobs:
       - name: Documents (nix build .#docs)
         run: |
           nix build -L .#docs --out-link result-docs
-          for d in VDDReq VDDManApp VDDManVim VDDHandbuch; do
+          for d in VDDReq VDDMan VDDManApp VDDManVim; do
             [ -n "$(find -L "result-docs/$d/pdf" -name '*.pdf' -size +0)" ] || { echo "missing: PDF of $d"; exit 1; }
             [ -n "$(find -L "result-docs/$d/html" -name '*.html' -size +0)" ] || { echo "missing: HTML of $d"; exit 1; }
           done
