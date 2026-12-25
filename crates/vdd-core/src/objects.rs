@@ -34,6 +34,8 @@ pub struct ObjectType {
     pub mime: &'static str,
     /// Content of a new diagram.
     pub template: &'static str,
+    /// First DocDir that draws it (CHK-005); none: every supported one.
+    pub since: Option<&'static str>,
     /// Lines around a source that lacks them.
     #[serde(skip)]
     pub envelope: Option<Envelope>,
@@ -61,6 +63,7 @@ pub const OBJECT_TYPES: &[ObjectType] = &[
         languages: &["plantuml", "puml"],
         mime: TEXT,
         template: "@startuml\nAlice -> Bob: Anfrage\nBob --> Alice: Antwort\n@enduml\n",
+        since: None,
         envelope: Some(Envelope { marker: "@start", start: "@startuml", end: "@enduml" }),
     },
     ObjectType {
@@ -71,6 +74,7 @@ pub const OBJECT_TYPES: &[ObjectType] = &[
         languages: &["ditaa"],
         mime: TEXT,
         template: "+--------+     +--------+\n| Quelle |---->|  Ziel  |\n+--------+     +--------+\n",
+        since: None,
         envelope: None,
     },
     ObjectType {
@@ -81,6 +85,7 @@ pub const OBJECT_TYPES: &[ObjectType] = &[
         languages: &["dot", "graphviz"],
         mime: TEXT,
         template: "digraph G {\n  A -> B;\n  B -> C;\n}\n",
+        since: None,
         envelope: None,
     },
     ObjectType {
@@ -91,6 +96,7 @@ pub const OBJECT_TYPES: &[ObjectType] = &[
         languages: &["pikchr"],
         mime: TEXT,
         template: "box \"Quelle\"\narrow\nbox \"Ziel\"\n",
+        since: None,
         envelope: None,
     },
     ObjectType {
@@ -101,6 +107,7 @@ pub const OBJECT_TYPES: &[ObjectType] = &[
         languages: &["mermaid"],
         mime: TEXT,
         template: "flowchart LR\n  A[Quelle] --> B[Ziel]\n",
+        since: Some("1.2.0"),
         envelope: None,
     },
     image("svg", "SVG", &["svg"], "image/svg+xml"),
@@ -110,7 +117,7 @@ pub const OBJECT_TYPES: &[ObjectType] = &[
 ];
 
 const fn image(ext: &'static str, name: &'static str, files: &'static [&'static str], mime: &'static str) -> ObjectType {
-    ObjectType { ext, name, class: ObjectClass::Image, files, languages: &[], mime, template: "", envelope: None }
+    ObjectType { ext, name, class: ObjectClass::Image, files, languages: &[], mime, template: "", since: None, envelope: None }
 }
 
 /// Format of a file extension (`jpg`, `PNG`), if DocDir knows it.

@@ -11,10 +11,12 @@
 use std::path::PathBuf;
 use std::process::ExitCode;
 
+use vdd_core::docdir::DocdirSettings;
 use vdd_core::{check, naming, CheckOptions, MetaSchema, Severity, Workspace};
 
 fn usage() -> ExitCode {
     eprintln!("usage: vdd <check|tree|links|json|document> <path>...");
+    eprintln!("       vdd check [--docdir <folder|version|flake reference>] <path>...");
     eprintln!("       vdd export-md <document dir> [-o <file>] [--context <dir>]...");
     eprintln!("       vdd schema-doc <output dir>");
     eprintln!("       vdd restyle <document dir> [--style short|words] [--apply]");
@@ -56,7 +58,23 @@ fn main() -> ExitCode {
             }
         };
     }
-    let paths: Vec<PathBuf> = args.map(PathBuf::from).collect();
+    let mut rest: Vec<String> = args.collect();
+    // DocDir the documents are built with, instead of the flake.lock (CHK-005).
+    let mut docdir = String::new();
+    if cmd == "check" {
+        if let Some(i) = rest.iter().position(|a| a == "--docdir") {
+            if i + 1 >= rest.len() {
+                return usage();
+            }
+            docdir = rest.remove(i + 1);
+            rest.remove(i);
+            // Relative to the current folder, not to the collection.
+            if let Ok(p) = std::fs::canonicalize(&docdir) {
+                docdir = p.display().to_string();
+            }
+        }
+    }
+    let paths: Vec<PathBuf> = rest.into_iter().map(PathBuf::from).collect();
     if paths.is_empty() {
         return usage();
     }
@@ -66,7 +84,7 @@ fn main() -> ExitCode {
     match cmd.as_str() {
         "check" => {
             let lang = std::env::var("VDD_LANG").unwrap_or_else(|_| "en".into());
-            let opts = CheckOptions { schema: Some(MetaSchema::with_project_schemas(&paths)), lang, ..Default::default() };
+            let opts = CheckOptions { schema: Some(MetaSchema::with_project_schemas(&paths)), lang, docdir: DocdirSettings { docdir, ..Default::default() }, ..Default::default() };
             let diags = check(&ws, &opts);
             for d in &diags {
                 let (line, col) = d.range.map(|(s, _)| (s.line + 1, s.col_utf16 + 1)).unwrap_or((1, 1));

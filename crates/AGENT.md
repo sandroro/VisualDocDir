@@ -41,6 +41,12 @@ editors), `vdd-app` (standalone app, PLT-004). See the root [AGENT.md](../AGENT.
   its own detection and storage in `promote.rs` (`ObjectKind`, `Body`) and
   `promote.ts`, and an update of STR-018.
 
+- **DocDir version (CHK-005)**: `docdir.rs` finds the DocDir a build would
+  take, in the order of `docdir.rs` (vdd-app) and `build.ts` – change all
+  three together. A format that needs a newer DocDir names it in `since`
+  (`objects.rs`); `docdir-releases.txt` maps commits to versions
+  (`tools/docdir-update` adds the line).
+
 - **Table traps (CHK-004)**: `table_check.rs` finds what DocDir refuses or
   reads differently, with the repair. Add a new trap only after checking it
   with DocDir's own `csv2json` or Pandoc (options in

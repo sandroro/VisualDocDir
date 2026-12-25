@@ -94,6 +94,20 @@ impl Default for BuildSettings {
     }
 }
 
+impl BuildSettings {
+    /// What decides which DocDir a build takes (CHK-005).
+    pub fn docdir(&self) -> vdd_core::docdir::DocdirSettings {
+        vdd_core::docdir::DocdirSettings {
+            docdir: String::new(),
+            backend: self.backend.clone(),
+            docker_image: self.docker_image.clone(),
+            attribute: self.attribute.clone(),
+            use_doc_dir_submodule: self.use_doc_dir_submodule,
+            extra_args: self.extra_args.clone(),
+        }
+    }
+}
+
 /// Configuration directory of the app (`%APPDATA%\VisualDocDir`,
 /// `$XDG_CONFIG_HOME/visualdocdir`); `VDD_APP_CONFIG` overrides it.
 pub fn config_dir() -> PathBuf {

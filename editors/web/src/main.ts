@@ -462,7 +462,7 @@ function applyMarkers(dom: HTMLElement, index: number) {
   else dom.removeAttribute('data-git');
   dom.classList.toggle('vdd-view-hidden', features.hiddenByView(model!, index));
   // Messages of the last DocDir build (CHK-002).
-  dom.querySelector(':scope > .vdd-build-banner:not(.vdd-table-banner)')?.remove();
+  dom.querySelector(':scope > .vdd-build-banner:not(.vdd-table-banner, .vdd-docdir-banner)')?.remove();
   const msgs = f.urn ? buildMessages[f.urn] : undefined;
   if (msgs?.length) {
     const severe = msgs.some((m) => /^(err|error|crit|alert|emerg)$/.test(m.severity));
@@ -478,6 +478,13 @@ function applyMarkers(dom: HTMLElement, index: number) {
     banner.contentEditable = 'false';
     for (const m of new Set(f.tableProblems.map((p) => p.message))) banner.append(el('div', '', `${t('Table', 'Tabelle')}: ${m}`));
     if (f.tableRepair && !f.imported) banner.append(actionButton(t('Repair', 'Reparieren'), () => void features.repairTables(ctx, f)));
+    dom.querySelector(':scope > .vdd-content')?.before(banner);
+  }
+  // Diagrams the DocDir of the document does not draw (CHK-005).
+  dom.querySelector(':scope > .vdd-docdir-banner')?.remove();
+  if (f.docdirProblem) {
+    const banner = el('div', 'vdd-build-banner vdd-docdir-banner', f.docdirProblem.message);
+    banner.contentEditable = 'false';
     dom.querySelector(':scope > .vdd-content')?.before(banner);
   }
 }

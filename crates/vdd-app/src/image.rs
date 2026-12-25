@@ -11,6 +11,7 @@
 
 use std::path::Path;
 
+pub use vdd_core::docdir::{toml_lists, ATTRIBUTE};
 use vdd_core::{DOCDIR_COMMIT, DOCDIR_IMAGE};
 
 use crate::docdir::{flake_imports, sq};
@@ -19,17 +20,6 @@ use crate::docdir::{flake_imports, sq};
 pub const AUTO: &str = "auto";
 /// The image with Nix.
 pub const NIX: &str = "nixos/nix";
-/// Attribute of the documents; only with it `docdir.toml` can stand in for the flake.
-pub const ATTRIBUTE: &str = "legacyPackages.x86_64-linux.doc.{alias}.{format}";
-
-/// Whether `docdir.toml` has a table for the document.
-pub fn toml_lists(toml: &str, alias: &str) -> bool {
-    toml.lines().any(|l| {
-        let l = l.split('#').next().unwrap_or("").trim();
-        l == format!("[documents.{alias}]") || l == format!("[documents.\"{alias}\"]")
-    })
-}
-
 /// Whether the collection builds with what is in the pinned DocDir image: it
 /// locks the same DocDir, and its flake has no inputs beyond DocDir, nixpkgs
 /// and imported data – or `docdir.toml` describes the document.

@@ -513,3 +513,35 @@ fn layout_survives_a_restart() {
     let (mut h, _) = host(&base);
     assert_eq!(ready(&mut h).1, layout);
 }
+
+/// The build settings of the app decide about the DocDir (CHK-005): the model
+/// names the formats it does not draw and marks the diagram.
+#[test]
+fn build_settings_choose_the_docdir() {
+    let base = fixture("docdir");
+    let o = vdd_core::objects::OBJECT_TYPES.iter().find(|o| o.since.is_some()).unwrap();
+    let doc = base.join("Spec");
+    frag(&doc.join("10_Intr/20_Img"), 4, &[(&format!("object.{}", o.ext), o.template)]);
+    fs::write(base.join("flake.nix"), "{}").unwrap();
+    let mut settings = Settings::load(&base.join(".config"));
+    settings.lang = "de".into();
+    settings.build.backend = "docker".into();
+    settings.build.docker_image = "ghcr.io/sandroro/docdir:v1.1.0".into();
+    let mut h = Host::new(vec![base.to_path_buf()], settings, vec![]);
+    let load = |h: &mut Host| {
+        let sid = h.new_session(&doc, None).expect("session");
+        let out = h.handle(&sid, &json!({ "type": "ready" }));
+        of_type(&out, "load").expect("load")["model"].clone()
+    };
+    let m = load(&mut h);
+    let marked = |m: &Value| m["fragments"].as_array().unwrap().iter().filter(|f| !f["docdirProblem"].is_null()).cloned().collect::<Vec<_>>();
+    assert!(m["docdirLacks"][o.ext].as_str().unwrap().contains("DocDir 1.1.0"), "{}", m["docdirLacks"]);
+    assert_eq!(m["docdirLacks"].as_object().unwrap().len(), 1);
+    assert_eq!(marked(&m).len(), 1);
+    assert_eq!(marked(&m)[0]["docdirProblem"]["severity"], "warning");
+    h.settings.build.docker_image = "ghcr.io/sandroro/docdir:v1.2.0".into();
+    h.open_folder(base.clone());
+    let m = load(&mut h);
+    assert!(m["docdirLacks"].as_object().unwrap().is_empty() && marked(&m).is_empty());
+    let _ = fs::remove_dir_all(&base);
+}

@@ -372,6 +372,7 @@ body {
 }
 
 .vdd-menu .vdd-menu-label { flex: 1 1 auto; white-space: nowrap; }
+.vdd-menu button[aria-disabled='true'] { opacity: 0.6; cursor: default; }
 .vdd-menu button .vdd-hint { margin-left: 1.5rem; white-space: nowrap; }
 .vdd-menu button .vdd-submenu-mark { flex: 0 0 1rem; margin-left: 0.5rem; text-align: right; color: var(--vdd-muted); }
 .vdd-menu button:hover .vdd-hint, .vdd-menu button:focus .vdd-hint, .vdd-menu button.vdd-open .vdd-hint,

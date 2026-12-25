@@ -2,4 +2,14 @@ VisualDocDir führt die Prüfungen von DocDir beim Tippen aus und zeigt sie im F
 
 Bei Tabellen weist VisualDocDir auf bekannte Probleme hin: CSV-Zeilen mit falscher Zellenzahl oder offenem Anführungszeichen (der DocDir-Build bricht ab), Semikolon statt Komma, wie es das deutsche Excel schreibt, eine Beschriftung, die DocDir nicht als solche erkennt, sowie in Markdown `\|` außerhalb von Code und überzählige Zellen. Der visuelle Editor zeigt den Hinweis direkt am Element; wo die Lösung eindeutig ist, behebt ihn „Reparieren“ (im Quelltext die Schnellkorrektur „Tabellen in dieser Datei reparieren“). Von selbst wird nichts geändert.
 
+**DocDir-Version.** Manche Diagrammformate zeichnet erst ein neueres DocDir, Mermaid zum Beispiel ab 1.2.0. VisualDocDir ermittelt, mit welchem DocDir das Dokument gebaut würde, und meldet vor dem Build, was damit nicht geht:
+
+- **Warnung am Diagramm:** Das verwendete DocDir zeichnet das Format nicht. Im Einfügemenü ist es gesperrt, der Tooltip nennt den Grund.
+- **Hinweis „bei anderen und in der CI“:** Mit den eigenen Einstellungen funktioniert es, mit dem DocDir der `flake.lock` nicht.
+- **Hinweis „nicht bestimmbar“:** etwa bei einem eigenen Fork oder einem Image ohne Versionsnummer. Gesperrt wird dann nichts.
+
+Maßgeblich ist die `flake.lock` der Collection, sofern die Build-Einstellungen kein anderes DocDir wählen: `visualdocdir.build.useDocDirSubmodule`, ein DocDir-Image in `visualdocdir.build.dockerImage` oder `--override-input docdir …` in `visualdocdir.build.extraArgs`. Bei einem DocDir auf dem eigenen Rechner sieht VisualDocDir im Quelltext nach, was es zeichnet. Auf der Kommandozeile gilt die `flake.lock`; ein anderes DocDir nennt `vdd check --docdir <Ordner oder Version>`.
+
+Eine ältere Collection hebt man an, indem man in ihrer `flake.nix` den Commit hinter `github:sandroro/DocDir/` ersetzt und `nix flake lock` ausführt. Danach sollten die Dokumente einmal durchgesehen werden, denn ein neues DocDir kann auch das Aussehen ändern.
+
 Mit Strg+. stehen Schnellkorrekturen bereit, z. B. `name.txt` mit neuer URN anlegen, doppelte URN ersetzen, ungültigen Metadatenwert korrigieren oder einen Namensraum im Dokument deklarieren.

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { PINS, REPO, addToChangelog, attestationArgs, checkLocks, compareVersions, currentPin, imageRun, narHash, newestTag, parseRaw, raisePins } from './update.mjs';
+import { PINS, REPO, addRelease, addToChangelog, attestationArgs, checkLocks, compareVersions, currentPin, imageRun, narHash, newestTag, parseRaw, raisePins } from './update.mjs';
 
 const root = new URL('../../', import.meta.url);
 const read = (f) => fs.readFileSync(new URL(f, root), 'utf8');
@@ -53,6 +53,12 @@ test('every pinned file is raised, nothing of the old version stays', () => {
 test('changelog: into the open section or a new one', () => {
   assert.match(addToChangelog('# C\n\n## Unveröffentlicht\n\n- x\n\n## 1.0 – d\n', u), /## Unveröffentlicht\n\n- DocDir 9\.8\.7 .*\n- x\n/);
   assert.match(addToChangelog('# C\n\n## 1.0 – d\n', u), /# C\n\n## Unveröffentlicht\n\n- DocDir 9\.8\.7 .*\n\n## 1\.0 – d\n/);
+});
+
+test('releases: the current version is the last line, a new one follows', () => {
+  const text = read('crates/vdd-core/src/docdir-releases.txt');
+  assert.ok(text.endsWith(`\n${old.version} ${old.commit}\n`));
+  assert.equal(addRelease(text, u), `${text}9.8.7 ${c}\n`);
 });
 
 test('locks: the collection lock follows, other changes are refused', () => {
