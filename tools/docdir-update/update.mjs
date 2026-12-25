@@ -89,10 +89,15 @@ export function currentPin(action) {
   return { commit: m[1], version: m[2], digest: m[3] };
 }
 
-/** The successful run that published the image of the tag, oldest first. */
+/**
+ * The successful run that published the image of the tag, oldest first: started
+ * by the push of the tag or, since v1.2.0, by the workflow `release` of the fork
+ * (workflow_dispatch). A branch could have the name of the tag; that the image
+ * comes from the tag proves the attestation (`--source-ref refs/tags/…`).
+ */
 export function imageRun(runs, version, commit) {
   return runs
-    .filter((r) => r.event === 'push' && r.head_branch === `v${version}` && r.head_sha === commit && r.conclusion === 'success' && r.head_repository?.full_name === REPO)
+    .filter((r) => ['push', 'workflow_dispatch'].includes(r.event) && r.head_branch === `v${version}` && r.head_sha === commit && r.conclusion === 'success' && r.head_repository?.full_name === REPO)
     .sort((a, b) => a.updated_at.localeCompare(b.updated_at))[0];
 }
 
