@@ -118,6 +118,8 @@ the environment (see `tools/release/sign.ps1`):
 pwsh -File tools/release/sign-packages.ps1 result signed
 ```
 
+Releases can be signed by SignPath instead, see [CODE_SIGNING.md](CODE_SIGNING.md).
+
 Without Nix and Docker on Linux:
 
 ```sh
