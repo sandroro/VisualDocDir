@@ -87,7 +87,7 @@ Applies to builds (`editors/vscode/src/build.ts`), imports (`importer.ts`,
   `.github/workflows/docs.yml` builds it with the action `sandroro/DocDir`
   (pinned in `.github/actions/docdir`), artifact `documents`. A new document under `doc/` needs an entry.
 - Same build locally, without Nix and without network:
-  `docker run --rm --network none -v "$PWD:/work" ghcr.io/sandroro/docdir:v1.1.0 build --out dist/docs`.
+  `docker run --rm --network none -v "$PWD:/work" ghcr.io/sandroro/docdir:v1.2.0 build --out dist/docs`.
 - **Updating DocDir** changes together: `external/DocDir`, `flake.nix` +
   `flake.lock`, `collection.flake.lock`, `DOCDIR_COMMIT`, commit and
   image digest in `.github/actions/docdir` (tests/ops.rs checks) and

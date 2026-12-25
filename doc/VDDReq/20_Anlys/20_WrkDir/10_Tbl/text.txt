@@ -15,7 +15,7 @@
 <tr><td><code>text.item.md</code></td><td>Einzelnes Listenelement</td></tr>
 <tr><td><code>text.jira</code></td><td>Jira-Markup</td></tr>
 <tr><td><code>reference.txt</code></td><td>Einbindung eines anderen Fragments (<code>/fragment</code> oder <code>/subfragments</code>, optional <code>view=</code>)</td></tr>
-<tr><td><code>object.{plantuml,ditaa,dot,pikchr,svg,jpeg,png,pdf}</code></td><td>Objekt (Diagramme werden zu SVG gerendert)</td></tr>
+<tr><td><code>object.{plantuml,ditaa,dot,pikchr,mermaid,svg,jpeg,png,pdf}</code></td><td>Objekt (Diagramme werden zu SVG gerendert)</td></tr>
 <tr><td><code>@name/</code>, <code>@@name/</code></td><td>Annotation zum Fragment bzw. Item, nicht im PDF gerendert</td></tr>
 <tr><td><code>.docdir.ignore</code></td><td>Unterverzeichnis wird nicht als Subfragment aufgenommen</td></tr>
 <tr><td><code>redo.target</code>, <code>*.do</code></td><td>Eigene Build-Regeln, z. B. <code>fragment.yaml</code> mit <code>tree2dir</code></td></tr>

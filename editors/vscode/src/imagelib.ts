@@ -11,8 +11,8 @@
 import { flakeImports } from './importlib';
 
 /** DocDir's image of the supported version (ENV-004), as in vdd-core `lib.rs`. */
-export const DOCDIR_IMAGE = 'ghcr.io/sandroro/docdir:v1.1.0';
-export const DOCDIR_COMMIT = '15770bd50c6582e5e28bd1d0a35ad0d393e83622';
+export const DOCDIR_IMAGE = 'ghcr.io/sandroro/docdir:v1.2.0';
+export const DOCDIR_COMMIT = '1be9907f019c658c04a7a0f124d201faa7884ea4';
 /** Setting: DocDir's image if it is on this machine and fits, else `NIX`. */
 export const AUTO = 'auto';
 export const NIX = 'nixos/nix';

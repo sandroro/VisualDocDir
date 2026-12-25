@@ -201,6 +201,7 @@ fn diagrams_get_their_object_file() {
         ("~~~ {.dot caption=\"Mein Graph\"}\ndigraph { a }\n~~~", "object.dot", "digraph { a }\n"),
         ("```ditaa\n+--+\n```", "object.ditaa", "+--+\n"),
         ("``` pikchr\nbox\n```", "object.pikchr", "box\n"),
+        ("```mermaid\nflowchart LR\n```", "object.mermaid", "flowchart LR\n"),
     ] {
         let p = parts("Intro.", block, "");
         let info = promotion(&ws, req(&ws), &p).unwrap();

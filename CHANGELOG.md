@@ -4,6 +4,8 @@ Alle Komponenten (Rust-Crates, VS-Code-Extension, Web-Editor) tragen dieselbe Ve
 
 ## Unveröffentlicht
 
+- DocDir 1.2.0 (Commit `1be9907`, ENV-004): Submodule, Flake, neue Collections, Schemas und die Action der CI.
+- Mermaid-Diagramme (EDT-008, NFR-010): DocDir 1.2.0 zeichnet `object.mermaid`. Mermaid steht im Menü „Diagramm“, beim Umwandeln von Codeblöcken und beim Einfügen von Dateien (`.mermaid`, `.mmd`) zur Auswahl. Formeln und HTML im Diagramm lehnt DocDir ab. Der Build braucht DocDir 1.2.0; das neue Image ist etwa 1 GB groß (komprimiert).
 - Handbuch (SCH-007): Die Anhänge mit den Metadaten-Schemata fehlten, wenn `VDDMan` aus dem Editor, der Standalone-Anwendung oder mit `nix build .#VDDMan-pdf` gebaut wurde; an ihrer Stelle stand „N/A“. Jeder Build von `VDDMan` liefert jetzt das Handbuch mit den Anhängen A bis E. `VDDHandbuch` als eigene Ausgabe entfällt, das PDF der CI heißt `VDDMan.pdf`.
 - Bauen mit Nix (PLT-010): `nix build` im Hauptordner baut alle Pakete nach `result`: die VS-Code-Extension mit den Language Servern für Windows und Linux, die Store-Pakete und die Standalone-Anwendung für Windows und Linux. Unter Windows funktioniert derselbe Befehl über Docker (`nix.cmd`); Rust, Node.js und MinGW müssen nicht installiert sein. Signiert wird danach (`tools/release/sign-packages.ps1`). Die Linux-Anwendung allein baut jetzt `nix build .#visualdocdir`.
 - Kommentare (EDT-011, COL-005, #29): Neue Kommentare heißen nach Zeitpunkt und zufälligem Suffix (`@Note_20261224T091440Z-3f9a`) statt fortlaufend `@Note`, `@Note2`. Kommentare mehrerer Branches am selben Element führen beim Merge nicht mehr zu Konflikten. Autor (`user.name` aus Git) und Zeitpunkt werden gespeichert und angezeigt; bestehende Kommentare bleiben unverändert.

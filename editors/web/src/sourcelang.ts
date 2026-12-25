@@ -1,6 +1,6 @@
 // Languages of the source editor (PLT-007): CodeMirror's modes by file name,
 // small own modes for what it does not know (relations.list, PlantUML,
-// Graphviz, Nix, RelaxNG compact).
+// Mermaid, Graphviz, Nix, RelaxNG compact).
 
 import { json } from '@codemirror/lang-json';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
@@ -118,10 +118,30 @@ const rnc = simpleMode({
   languageData: { commentTokens: { line: '#' } },
 });
 
+const mermaid = simpleMode({
+  start: [
+    { regex: /\s*%%.*/, sol: true, token: 'comment' },
+    STRING,
+    {
+      regex: words(
+        `flowchart graph subgraph end direction sequenceDiagram participant actor activate deactivate note over loop alt else opt par and
+         critical option break rect autonumber classDiagram class namespace stateDiagram state erDiagram gantt title section dateFormat
+         axisFormat pie journey mindmap timeline gitGraph commit branch checkout merge quadrantChart requirementDiagram classDef style
+         linkStyle click`,
+      ),
+      token: 'keyword',
+    },
+    { regex: /<?[-.=]{2,}[>ox)]{0,2}|->>?/, token: 'operator' },
+    WORD,
+  ],
+  languageData: { commentTokens: { line: '%%' } },
+});
+
 const MODES: [RegExp, StreamParser<any>][] = [
   [/^(relations|class)\.list$/, relations],
   [/\.(plantuml|puml|pu|iuml)$/, plantuml],
   [/\.(dot|gv)$/, dot],
+  [/\.(mermaid|mmd)$/, mermaid],
   [/\.nix$/, nix],
   [/\.rnc$/, rnc],
   [/\.(xml|svg|rng|xsl|xslt)$/, xml],
