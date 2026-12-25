@@ -159,7 +159,7 @@ GitHub (options `--target <platform>`, `--pre-release`, `--out <file>`).
 
 Release:
 
-1. `git switch -c release/26.1.1 origin/develop`, then
+1. `git switch -c release/26.3.0 origin/develop`, then
    `git merge origin/main`. A squash into `develop` does not record that
    the last release came back; this merge does, and avoids conflicts later.
 2. Bump the version, rename the section `## Unveröffentlicht` of the
