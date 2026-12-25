@@ -3,7 +3,7 @@
 **Docker-Image.** Im Offline-Modus (Vorgabe) wird das DocDir-Image empfohlen: Es enthält Nix, DocDir und alle Werkzeuge. Einmal mit Netz holen, danach baut VisualDocDir damit ohne Netz und ohne weitere Einstellung:
 
 ```sh
-docker pull ghcr.io/sandroro/docdir:v1.1.0
+docker pull ghcr.io/sandroro/docdir:v1.2.0
 ```
 
 Die Vorgabe `dockerImage: auto` nimmt dieses Image, wenn es lokal vorhanden ist und die Collection damit baubar ist: `flake.lock` nennt denselben DocDir-Stand, und die `flake.nix` hat außer DocDir, nixpkgs und Importen keine weiteren Eingänge – oder das Dokument steht in einer `docdir.toml`. Sonst gilt `nixos/nix` mit dem Store-Volume `vdd-nix`; dieses Image lädt DocDir und die Werkzeuge beim ersten Build aus dem Netz. Ein anderes Image steht mit seinem Namen in `dockerImage` (`nixos/nix:latest` erzwingt das Nix-Image). Welches verwendet wird, steht im Build-Protokoll. Jira- und DOORS-Importe laufen weiterhin mit `nixos/nix` und Netz.

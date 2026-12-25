@@ -19,10 +19,12 @@ test('newest tag: numeric order, peeled commit, only vX.Y.Z', () => {
   assert.ok(compareVersions('1.10.0', '1.9.9') > 0);
 });
 
-test('image: only a successful push of the tag in the fork itself', () => {
+test('image: only a successful run for the tag in the fork itself', () => {
   const run = { event: 'push', head_branch: 'v1.1.0', head_sha: a, conclusion: 'success', updated_at: '2026-01-02', head_repository: { full_name: REPO } };
   assert.equal(imageRun([{ ...run, updated_at: '2026-01-03' }, run], '1.1.0', a), run);
-  for (const bad of [{ event: 'workflow_dispatch' }, { head_branch: 'main' }, { head_sha: b }, { conclusion: 'failure' }, { head_repository: { full_name: 'x/DocDir' } }]) {
+  const released = { ...run, event: 'workflow_dispatch' };
+  assert.equal(imageRun([released], '1.1.0', a), released);
+  for (const bad of [{ event: 'pull_request' }, { event: 'schedule' }, { head_branch: 'main' }, { head_sha: b }, { conclusion: 'failure' }, { head_repository: { full_name: 'x/DocDir' } }]) {
     assert.equal(imageRun([{ ...run, ...bad }], '1.1.0', a), undefined, JSON.stringify(bad));
   }
 });

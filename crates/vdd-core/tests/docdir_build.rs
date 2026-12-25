@@ -19,6 +19,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use vdd_core::objects::{ObjectClass, OBJECT_TYPES};
 use vdd_core::ops::{self, TemplateInfo};
 use vdd_core::promote;
 use vdd_core::structure::{self, apply, NewContent, Placement, Plan};
@@ -79,16 +80,12 @@ fn edit_document(coll: &Path, alias: &str) {
     let ws = open();
     let s = by_urn(&ws, &section);
     run("insert table", structure::plan_insert(&ws, s, Placement::LastChild, &NewContent::Table { csv: "Größe,Wert\nA,1\nB,2\n".into() }));
-    let ws = open();
-    run(
-        "insert diagram",
-        structure::plan_insert(
-            &ws,
-            by_urn(&ws, &section),
-            Placement::LastChild,
-            &NewContent::Diagram { ext: "plantuml".into(), source: "@startuml\nA -> B: Anfrage\n@enduml\n".into(), caption: "Ablauf".into() },
-        ),
-    );
+    // Every format with the template of the insert menu: DocDir must draw it (NFR-010).
+    for o in OBJECT_TYPES.iter().filter(|o| o.class == ObjectClass::Diagram) {
+        let ws = open();
+        let diagram = NewContent::Diagram { ext: o.ext.into(), source: o.template.into(), caption: format!("Diagramm {}", o.name) };
+        run(o.name, structure::plan_insert(&ws, by_urn(&ws, &section), Placement::LastChild, &diagram));
+    }
     let ws = open();
     run("annotation", ops::plan_annotation(&ws, by_urn(&ws, &section), "Bitte prüfen.", false, Some("Kim: Muster")));
     let ws = open();
