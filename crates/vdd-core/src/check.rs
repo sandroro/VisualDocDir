@@ -7,10 +7,12 @@ use std::path::PathBuf;
 
 use serde::Serialize;
 
+use crate::docdir::{self, DocdirSettings};
 use crate::links::Pos;
 use crate::revisions::Revisions;
 use crate::schema::{FieldProblem, MetaSchema};
 use crate::model::{Content, FragmentId};
+use crate::objects::ObjectClass;
 use crate::uri::RecordType;
 use crate::workspace::{LinkKind, Workspace};
 
@@ -45,6 +47,8 @@ pub struct CheckOptions {
     pub schema: Option<MetaSchema>,
     /// Revisions of the last DocDir build; pinned links are compared when set.
     pub revisions: Option<Revisions>,
+    /// Build settings that choose another DocDir than the `flake.lock` (CHK-005).
+    pub docdir: DocdirSettings,
 }
 
 /// Picks the German or English message.
@@ -172,6 +176,7 @@ pub fn check(ws: &Workspace, opts: &CheckOptions) -> Vec<Diagnostic> {
     check_tables(ws, de, &mut out);
     check_alias_style(ws, de, &mut out);
     check_registration(ws, de, &mut out);
+    check_docdir(ws, &opts.docdir, de, &mut out);
     out.retain(|d| d.fragment.is_none_or(|f| !ws.is_external(f)));
 
     out.sort_by(|a, b| (&a.path, a.range.map(|r| r.0.byte)).cmp(&(&b.path, b.range.map(|r| r.0.byte))));
@@ -203,6 +208,20 @@ fn check_registration(ws: &Workspace, de: bool, out: &mut Vec<Diagnostic>) {
             path: f.dir.join("type.txt"),
             range: None,
         });
+    }
+}
+
+/// Diagrams the DocDir of the document does not draw (`docdir-version`, CHK-005).
+fn check_docdir(ws: &Workspace, settings: &DocdirSettings, de: bool, out: &mut Vec<Diagnostic>) {
+    let mut usages: HashMap<FragmentId, docdir::Usage> = HashMap::new();
+    for f in ws.fragments.iter().filter(|f| !ws.is_external(f.id)) {
+        let Some(file) = f.content_file.as_deref() else { continue };
+        let Some(o) = docdir::format_of(file).filter(|o| o.class == ObjectClass::Diagram) else { continue };
+        let article = ws.get(ws.article_of(f.id).unwrap_or(f.id));
+        let usage = usages.entry(article.id).or_insert_with(|| docdir::usage(&article.dir, &article.alias, settings));
+        if let Some((severity, message)) = usage.problem(o, de) {
+            out.push(Diagnostic { severity, code: "docdir-version", message, fragment: Some(f.id), path: f.dir.join(file), range: None });
+        }
     }
 }
 

@@ -122,6 +122,11 @@ export class EditorPanel {
     void EditorPanel.panels.get(dir)?.panel.webview.postMessage({ type: 'buildState', state, what });
   }
 
+  /** Reads the documents of all editors again. */
+  static refreshAll(): void {
+    for (const p of EditorPanel.panels.values()) p.scheduleRefresh();
+  }
+
   /** Build messages by fragment URN, shown at the elements (CHK-002). */
   static buildMessages(dir: string, items: { urn?: string; message: string; severity: string }[]): void {
     const byUrn: Record<string, { message: string; severity: string }[]> = {};
@@ -212,6 +217,12 @@ export class EditorPanel {
     watcher.onDidCreate(changed, null, this.disposables);
     watcher.onDidDelete(changed, null, this.disposables);
     this.disposables.push(watcher);
+    // The DocDir of the collection decides which diagrams are possible (CHK-005).
+    const lock = vscode.workspace.createFileSystemWatcher('**/{flake.lock,docdir.toml}');
+    lock.onDidChange(() => this.scheduleRefresh(), null, this.disposables);
+    lock.onDidCreate(() => this.scheduleRefresh(), null, this.disposables);
+    lock.onDidDelete(() => this.scheduleRefresh(), null, this.disposables);
+    this.disposables.push(lock);
     // For a file that is also open as text, the language server knows the new
     // content only once VS Code has reloaded the tab – after the refresh above.
     this.disposables.push(

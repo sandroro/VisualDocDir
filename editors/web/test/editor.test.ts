@@ -585,7 +585,11 @@ test('phase 2: meta form, insert menu, views, preview, outline drag and drop, sp
     onMessage: (cb: any) => (receive = cb),
   };
   w.eval(fs.readFileSync(bundle, 'utf8'));
+  m.docdirLacks = { mermaid: 'Grund' };
+  const warned = m.fragments.find((f: any) => f.depth > 1 && f.urn);
+  warned.docdirProblem = { severity: 'warning', message: 'Braucht ein neueres DocDir' };
   receive({ type: 'load', model: m, lang: 'de' });
+  assert.equal(w.document.querySelector(`[data-index="${m.fragments.indexOf(warned)}"] > .vdd-docdir-banner`)?.textContent, 'Braucht ein neueres DocDir');
   const doc = w.document;
   const view = w.vddView;
   const click = (e: any) => e.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
@@ -662,6 +666,14 @@ test('phase 2: meta form, insert menu, views, preview, outline drag and drop, sp
   assert.ok(button('.vdd-menu:not(.vdd-submenu) button', 'Einfügen').classList.contains('vdd-open'));
   click(button('.vdd-submenu button', 'Diagramm'));
   assert.equal(doc.querySelectorAll('.vdd-menu').length, 3, 'nested submenu');
+  // A format the DocDir of the document does not draw is shown, but does nothing (CHK-005).
+  const locked = button('.vdd-menu button', 'Mermaid');
+  assert.equal(locked.getAttribute('aria-disabled'), 'true');
+  assert.equal(locked.title, 'Grund');
+  assert.ok(locked.textContent.includes('ab DocDir 1.2.0'), locked.textContent);
+  click(locked);
+  assert.equal(doc.querySelectorAll('.vdd-menu').length, 3, 'menu stays open');
+  assert.ok(!doc.querySelector('.vdd-dialog'));
   click(button('.vdd-menu button', 'PlantUML'));
   assert.equal(doc.querySelectorAll('.vdd-menu').length, 0, 'all menus closed after choosing');
   const input = doc.querySelector('.vdd-dialog input');

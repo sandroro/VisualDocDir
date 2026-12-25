@@ -1,6 +1,6 @@
 //! Serializable snapshot of an article for the visual editor (EDT-001).
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 
 use serde::Serialize;
@@ -8,6 +8,7 @@ use serde::Serialize;
 use crate::links::Pos;
 use crate::model::{Content, FragmentId};
 use crate::naming::{self, element_kind, ElementKind};
+use crate::objects::ObjectClass;
 use crate::numbering::{number_article, Number};
 use crate::workspace::{LinkKind, Workspace};
 
@@ -106,8 +107,17 @@ pub struct DocFragment {
     pub table_problems: Vec<crate::table_check::TableProblem>,
     /// Whether `ops::plan_repair_tables` can repair some of them.
     pub table_repair: bool,
+    /// The DocDir of the document may not draw this diagram (CHK-005);
+    /// filled by the language server.
+    pub docdir_problem: Option<DocdirProblem>,
     /// Part of an imported WorkingDir (`.vdd/import/…`), shown read only (IMP-004).
     pub imported: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct DocdirProblem {
+    pub severity: crate::Severity,
+    pub message: String,
 }
 
 /// An annotation directory with its text.
@@ -289,6 +299,25 @@ pub struct DocumentModel {
     pub unregistered: bool,
     /// Object formats the editor offers (NFR-010).
     pub object_types: &'static [crate::objects::ObjectType],
+    /// Diagram formats the DocDir of the document does not draw: extension →
+    /// reason (CHK-005); set by the language server, which knows the settings.
+    pub docdir_lacks: BTreeMap<&'static str, String>,
+}
+
+impl DocumentModel {
+    /// Adds what the DocDir of the document does not draw (CHK-005).
+    pub fn set_docdir(&mut self, usage: &crate::docdir::Usage, de: bool) {
+        self.docdir_lacks = self
+            .object_types
+            .iter()
+            .filter(|o| o.class == ObjectClass::Diagram)
+            .filter_map(|o| Some((o.ext, usage.lacks(o, de)?)))
+            .collect();
+        for f in self.fragments.iter_mut().filter(|f| !f.imported) {
+            let format = f.content_file.as_deref().and_then(crate::docdir::format_of).filter(|o| o.class == ObjectClass::Diagram);
+            f.docdir_problem = format.and_then(|o| usage.problem(o, de)).map(|(severity, message)| DocdirProblem { severity, message });
+        }
+    }
 }
 
 /// Builds the model of `article` with labels in language `lang`.
@@ -406,6 +435,7 @@ pub fn document_model(ws: &Workspace, article: FragmentId, lang: &str) -> Docume
                 })
                 .collect(),
             table_problems: f.text.as_deref().map(|t| crate::table_check::problems(&f.content, t, lang.starts_with("de"))).unwrap_or_default(),
+            docdir_problem: None,
             table_repair: !f.generated && f.yaml_source.is_none() && f.text.as_deref().is_some_and(|t| crate::table_check::repair(&f.content, t).is_some()),
             generated: f.generated,
             views: f.meta_list("view"),
@@ -445,5 +475,6 @@ pub fn document_model(ws: &Workspace, article: FragmentId, lang: &str) -> Docume
         fragments,
         unregistered: !ws.is_external(article) && a.parent.and_then(|p| ws.article_of(p)).is_none() && crate::ops::registration(&a.dir, &a.alias).is_some_and(|r| !r.registered),
         object_types: crate::objects::OBJECT_TYPES,
+        docdir_lacks: BTreeMap::new(),
     }
 }

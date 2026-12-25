@@ -279,6 +279,7 @@ impl Host {
         let mut state = State::new(folders, &settings.lang());
         state.template_dirs = template_dirs;
         state.config_dirs = settings.config_dirs.clone();
+        state.docdir = settings.build.docdir();
         let settings_dir = settings.path().parent().map(Path::to_path_buf).unwrap_or_default();
         let settings_dir = settings_dir.as_path();
         Host {
@@ -301,6 +302,7 @@ impl Host {
         self.state = State::new(vec![folder.clone()], &self.settings.lang());
         self.state.template_dirs = templates;
         self.state.config_dirs = self.settings.config_dirs.clone();
+        self.state.docdir = self.settings.build.docdir();
         self.sessions.clear();
         self.settings.add_recent(&folder);
         let _ = self.settings.save();

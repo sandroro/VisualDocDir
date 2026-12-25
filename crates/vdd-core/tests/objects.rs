@@ -6,27 +6,11 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use vdd_core::docdir::formats_of;
 use vdd_core::objects::{ObjectClass, OBJECT_TYPES};
 
 fn repo() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
-
-/// Extensions the `object` rule of DocDir's `default.do` reads, in its order:
-/// the loop `for ext in plantuml …; do` (since 1.2.0), else each `"$2.dot"`.
-fn docdir_formats(script: &str) -> Vec<String> {
-    let list = regex::Regex::new(r"(?m)^\s*for ext in ([a-z0-9 ]+); do\r?$").unwrap();
-    if let Some(c) = list.captures(script) {
-        return c[1].split_whitespace().map(String::from).collect();
-    }
-    let re = regex::Regex::new(r#"\$\{?2\}?\.([A-Za-z0-9]+)"#).unwrap();
-    let mut out: Vec<String> = Vec::new();
-    for c in re.captures_iter(script) {
-        if !out.contains(&c[1].to_string()) {
-            out.push(c[1].to_string());
-        }
-    }
-    out
 }
 
 /// Fails when a new version of DocDir (submodule, NFR-009) brings a format
@@ -42,7 +26,7 @@ fn all_object_formats_of_docdir_are_known() {
     };
     let ours: Vec<&str> = OBJECT_TYPES.iter().map(|o| o.ext).collect();
     assert_eq!(
-        docdir_formats(&script),
+        formats_of(&script),
         ours,
         "DocDir (left) and vdd_core::objects::OBJECT_TYPES (right) differ: add the new format there, in DocDir's order (NFR-010)"
     );
@@ -51,11 +35,11 @@ fn all_object_formats_of_docdir_are_known() {
 #[test]
 fn a_new_format_in_docdir_is_noticed() {
     let script = "if redo-ifchange \"$2.plantuml\"; then\n  x \"$2.plantuml\"\nelif [ -f \"$2.mermaid\" ]; then\n  mmdc \"${2}.mermaid\" > \"$3\"\nfi\n";
-    assert_eq!(docdir_formats(script), ["plantuml", "mermaid"]);
+    assert_eq!(formats_of(script), ["plantuml", "mermaid"]);
     let script = "function object {\n  for ext in plantuml mermaid new; do\n    if [ -f \"$2.$ext\" ]; then\n      break\n    fi\n  done\n  plantuml \"$2.plantuml\"\n}\n";
-    assert_eq!(docdir_formats(script), ["plantuml", "mermaid", "new"]);
+    assert_eq!(formats_of(script), ["plantuml", "mermaid", "new"]);
     // Windows checks the submodule out with CRLF.
-    assert_eq!(docdir_formats(&script.replace('\n', "\r\n")), ["plantuml", "mermaid", "new"]);
+    assert_eq!(formats_of(&script.replace('\n', "\r\n")), ["plantuml", "mermaid", "new"]);
 }
 
 #[test]

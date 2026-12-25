@@ -43,6 +43,18 @@ function serverPath(context: vscode.ExtensionContext): string {
 /** Source files searched for DocDir links in comments (TRC-006); same default as vdd-core. */
 const CODE_EXTENSIONS = ["rs", "ts", "tsx", "js", "jsx", "mjs", "cjs", "py", "java", "kt", "c", "h", "cc", "cpp", "hpp", "cs", "go", "nix", "sh", "bash", "ps1", "jq", "xsl", "xslt", "lua", "rb", "swift", "scala", "sql", "vue"];
 
+/** Build settings that decide which DocDir is used (CHK-005), for the server. */
+function docdirSettings(): Record<string, unknown> {
+  const c = vscode.workspace.getConfiguration('visualdocdir.build');
+  return {
+    backend: c.get<string>('backend', 'auto'),
+    dockerImage: c.get<string>('dockerImage', 'auto'),
+    attribute: c.get<string>('attribute', ''),
+    useDocDirSubmodule: c.get<boolean>('useDocDirSubmodule', false),
+    extraArgs: c.get<string[]>('extraArgs', []),
+  };
+}
+
 async function start(context: vscode.ExtensionContext): Promise<void> {
   const config = vscode.workspace.getConfiguration('visualdocdir');
   const codeLinks = config.get<boolean>('code.links', true);
@@ -69,6 +81,7 @@ async function start(context: vscode.ExtensionContext): Promise<void> {
       configDirs: config.get<string[]>('configDirs', []),
       codeLinks,
       codeExtensions: exts,
+      docdir: docdirSettings(),
       // Structure commands are for editors without the visual editor (PLT-003).
       structureCommands: false,
     },
@@ -670,8 +683,13 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     }),
     vscode.commands.registerCommand('visualdocdir.firewall', () => firewall(context)),
     vscode.workspace.onDidChangeConfiguration(async (e) => {
-      // Editor settings (shortcuts) and the link search need no restart of the language server.
-      const local = ['visualdocdir.editor', 'visualdocdir.code.linkSearch', 'visualdocdir.code.linkRelation'];
+      // Another DocDir draws other formats: check again (CHK-005). Builds read their settings themselves.
+      if (e.affectsConfiguration('visualdocdir.build')) {
+        await client?.sendNotification('vdd/docdirSettings', docdirSettings());
+        EditorPanel.refreshAll();
+      }
+      // Build and editor settings (shortcuts) and the link search need no restart of the language server.
+      const local = ['visualdocdir.build', 'visualdocdir.editor', 'visualdocdir.code.linkSearch', 'visualdocdir.code.linkRelation'];
       if (e.affectsConfiguration('visualdocdir') && !local.some((k) => e.affectsConfiguration(k))) {
         await client?.stop();
         await start(context);

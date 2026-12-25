@@ -46,7 +46,8 @@ local defaults = {
     'nix', 'sh', 'bash', 'lua', 'ruby', 'sql', 'ps1', 'jq', 'xslt',
   },
   -- Weitere initializationOptions (externalUrns, additionalRoots, configDirs –
-  -- persönliche Ordner mit templates/ und types/, SCH-008 –, …).
+  -- persönliche Ordner mit templates/ und types/, SCH-008 –, docdir – verwendetes
+  -- DocDir, wenn nicht das der flake.lock, etwa { docdir = '/pfad/DocDir' }, CHK-005 –, …).
   init_options = {},
   -- Anzeigenamen hinter Links als Inlay Hints.
   inlay_hints = true,

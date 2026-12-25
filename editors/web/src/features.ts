@@ -180,12 +180,22 @@ export async function addComment(ctx: Ctx, f: DocFragment): Promise<void> {
   if (text?.trim()) await run(ctx, rpc.call<Plan>('vdd/planAnnotation', { dir: f.dir, text, itemLevel: false }));
 }
 
+/** One entry per diagram format; those the DocDir of the document does not draw are disabled (CHK-005). */
+function diagramItems(ctx: Ctx, f: DocFragment): MenuItem[] {
+  const { t } = ctx;
+  return diagramTypes().map(({ ext, name, template, since }) => {
+    const reason = ctx.model().docdirLacks?.[ext];
+    const from = since ? t(`from DocDir ${since}`, `ab DocDir ${since}`) : t('not in this DocDir', 'nicht in diesem DocDir');
+    return { label: name, hint: reason ? from : `object.${ext}`, tip: reason, disabled: !!reason, run: () => void insertDiagram(ctx, f, ext, template) };
+  });
+}
+
 /** Diagrams, tables, placeholders and comments (EDT-008, EDT-006, EDT-010, EDT-011). */
 export function insertItems(ctx: Ctx, index: number): (MenuItem | null)[] {
   const { t } = ctx;
   const f = ctx.model().fragments[index];
   return [
-    ...diagramTypes().map(({ ext, name, template }) => ({ label: `${t('Diagram', 'Diagramm')}: ${name}`, run: () => void insertDiagram(ctx, f, ext, template) })),
+    ...diagramItems(ctx, f).map((it) => ({ ...it, label: `${t('Diagram', 'Diagramm')}: ${it.label}` })),
     { label: t('Table…', 'Tabelle…'), run: () => void insertTable(ctx, f) },
     null,
     ...PLACEHOLDERS.map(([, en, de, markdown]) => ({
@@ -821,7 +831,7 @@ export function insertMenuItems(ctx: Ctx, index: number): (MenuItem | null)[] {
       label: t('Diagram', 'Diagramm'),
       hint: 'object.*',
       run: () => {},
-      submenu: () => diagramTypes().map(({ ext, name, template }) => ({ label: name, hint: `object.${ext}`, run: () => void insertDiagram(ctx, f, ext, template) })),
+      submenu: () => diagramItems(ctx, f),
     },
     { label: t('Table…', 'Tabelle…'), hint: 'text.csv', run: () => void insertTable(ctx, f) },
     {

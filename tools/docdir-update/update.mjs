@@ -30,6 +30,8 @@ const ACTION = '.github/actions/docdir/action.yml';
 const LOCK = 'flake.lock';
 const COLLECTION_LOCK = 'crates/vdd-core/src/collection.flake.lock';
 const CHANGELOG = 'CHANGELOG.md';
+/** Versions and commits of all releases, for the check of the version (CHK-005). */
+const RELEASES = 'crates/vdd-core/src/docdir-releases.txt';
 const SUBMODULE = 'external/DocDir';
 /** Files that name version, commit or image; nothing else may change in them. */
 export const PINS = [
@@ -201,6 +203,8 @@ export function addToChangelog(text, u) {
   return text.slice(0, at) + changelogLine(u) + text.slice(at);
 }
 
+export const addRelease = (text, u) => `${text}${u.version} ${u.commit}\n`;
+
 /** Hash of a directory as in flake.lock (narHash), without Nix. */
 export function narHash(dir) {
   const hash = createHash('sha256');
@@ -281,6 +285,7 @@ export function checkLocks(oldText, newText, u, facts) {
 function expected(dir, u, base) {
   const files = new Map(PINS.map((f) => [f, raisePins(base(f), u)]));
   files.set(CHANGELOG, addToChangelog(base(CHANGELOG), u));
+  files.set(RELEASES, addRelease(base(RELEASES), u));
   for (const f of SCHEMAS) files.set(`schemas/docdir/${f}`, run('git', ['-C', dir, 'show', `${u.commit}:pkgs/core/lib/${f}`]));
   files.set(STYLE, run('git', ['-C', dir, 'show', `${u.commit}:pkgs/export-html/style.css`]));
   return files;

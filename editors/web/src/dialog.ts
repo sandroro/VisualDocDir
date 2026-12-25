@@ -76,6 +76,8 @@ export interface MenuItem {
   /** Longer explanation as tooltip. */
   tip?: string;
   danger?: boolean;
+  /** Shown but not selectable; `tip` says why. */
+  disabled?: boolean;
   run: () => void;
   /** Opens a submenu instead of running. */
   submenu?: () => (MenuItem | null)[];
@@ -125,6 +127,8 @@ export function menu(anchor: HTMLElement, items: (MenuItem | null)[], level = 0)
     const label = h('span', { class: 'vdd-menu-label' }, it.label);
     const b = h('button', { class: it.danger ? 'vdd-danger' : '', role: 'menuitem' }, label, it.hint ? h('span', { class: 'vdd-hint' }, it.hint) : null);
     if (it.tip) b.title = it.tip;
+    // Not the attribute `disabled`: the entry keeps focus and tooltip.
+    if (it.disabled) b.setAttribute('aria-disabled', 'true');
     // One highlighted entry: the pointer takes the keyboard focus along.
     b.addEventListener('mouseenter', () => b.focus({ preventScroll: true }));
     const open = () => {
@@ -159,6 +163,7 @@ export function menu(anchor: HTMLElement, items: (MenuItem | null)[], level = 0)
     b.addEventListener('click', (e) => {
       e.stopPropagation();
       clearTimeout(hoverTimer);
+      if (it.disabled) return;
       if (it.submenu) {
         open();
         return;

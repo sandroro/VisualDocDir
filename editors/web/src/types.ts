@@ -93,6 +93,8 @@ export interface DocFragment {
   tableProblems?: { code: string; severity: 'error' | 'warning' | 'info'; message: string }[];
   /** Whether `vdd/planRepairTables` can repair some of them. */
   tableRepair?: boolean;
+  /** The DocDir of the document may not draw this diagram (CHK-005). */
+  docdirProblem?: { severity: 'error' | 'warning' | 'info'; message: string } | null;
   /** Part of an imported WorkingDir: read only (IMP-004). */
   imported: boolean;
 }
@@ -138,6 +140,8 @@ export interface DocumentModel {
   unregistered?: boolean;
   /** Object formats of DocDir (NFR-010). */
   objectTypes?: ObjectType[];
+  /** Diagram formats the DocDir of the document does not draw: extension → reason (CHK-005). */
+  docdirLacks?: Record<string, string>;
 }
 
 /** Format of `object.<ext>`, from `vdd_core::objects`. */
@@ -151,6 +155,8 @@ export interface ObjectType {
   languages: string[];
   mime: string;
   template: string;
+  /** First DocDir that draws it; null: every supported one (CHK-005). */
+  since?: string | null;
 }
 
 /** Messages from the host to the editor. */

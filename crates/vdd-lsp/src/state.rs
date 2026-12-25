@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 
 use lsp_types as lsp;
 use lsp_types::Url;
+use vdd_core::docdir::{self, DocdirSettings};
 use vdd_core::links::LinkOcc;
 use vdd_core::naming::{self, element_kind};
 use vdd_core::{check, path_key, CheckOptions, FragmentId, LinkKind, LinkRef, MetaSchema, Revisions, Severity, Workspace};
@@ -33,6 +34,8 @@ pub struct State {
     pub template_dirs: Vec<PathBuf>,
     /// Personal configuration folders with `templates/` and `types/` (SCH-008).
     pub config_dirs: Vec<PathBuf>,
+    /// Build settings that decide which DocDir is used (CHK-005).
+    pub docdir: DocdirSettings,
     /// Errors and annotations of the last DocDir build (CHK-002).
     pub build_diagnostics: Vec<BuildDiagnostic>,
     /// DocDir links in source code comments (TRC-006).
@@ -71,6 +74,7 @@ impl State {
             revisions: Revisions::default(),
             template_dirs: Vec::new(),
             config_dirs: Vec::new(),
+            docdir: DocdirSettings::default(),
             build_diagnostics: Vec::new(),
             code: Default::default(),
             structure_commands: false,
@@ -210,6 +214,7 @@ impl State {
             lang: self.lang.clone(),
             schema: Some(self.schema.clone()),
             revisions: (!self.revisions.is_empty()).then(|| self.revisions.clone()),
+            docdir: self.docdir.clone(),
         };
         let mut by_file: HashMap<Url, Vec<lsp::Diagnostic>> = HashMap::new();
         for d in check(&self.ws, &opts) {
@@ -637,6 +642,9 @@ impl State {
         let id = self.ws.fragment_by_dir(path).or_else(|| self.ws.fragment_of_file(path))?;
         let article = self.ws.article_of(id).unwrap_or(self.ws.root_fragments[self.ws.get(id).root]);
         let mut m = vdd_core::document::document_model(&self.ws, article, &self.lang);
+        if !self.ws.is_external(article) {
+            m.set_docdir(&docdir::usage(&m.dir, &m.alias, &self.docdir), self.de());
+        }
         // Source code comments referencing the fragments (TRC-006).
         for f in &mut m.fragments {
             if let Some(urn) = &f.urn {

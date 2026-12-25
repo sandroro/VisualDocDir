@@ -1,0 +1,5 @@
+date: 2026-12-25
+type: requirement
+shortText: Prüfung der DocDir-Version
+req:status: implemented
+req:priority: should

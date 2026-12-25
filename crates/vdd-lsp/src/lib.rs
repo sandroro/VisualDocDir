@@ -62,6 +62,8 @@ pub struct InitOptions {
     /// Structure operations as code actions and commands (PLT-003); default
     /// true. Clients with the visual editor (VS Code) switch them off.
     pub structure_commands: Option<bool>,
+    /// Build settings that decide which DocDir is used (CHK-005).
+    pub docdir: vdd_core::docdir::DocdirSettings,
 }
 
 /// Parameters of `vdd/document`: any file or directory inside the article.
@@ -140,6 +142,7 @@ pub fn run(conn: &Connection) -> Result<()> {
     state.set_external_urns(opts.external_urns);
     state.template_dirs = opts.template_dirs;
     state.config_dirs = opts.config_dirs;
+    state.docdir = opts.docdir;
     if opts.code_links.is_some() || opts.code_extensions.is_some() {
         state.code.enabled = opts.code_links.unwrap_or(true);
         if let Some(ext) = opts.code_extensions.filter(|e| !e.is_empty()) {
@@ -469,6 +472,11 @@ fn handle_notification(state: &mut State, n: Notification) -> Result<bool> {
             }
             let p: P = serde_json::from_value(n.params)?;
             state.build_diagnostics = p.items;
+            Ok(true)
+        }
+        // Changed build settings: another DocDir may draw other formats (CHK-005).
+        "vdd/docdirSettings" => {
+            state.docdir = serde_json::from_value(n.params)?;
             Ok(true)
         }
         "vdd/reload" => {
