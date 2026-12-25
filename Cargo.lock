@@ -3708,6 +3708,7 @@ dependencies = [
  "lsp-types",
  "serde",
  "serde_json",
+ "tauri-winres",
  "vdd-core",
 ]
 
