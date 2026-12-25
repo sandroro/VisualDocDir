@@ -90,7 +90,7 @@ jobs:
         working-directory: editors/vscode
         run: npm test
       - name: DocDir update script (NFR-009)
-        run: node --test tools/docdir-update/update.test.mjs
+        run: node --test tools/docdir-update/update.test.mjs tools/release/stores.test.mjs
       - name: THIRD_PARTY_LICENSES.txt up to date
         run: node tools/licenses/generate.mjs --check
       - name: Neovim test (PLT-003)
@@ -169,12 +169,39 @@ jobs:
         run: |
           nix eval --raw .#legacyPackages.x86_64-linux.doc.VDDReq.html.drvPath
           nix eval --raw .#devShells.x86_64-linux.default.drvPath
-      - name: nix build (Tauri and browser variant)
-        run: nix build -L .#visualdocdir .#visualdocdir-browser
+          nix eval --raw .#docs.drvPath
+      - name: nix build (everything, PLT-010)
+        run: nix build -L
+      - name: Browser variant
+        run: nix build -L .#visualdocdir-browser --no-link
+      - name: Documents (nix build .#docs)
+        run: |
+          nix build -L .#docs --out-link result-docs
+          for d in VDDReq VDDMan VDDManApp VDDManVim; do
+            [ -n "$(find -L "result-docs/$d/pdf" -name '*.pdf' -size +0)" ] || { echo "missing: PDF of $d"; exit 1; }
+            [ -n "$(find -L "result-docs/$d/html" -name '*.html' -size +0)" ] || { echo "missing: HTML of $d"; exit 1; }
+          done
+      - name: Contents of the extension and the Windows app
+        run: |
+          set -e
+          ls -lR result/
+          unzip -l result/*.vsix > "$RUNNER_TEMP/vsix.txt"
+          for f in server/vdd-lsp server/vdd-lsp.exe media/editor.js media/editor.css out/extension.js templates/README.md firewall/vdd-firewall.ps1; do
+            grep -q " extension/$f\$" "$RUNNER_TEMP/vsix.txt" || { echo "missing in the VSIX: $f"; exit 1; }
+          done
+          for f in result/store/*.vsix; do
+            # Exactly one language server per store package.
+            [ "$(unzip -l "$f" | grep -c '/server/vdd-lsp')" = 1 ] || { echo "servers in $f"; exit 1; }
+          done
+          [ "$(find -L result/store -name '*.vsix' | wc -l)" = 3 ]
+          unzip -l result/*.zip > "$RUNNER_TEMP/zip.txt"
+          for f in VisualDocDir.exe WebView2Loader.dll vdd-lsp.exe media/editor.js LIESMICH.txt vdd-firewall.ps1; do
+            grep -q "windows-x64/$f\$" "$RUNNER_TEMP/zip.txt" || { echo "missing in the zip: $f"; exit 1; }
+          done
       - name: Package contents and server start
         run: |
           set -e
-          r=$(readlink -f result)
+          r=$(readlink -f result/linux)
           for f in bin/visualdocdir bin/vdd-app bin/vdd-lsp bin/vdd share/visualdocdir/media/editor.js share/visualdocdir/media/source.js share/visualdocdir/media/editor.css \
                    share/visualdocdir/vim/nvim/visualdocdir.lua share/applications/visualdocdir.desktop share/icons/hicolor/256x256/apps/visualdocdir.png; do
             test -e "$r/$f" || { echo "missing: $f"; exit 1; }
@@ -207,6 +234,9 @@ jobs:
         run: |
           git config --global user.name "VisualDocDir CI"
           git config --global user.email ci@visualdocdir.invalid
+      - name: nix.cmd calls Nix in Docker (PLT-010)
+        shell: pwsh
+        run: tools/nix/nix.test.ps1
       - name: Rust (GNU toolchain)
         run: |
           rustup toolchain install stable-x86_64-pc-windows-gnu --profile minimal

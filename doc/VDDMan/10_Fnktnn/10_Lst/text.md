@@ -5,6 +5,7 @@
 - **Traceability**: Relationsgraph, Trace-Matrix, Abdeckung und Auswirkungsanalyse über alle Dokumente; geänderte Ziele markiert und bestätigbar.
 - **Anlege-Dialog und Fragmenttypen**: Name, ID und Metadaten beim Anlegen eingeben; Standard wie das Nachbarelement, wahlweise ein frei konfigurierbarer Fragmenttyp aus `.vdd/types`, eingebundenen oder persönlichen Konfigurationsordnern.
 - **IDs tauschen mit Vorschau**: fortlaufende IDs zweier Nachbarn tauschen; vorher Links und Erwähnungen im Klartext zeigen, Erwähnungen einzeln mitändern.
+- **Objekte in eigene Fragmente umwandeln**: aus Tabellen, Bildern und Diagrammen im Text werden Elemente mit Namen und Beschriftung; Links bleiben oder werden vorher umgehängt.
 - **Löschen mit Linkbehandlung**: verweisende Links werden aktualisiert, entfernt oder bewusst gebrochen.
 - **DocDir-Prüfungen beim Tippen**: eindeutige Namen und Aliase, Inhalte, Links, Revisionen, Metadaten gegen die Schemata.
 - **Metadaten-Unterstützung**: Vervollständigung und Prüfung in `meta.yaml`, mitgelieferte Schemata für Anforderungen und Testfälle.

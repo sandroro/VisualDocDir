@@ -274,6 +274,9 @@ fn aliases_from_titles() {
 #[test]
 fn docdir_view_and_rendered_objects() {
     let base = fixture("view");
+    let diagram = base.join("Spec/10_Intr/10_Txt");
+    fs::remove_file(diagram.join("text.md")).unwrap();
+    fs::write(diagram.join("object.dot"), "digraph { a -> b }\n").unwrap();
     fs::write(base.join("flake.nix"), "{ }
 ").unwrap();
     // HTML export of an earlier build with a rendered diagram of fragment 3.
@@ -292,6 +295,13 @@ fn docdir_view_and_rendered_objects() {
     assert_eq!(bo["available"], true);
     let obj = bo["objects"][u(3)].as_str().unwrap().to_string();
     assert!(obj.starts_with("/docdir/secret/0/img/d%201.svg"), "{obj}");
+    assert_eq!(bo["outdated"], json!([]), "drawn after the last change");
+    // Sources newer than the start of the build are outdated.
+    fs::write(base.join(".vdd/build/Spec-html.time"), "1000\n").unwrap();
+    let bo = s.host.lock().unwrap().handle(&sid, &json!({ "type": "ready" }));
+    let bo = of_type(&bo, "buildOutput").unwrap();
+    assert_eq!(bo["time"], 1000);
+    assert_eq!(bo["outdated"], json!([u(3)]));
     // Served with the token in the path, sandboxed; not without it or outside.
     let r = s.respond(&request("GET", &obj, &[("host", &hostname)], ""));
     assert_eq!((r.status, String::from_utf8(r.body).unwrap().as_str()), (200, "<svg/>"));
@@ -461,20 +471,77 @@ fn light_and_dark_mode() {
     let auth = [("host", hostname.as_str()), ("cookie", cookie.as_str())];
     let source = format!("/source?path={}", vdd_app::server::url_encode(&base.join("Spec/text.md").to_string_lossy()));
     let edit = format!("/edit?doc={}", vdd_app::server::url_encode(&base.join("Spec").to_string_lossy()));
-    let pages = || ["/", "/imports", source.as_str(), edit.as_str()].map(|p| String::from_utf8(s.respond(&request("GET", p, &auth, "")).body).unwrap());
+    let log = edit.replace("/edit", "/build-log");
+    let pages = || ["/", "/imports", source.as_str(), edit.as_str(), log.as_str()].map(|p| String::from_utf8(s.respond(&request("GET", p, &auth, "")).body).unwrap());
     let set = |theme: &str| s.respond(&request("POST", "/theme", &auth, &json!({ "theme": theme }).to_string())).status;
 
     for p in pages() {
         assert!(p.contains("<html lang=\"de\">") && p.contains("prefers-color-scheme: dark") && p.contains("/theme.js"), "{p}");
+        // The switch is on every page.
+        assert!(p.contains("data-mode=\"dark\" aria-pressed=\"false\"") && p.contains("data-mode=\"system\" aria-pressed=\"true\""), "{p}");
     }
     assert_eq!(set("dark"), 200);
     assert_eq!(Settings::load(&base.join(".config")).theme, "dark");
     for p in pages() {
-        assert!(p.contains("<html lang=\"de\" data-theme=\"dark\">"), "{p}");
+        assert!(p.contains("<html lang=\"de\" data-theme=\"dark\">") && p.contains("data-mode=\"dark\" aria-pressed=\"true\""), "{p}");
     }
     assert_eq!(set("bunt"), 200);
     assert_eq!(Settings::load(&base.join(".config")).theme, "system");
     // Only the app's own window may change it.
     assert_eq!(s.respond(&request("POST", "/theme", &[("host", &hostname)], "{}")).status, 403);
+    let _ = fs::remove_dir_all(&base);
+}
+
+/// The layout of the areas around the text survives a restart and holds for
+/// every document (EDT-024).
+#[test]
+fn layout_survives_a_restart() {
+    let base = fixture("layout");
+    let ready = |h: &mut Host| {
+        let sid = h.new_session(&base.join("Spec"), None).expect("session");
+        let out = h.handle(&sid, &json!({ "type": "ready" }));
+        (sid, of_type(&out, "load").expect("load")["layout"].clone())
+    };
+    let (mut h, _) = host(&base);
+    let (sid, first) = ready(&mut h);
+    assert!(first.is_null(), "default layout: {first}");
+    let layout = json!({ "version": 1, "docks": { "left": [], "right": ["meta"], "bottom": ["outline"] }, "infoOff": true });
+    h.handle(&sid, &json!({ "type": "layout", "layout": layout }));
+    h.handle(&sid, &json!({ "type": "layout", "layout": "broken" }));
+    drop(h);
+
+    let (mut h, _) = host(&base);
+    assert_eq!(ready(&mut h).1, layout);
+}
+
+/// The build settings of the app decide about the DocDir (CHK-005): the model
+/// names the formats it does not draw and marks the diagram.
+#[test]
+fn build_settings_choose_the_docdir() {
+    let base = fixture("docdir");
+    let o = vdd_core::objects::OBJECT_TYPES.iter().find(|o| o.since.is_some()).unwrap();
+    let doc = base.join("Spec");
+    frag(&doc.join("10_Intr/20_Img"), 4, &[(&format!("object.{}", o.ext), o.template)]);
+    fs::write(base.join("flake.nix"), "{}").unwrap();
+    let mut settings = Settings::load(&base.join(".config"));
+    settings.lang = "de".into();
+    settings.build.backend = "docker".into();
+    settings.build.docker_image = "ghcr.io/sandroro/docdir:v1.1.0".into();
+    let mut h = Host::new(vec![base.to_path_buf()], settings, vec![]);
+    let load = |h: &mut Host| {
+        let sid = h.new_session(&doc, None).expect("session");
+        let out = h.handle(&sid, &json!({ "type": "ready" }));
+        of_type(&out, "load").expect("load")["model"].clone()
+    };
+    let m = load(&mut h);
+    let marked = |m: &Value| m["fragments"].as_array().unwrap().iter().filter(|f| !f["docdirProblem"].is_null()).cloned().collect::<Vec<_>>();
+    assert!(m["docdirLacks"][o.ext].as_str().unwrap().contains("DocDir 1.1.0"), "{}", m["docdirLacks"]);
+    assert_eq!(m["docdirLacks"].as_object().unwrap().len(), 1);
+    assert_eq!(marked(&m).len(), 1);
+    assert_eq!(marked(&m)[0]["docdirProblem"]["severity"], "warning");
+    h.settings.build.docker_image = "ghcr.io/sandroro/docdir:v1.2.0".into();
+    h.open_folder(base.clone());
+    let m = load(&mut h);
+    assert!(m["docdirLacks"].as_object().unwrap().is_empty() && marked(&m).is_empty());
     let _ = fs::remove_dir_all(&base);
 }

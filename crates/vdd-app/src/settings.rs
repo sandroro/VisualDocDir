@@ -33,6 +33,9 @@ pub struct Settings {
     /// Personal configuration folders with `templates/` and `types/`
     /// (SCH-008, as `visualdocdir.configDirs`).
     pub config_dirs: Vec<PathBuf>,
+    /// Areas around the text in the visual editor (EDT-024), as the web editor
+    /// stores it; null: default layout.
+    pub layout: serde_json::Value,
     #[serde(skip)]
     path: PathBuf,
 }
@@ -49,6 +52,7 @@ impl Default for Settings {
             imports: Vec::new(),
             offline: true,
             config_dirs: Vec::new(),
+            layout: serde_json::Value::Null,
             path: PathBuf::new(),
         }
     }
@@ -60,6 +64,7 @@ impl Default for Settings {
 pub struct BuildSettings {
     /// `auto` (Nix if installed, else Docker), `nix` or `docker`.
     pub backend: String,
+    /// `auto` (DocDir's image if it is on this machine, else `nixos/nix`) or an image.
     pub docker_image: String,
     /// Docker volume for the Nix store (keeps downloads between builds); empty: none.
     pub nix_store_volume: String,
@@ -78,13 +83,27 @@ impl Default for BuildSettings {
     fn default() -> Self {
         BuildSettings {
             backend: "auto".into(),
-            docker_image: "nixos/nix".into(),
+            docker_image: crate::image::AUTO.into(),
             nix_store_volume: "vdd-nix".into(),
-            attribute: "legacyPackages.x86_64-linux.doc.{alias}.{format}".into(),
+            attribute: crate::image::ATTRIBUTE.into(),
             use_doc_dir_submodule: false,
             extra_args: Vec::new(),
             collect_annotations: true,
             offline: false,
+        }
+    }
+}
+
+impl BuildSettings {
+    /// What decides which DocDir a build takes (CHK-005).
+    pub fn docdir(&self) -> vdd_core::docdir::DocdirSettings {
+        vdd_core::docdir::DocdirSettings {
+            docdir: String::new(),
+            backend: self.backend.clone(),
+            docker_image: self.docker_image.clone(),
+            attribute: self.attribute.clone(),
+            use_doc_dir_submodule: self.use_doc_dir_submodule,
+            extra_args: self.extra_args.clone(),
         }
     }
 }
@@ -112,6 +131,11 @@ impl Settings {
     pub fn load(dir: &Path) -> Settings {
         let path = dir.join("settings.json");
         let mut s: Settings = std::fs::read_to_string(&path).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+        // Up to 26.1.1 every saved file had the default of that time; who really
+        // wants this image writes `nixos/nix:latest`.
+        if s.build.docker_image == crate::image::NIX {
+            s.build.docker_image = crate::image::AUTO.into();
+        }
         s.path = path;
         s
     }

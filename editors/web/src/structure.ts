@@ -3,6 +3,7 @@
 
 import { confirm, h, menu, MenuItem, modal, prompt, toast } from './dialog';
 import { insertWithDialog } from './newfragment';
+import type { Parts } from './promote';
 import { swapIds } from './swap';
 import * as rpc from './rpc';
 import { FragmentRef, fragmentSearch } from './search';
@@ -21,7 +22,8 @@ export interface Context {
   insertLink(): void;
   /** Markdown before and from the cursor block of fragment `index` (STR-007). */
   splitParts(index: number): [string, string] | null;
-  /** Further entries of the fragment menu (features.ts). */
+  /** Table, image or diagram at the cursor of fragment `index` with the text around it (STR-018). */
+  objectParts(index: number): Parts | null;
 }
 
 export type Placement = 'before' | 'after' | 'first-child' | 'last-child';
@@ -162,26 +164,35 @@ export function siblings(m: DocumentModel, index: number): number[] {
 }
 
 export async function run(ctx: Context, plan: Promise<Plan>): Promise<void> {
+  await tryRun(ctx, plan);
+}
+
+/** Runs a plan with a confirmation (`message`); false if it failed or was cancelled. */
+export async function tryRun(ctx: Context, plan: Promise<Plan>, message?: string): Promise<boolean> {
   ctx.flush();
   try {
-    if (await execute(ctx, await plan)) done(ctx);
+    if (!(await execute(ctx, await plan))) return false;
+    done(ctx, message);
+    return true;
   } catch (e) {
     toast((e as Error).message, true);
+    return false;
   }
 }
 
 /** Confirmation with an undo button (EDT-013). */
-function done(ctx: Context): void {
+function done(ctx: Context, message?: string): void {
   const { t } = ctx;
-  toast(t('Structure changed.', 'Struktur geändert.'), false, { label: t('Undo', 'Rückgängig'), run: () => void undoStructure(ctx) });
+  toast(message ?? t('Structure changed.', 'Struktur geändert.'), false, { label: t('Undo', 'Rückgängig'), run: () => void undoStructure(ctx) });
 }
 
 /** Undoes the last structure operation. */
 export async function undoStructure(ctx: Context): Promise<void> {
   const { t } = ctx;
+  ctx.flush();
   try {
     const undone = await rpc.undoStructure();
-    toast(undone ? t('Structure change undone.', 'Strukturänderung rückgängig gemacht.') : t('Nothing to undo.', 'Nichts rückgängig zu machen.'));
+    toast(undone ? t('Change undone.', 'Änderung rückgängig gemacht.') : t('Nothing to undo.', 'Nichts rückgängig zu machen.'));
   } catch (e) {
     toast((e as Error).message, true);
   }
@@ -283,59 +294,95 @@ export async function remove(ctx: Context, f: DocFragment): Promise<void> {
   deleteDialog(ctx, f, impact, what);
 }
 
-/** Options to reuse the link dialog for other operations (merge, LIN-002). */
+/** Options to reuse the delete dialog for other operations (merge, LIN-002). */
 export interface LinkDialogOptions {
   title: string;
   okLabel: string;
   /** Preselected target for "update". */
   preset?: FragmentRef;
-  plan(resolutions: unknown[]): Promise<Plan>;
+  plan(resolutions: LinkResolution[]): Promise<Plan>;
 }
 
-type Action = 'update' | 'break' | 'remove';
+/** What happens to one link; `update` carries the new target. */
+export interface LinkResolution {
+  id: ImpactItem['id'];
+  resolution: { action: string; urn?: string };
+}
+
+/** Dialog that decides about every link before an operation (DEL-001, LIN-002, STR-018). */
+export interface LinkDialog {
+  title: string;
+  intro: string;
+  /** Choices per link, the default first; `update` asks for a target. */
+  choices: { value: string; label: string }[];
+  preset?: FragmentRef;
+  /** Directories that cannot be the new target. */
+  exclude(dir: string): boolean;
+  plan(resolutions: LinkResolution[]): Promise<Plan>;
+  preview: { note(resolutions: LinkResolution[]): string; okLabel: string; danger?: boolean };
+}
 
 export function deleteDialog(ctx: Context, f: DocFragment, impact: DeleteImpact, what: string, opts?: LinkDialogOptions): void {
   const { t } = ctx;
-  const actions = impact.links.map<Action>(() => 'update');
-  let target: FragmentRef | null = opts?.preset ?? null;
-  const title = opts?.title ?? t('Delete', 'Löschen');
+  linkDialog(ctx, impact.links, {
+    title: opts?.title ?? t('Delete', 'Löschen'),
+    intro: t(`${what} is referenced ${impact.links.length} times:`, `${what} wird ${impact.links.length}-mal referenziert:`),
+    choices: [
+      { value: 'update', label: t('Update', 'Aktualisieren') },
+      { value: 'break', label: t('Break', 'Brechen') },
+      { value: 'remove', label: t('Remove', 'Entfernen') },
+    ],
+    preset: opts?.preset,
+    // The deleted fragment and its children cannot be the new target.
+    exclude: (dir) => dir === f.dir || dir.startsWith(f.dir + '/') || dir.startsWith(f.dir + '\\'),
+    plan: opts ? opts.plan : (resolutions) => rpc.call<Plan>('vdd/planDelete', { dir: f.dir, resolutions }),
+    preview: {
+      note: (r) => t(`${what} will be removed; ${r.length} links are resolved as chosen.`, `${what} wird entfernt; ${r.length} Links werden wie gewählt behandelt.`),
+      okLabel: opts?.okLabel ?? t('Delete', 'Löschen'),
+      danger: true,
+    },
+  });
+}
 
-  const actionSelect = (value: Action, onChange: (a: Action) => void) => {
-    const s = h(
-      'select',
-      {},
-      h('option', { value: 'update' }, t('Update', 'Aktualisieren')),
-      h('option', { value: 'break' }, t('Break', 'Brechen')),
-      h('option', { value: 'remove' }, t('Remove', 'Entfernen')),
-    );
-    s.value = value;
-    s.addEventListener('change', () => onChange(s.value as Action));
+export function linkDialog(ctx: Context, links: ImpactItem[], opts: LinkDialog): void {
+  const { t } = ctx;
+  const initial = opts.choices[0].value;
+  const actions = links.map(() => initial);
+  let target: FragmentRef | null = opts.preset ?? null;
+
+  const actionSelect = (label: string, onChange: (a: string) => void) => {
+    const s = h('select', { 'aria-label': label }, ...opts.choices.map((c) => h('option', { value: c.value }, c.label)));
+    s.value = initial;
+    s.addEventListener('change', () => {
+      onChange(s.value);
+      showTarget();
+    });
     return s;
   };
 
+  // Target for "update": search over all documents.
+  const targetLabel = h('span', { class: 'vdd-target' }, target ? `→ ${target.name}` : t('no target chosen', 'kein Ziel gewählt'));
+  const finder = fragmentSearch({
+    t,
+    placeholder: t('Search new target…', 'Neues Ziel suchen…'),
+    limit: 12,
+    filter: (found) => found.filter((x) => !opts.exclude(x.dir)),
+    onPick: (r) => {
+      target = r;
+      targetLabel.textContent = `→ ${r.name}`;
+      finder.clear();
+    },
+  });
+  const targetRow = h('div', { class: 'vdd-link-target' }, h('div', { class: 'vdd-row' }, finder.input, targetLabel), finder.results);
+  // Only needed for links that get another target.
+  const showTarget = () => {
+    targetRow.hidden = initial !== 'update' && !actions.includes('update');
+  };
+  showTarget();
+
   modal((close) => {
-    const body = h('div', { class: 'vdd-delete' });
     const rowSelects: HTMLSelectElement[] = [];
-
-    // Target for "update": search over all documents.
-    const targetLabel = h('span', { class: 'vdd-target' }, target ? `→ ${target.name}` : t('no target chosen', 'kein Ziel gewählt'));
-    const inside = (dir: string) => dir === f.dir || dir.startsWith(f.dir + '/') || dir.startsWith(f.dir + '\\');
-    const finder = fragmentSearch({
-      t,
-      placeholder: t('Search new target…', 'Neues Ziel suchen…'),
-      limit: 12,
-      // The deleted fragment and its children cannot be the new target.
-      filter: (found) => found.filter((x) => !inside(x.dir)),
-      onPick: (r) => {
-        target = r;
-        targetLabel.textContent = `→ ${r.name}`;
-        finder.clear();
-      },
-    });
-    const search = finder.input;
-    const results = finder.results;
-
-    const all = actionSelect('update', (a) => {
+    const all = actionSelect(t('For all links', 'Für alle Links'), (a) => {
       actions.fill(a);
       rowSelects.forEach((s) => (s.value = a));
     });
@@ -343,16 +390,17 @@ export function deleteDialog(ctx: Context, f: DocFragment, impact: DeleteImpact,
     // Links grouped by source fragment.
     const list = h('div', { class: 'vdd-impact' });
     const groups = new Map<string, number[]>();
-    impact.links.forEach((l, i) => groups.set(l.from.aliasPath, [...(groups.get(l.from.aliasPath) ?? []), i]));
+    links.forEach((l, i) => groups.set(l.from.aliasPath, [...(groups.get(l.from.aliasPath) ?? []), i]));
     for (const [, idx] of groups) {
-      const from = impact.links[idx[0]].from;
+      const from = links[idx[0]].from;
       list.append(h('div', { class: 'vdd-impact-source' }, from.name, h('span', { class: 'vdd-hint' }, from.aliasPath)));
       for (const i of idx) {
-        const l = impact.links[i];
+        const l = links[i];
         const kind = { text: t('Link', 'Link'), relation: t('Relation', 'Relation'), reference: t('Inclusion', 'Einbindung') }[l.kind];
-        const s = actionSelect('update', (a) => (actions[i] = a));
+        const text = `${kind}${l.rel ? ` (${l.rel})` : ''} → ${l.to.name}`;
+        const s = actionSelect(`${from.name}: ${text}`, (a) => (actions[i] = a));
         rowSelects.push(s);
-        list.append(h('div', { class: 'vdd-impact-row' }, h('span', {}, `${kind}${l.rel ? ` (${l.rel})` : ''} → ${l.to.name}`), s));
+        list.append(h('div', { class: 'vdd-impact-row' }, h('span', {}, text), s));
       }
     }
 
@@ -361,44 +409,45 @@ export function deleteDialog(ctx: Context, f: DocFragment, impact: DeleteImpact,
     const preview = h('button', { class: 'vdd-primary' }, t('Preview…', 'Vorschau…'));
     preview.addEventListener('click', async () => {
       if (actions.includes('update') && !target?.urn) {
-        toast(t('Choose a new target for "Update" first.', 'Für „Aktualisieren“ zuerst ein neues Ziel wählen.'), true);
-        search.focus();
+        const label = opts.choices.find((c) => c.value === 'update')!.label.replace(/…$/, '');
+        toast(t(`Choose a new target for "${label}" first.`, `Für „${label}“ zuerst ein neues Ziel wählen.`), true);
+        finder.input.focus();
         return;
       }
-      const resolutions = impact.links.map((l, i) => ({
+      const resolutions: LinkResolution[] = links.map((l, i) => ({
         id: l.id,
-        resolution: actions[i] === 'update' ? { action: 'update', urn: target!.urn } : { action: actions[i] },
+        resolution: actions[i] === 'update' ? { action: 'update', urn: target!.urn! } : { action: actions[i] },
       }));
       try {
-        const plan = opts ? await opts.plan(resolutions) : await rpc.call<Plan>('vdd/planDelete', { dir: f.dir, resolutions });
+        const plan = await opts.plan(resolutions);
         close();
-        previewDialog(ctx, plan, resolutions.length, what, opts?.okLabel);
+        previewDialog(ctx, plan, opts.preview.note(resolutions), opts.preview.okLabel, opts.preview.danger);
       } catch (e) {
         toast((e as Error).message, true);
       }
     });
 
-    body.append(
-      h('h2', {}, title),
-      h('p', {}, t(`${what} is referenced ${impact.links.length} times:`, `${what} wird ${impact.links.length}-mal referenziert:`)),
+    return h(
+      'div',
+      { class: 'vdd-delete' },
+      h('h2', {}, opts.title),
+      h('p', {}, opts.intro),
       h('div', { class: 'vdd-row' }, h('label', {}, t('For all links: ', 'Für alle Links: '), all)),
-      h('div', { class: 'vdd-row' }, search, targetLabel),
-      results,
+      targetRow,
       list,
       h('div', { class: 'vdd-buttons' }, cancel, preview),
     );
-    return body;
   });
 }
 
 /** Shows what a plan changes before it is executed (DEL-002). */
-export function previewDialog(ctx: Context, plan: Plan, links: number, what: string, okLabel?: string): void {
+export function previewDialog(ctx: Context, plan: Plan, note: string, okLabel: string, danger = false): void {
   const { t } = ctx;
   const root = ctx.model().dir;
   const rel = (p: string) => (p.startsWith(root) ? p.slice(root.length + 1) : p).replace(/\\/g, '/');
   modal((close) => {
     const files = [...new Set(plan.edits.map((e) => e.path))];
-    const ok = h('button', { class: 'vdd-primary vdd-danger' }, okLabel ?? t('Delete', 'Löschen'));
+    const ok = h('button', { class: danger ? 'vdd-primary vdd-danger' : 'vdd-primary' }, okLabel);
     ok.addEventListener('click', async () => {
       close();
       try {
@@ -412,13 +461,22 @@ export function previewDialog(ctx: Context, plan: Plan, links: number, what: str
     const ul = h('ul', { class: 'vdd-plan' });
     for (const d of plan.deletes) ul.append(h('li', {}, t('delete ', 'löschen: '), h('code', {}, rel(d))));
     for (const p of files) ul.append(h('li', {}, t('change ', 'ändern: '), h('code', {}, rel(p))));
+    for (const [a, b] of plan.renames) ul.append(h('li', {}, t('rename ', 'umbenennen: '), h('code', {}, rel(a)), ' → ', h('code', {}, base(b))));
+    // New files by directory: one line per new fragment.
+    const created = new Map<string, string[]>();
+    for (const c of plan.creates) {
+      const p = rel(c.path);
+      const dir = p.slice(0, p.lastIndexOf('/') + 1);
+      created.set(dir, [...(created.get(dir) ?? []), p.slice(dir.length)]);
+    }
+    for (const [dir, names] of created) ul.append(h('li', {}, t('new ', 'neu: '), h('code', {}, dir), ` ${names.join(', ')}`));
     return h(
       'div',
       {},
       h('h2', {}, t('Preview', 'Vorschau')),
-      h('p', {}, t(`${what} will be removed; ${links} links are resolved as chosen.`, `${what} wird entfernt; ${links} Links werden wie gewählt behandelt.`)),
+      h('p', {}, note),
       ul,
-      h('p', { class: 'vdd-hint' }, t('Deleted directories go to the trash.', 'Gelöschte Verzeichnisse landen im Papierkorb.')),
+      plan.deletes.length ? h('p', { class: 'vdd-hint' }, t('Deleted files and directories go to the trash.', 'Gelöschte Dateien und Verzeichnisse landen im Papierkorb.')) : null,
       h('div', { class: 'vdd-buttons' }, cancel, ok),
     );
   });

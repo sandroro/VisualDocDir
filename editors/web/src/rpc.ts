@@ -1,5 +1,6 @@
 // Requests from the editor to its host, answered asynchronously.
 
+import { objectTypes } from './objects';
 import type { Host } from './types';
 
 let host: Host | null = null;
@@ -32,13 +33,33 @@ export function call<T>(method: string, params: unknown): Promise<T> {
   return send<T>({ type: 'rpc', method, params });
 }
 
+/** Watches executed and undone plans, for undo in the order of the input (EDT-013). */
+export interface PlanWatch {
+  /** Called when a plan is sent; the result is called if it fails. */
+  executing(): () => void;
+  undoing(): void;
+}
+
+let watch: PlanWatch | null = null;
+
+export function watchPlans(w: PlanWatch): void {
+  watch = w;
+}
+
 /** Lets the host execute a structure plan; resolves after the reload. */
-export function execute(plan: unknown): Promise<boolean> {
-  return send<boolean>({ type: 'execute', plan });
+export async function execute(plan: unknown): Promise<boolean> {
+  const failed = watch?.executing();
+  try {
+    return await send<boolean>({ type: 'execute', plan });
+  } catch (e) {
+    failed?.();
+    throw e;
+  }
 }
 
 /** Undoes the last structure operation; false if there was none. */
 export function undoStructure(): Promise<boolean> {
+  watch?.undoing();
   return send<boolean>({ type: 'undo' });
 }
 
@@ -59,5 +80,5 @@ export function saveHtml(name: string, html: string): Promise<boolean> {
 
 /** Asks the host for an image file; null if cancelled. */
 export function pickImage(): Promise<{ name: string; ext: string; data: string } | null> {
-  return send({ type: 'pickImage' });
+  return send({ type: 'pickImage', extensions: objectTypes().flatMap((o) => o.files) });
 }

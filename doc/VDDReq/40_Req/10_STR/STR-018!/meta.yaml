@@ -1,0 +1,5 @@
+date: 2026-12-23
+type: requirement
+shortText: Objekte im Text in eigene Fragmente umwandeln
+req:status: implemented
+req:priority: should

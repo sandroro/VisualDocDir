@@ -15,6 +15,7 @@ pub mod code_req;
 pub mod state;
 pub mod trace_req;
 pub mod types_req;
+pub mod promote_req;
 pub mod swap_req;
 mod symbols;
 
@@ -61,6 +62,8 @@ pub struct InitOptions {
     /// Structure operations as code actions and commands (PLT-003); default
     /// true. Clients with the visual editor (VS Code) switch them off.
     pub structure_commands: Option<bool>,
+    /// Build settings that decide which DocDir is used (CHK-005).
+    pub docdir: vdd_core::docdir::DocdirSettings,
 }
 
 /// Parameters of `vdd/document`: any file or directory inside the article.
@@ -139,6 +142,7 @@ pub fn run(conn: &Connection) -> Result<()> {
     state.set_external_urns(opts.external_urns);
     state.template_dirs = opts.template_dirs;
     state.config_dirs = opts.config_dirs;
+    state.docdir = opts.docdir;
     if opts.code_links.is_some() || opts.code_extensions.is_some() {
         state.code.enabled = opts.code_links.unwrap_or(true);
         if let Some(ext) = opts.code_extensions.filter(|e| !e.is_empty()) {
@@ -385,6 +389,7 @@ pub fn dispatch(state: &State, method: &str, raw: serde_json::Value) -> Option<s
             "vdd/planMeta" => ok(state.plan_meta(&p(raw)?))?,
             "vdd/planRelations" => ok(state.plan_relations(&p(raw)?))?,
             "vdd/planAnnotation" => ok(state.plan_annotation(&p(raw)?))?,
+            "vdd/planRepairTables" => ok(state.plan_table_list(&p(raw)?, ops_req::Convert::RepairTables))?,
             "vdd/planSplitTable" => ok(state.plan_table_list(&p(raw)?, ops_req::Convert::SplitTable))?,
             "vdd/planJoinTable" => ok(state.plan_table_list(&p(raw)?, ops_req::Convert::JoinTable))?,
             "vdd/planSplitList" => ok(state.plan_table_list(&p(raw)?, ops_req::Convert::SplitList))?,
@@ -397,6 +402,8 @@ pub fn dispatch(state: &State, method: &str, raw: serde_json::Value) -> Option<s
             "vdd/planSaveTemplate" => ok(state.plan_save_template(&p(raw)?))?,
             "vdd/swapImpact" => ok(state.swap_impact(&p(raw)?))?,
             "vdd/planSwapIds" => ok(state.plan_swap_ids(&p(raw)?))?,
+            "vdd/promoteInfo" => ok(state.promote_info(&p(raw)?))?,
+            "vdd/planPromote" => ok(state.plan_promote(&p(raw)?))?,
             "vdd/newFragmentForm" => ok(state.new_fragment_form(&p(raw)?))?,
             "vdd/planSaveType" => ok(state.plan_save_type(&p(raw)?))?,
             "vdd/planImport" => ok(state.plan_import(&p(raw)?))?,
@@ -465,6 +472,11 @@ fn handle_notification(state: &mut State, n: Notification) -> Result<bool> {
             }
             let p: P = serde_json::from_value(n.params)?;
             state.build_diagnostics = p.items;
+            Ok(true)
+        }
+        // Changed build settings: another DocDir may draw other formats (CHK-005).
+        "vdd/docdirSettings" => {
+            state.docdir = serde_json::from_value(n.params)?;
             Ok(true)
         }
         "vdd/reload" => {

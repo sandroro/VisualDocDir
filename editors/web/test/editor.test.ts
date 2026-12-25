@@ -35,6 +35,7 @@ test('editor renders the specification and saves edited fragments only', async (
   }
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
+  w.innerWidth = 1400; // room for the areas beside the text (EDT-024)
   // jsdom lacks layout; ProseMirror only needs these to exist.
   w.document.getSelection = w.document.getSelection ?? (() => null);
   w.Element.prototype.scrollIntoView = () => {};
@@ -98,6 +99,7 @@ test('structure operations: insert via menu, delete with link dialog and preview
   }
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
+  w.innerWidth = 1400; // room for the areas beside the text (EDT-024)
   w.Element.prototype.scrollIntoView = () => {};
   const sent: any[] = [];
   let receive: (msg: any) => void = () => {};
@@ -323,6 +325,7 @@ test('incoming links list who references a fragment', async (t) => {
   }
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
+  w.innerWidth = 1400; // room for the areas beside the text (EDT-024)
   const scrolled: string[] = [];
   w.Element.prototype.scrollIntoView = function () {
     scrolled.push(this.getAttribute('data-index'));
@@ -361,6 +364,7 @@ test('source toggle, link insertion and structural undo', async (t) => {
   }
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
+  w.innerWidth = 1400; // room for the areas beside the text (EDT-024)
   w.Element.prototype.scrollIntoView = () => {};
   const sent: any[] = [];
   let receive: (msg: any) => void = () => {};
@@ -445,6 +449,7 @@ test('navigation pane, search and toolbar', async (t) => {
   }
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
+  w.innerWidth = 1400; // room for the areas beside the text (EDT-024)
   w.Element.prototype.scrollIntoView = () => {};
   const rect = () => ({ top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0 });
   w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
@@ -536,6 +541,7 @@ test('phase 2: meta form, insert menu, views, preview, outline drag and drop, sp
   }
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
+  w.innerWidth = 1400; // room for the areas beside the text (EDT-024)
   w.Element.prototype.scrollIntoView = () => {};
   const rect = () => ({ top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0 });
   w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
@@ -579,7 +585,11 @@ test('phase 2: meta form, insert menu, views, preview, outline drag and drop, sp
     onMessage: (cb: any) => (receive = cb),
   };
   w.eval(fs.readFileSync(bundle, 'utf8'));
+  m.docdirLacks = { mermaid: 'Grund' };
+  const warned = m.fragments.find((f: any) => f.depth > 1 && f.urn);
+  warned.docdirProblem = { severity: 'warning', message: 'Braucht ein neueres DocDir' };
   receive({ type: 'load', model: m, lang: 'de' });
+  assert.equal(w.document.querySelector(`[data-index="${m.fragments.indexOf(warned)}"] > .vdd-docdir-banner`)?.textContent, 'Braucht ein neueres DocDir');
   const doc = w.document;
   const view = w.vddView;
   const click = (e: any) => e.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
@@ -656,6 +666,14 @@ test('phase 2: meta form, insert menu, views, preview, outline drag and drop, sp
   assert.ok(button('.vdd-menu:not(.vdd-submenu) button', 'Einfügen').classList.contains('vdd-open'));
   click(button('.vdd-submenu button', 'Diagramm'));
   assert.equal(doc.querySelectorAll('.vdd-menu').length, 3, 'nested submenu');
+  // A format the DocDir of the document does not draw is shown, but does nothing (CHK-005).
+  const locked = button('.vdd-menu button', 'Mermaid');
+  assert.equal(locked.getAttribute('aria-disabled'), 'true');
+  assert.equal(locked.title, 'Grund');
+  assert.ok(locked.textContent.includes('ab DocDir 1.2.0'), locked.textContent);
+  click(locked);
+  assert.equal(doc.querySelectorAll('.vdd-menu').length, 3, 'menu stays open');
+  assert.ok(!doc.querySelector('.vdd-dialog'));
   click(button('.vdd-menu button', 'PlantUML'));
   assert.equal(doc.querySelectorAll('.vdd-menu').length, 0, 'all menus closed after choosing');
   const input = doc.querySelector('.vdd-dialog input');
@@ -675,11 +693,20 @@ test('phase 2: meta form, insert menu, views, preview, outline drag and drop, sp
   // (all fragments without a view stay visible)
   assert.ok(!frag(0).classList.contains('vdd-view-hidden'));
 
+  // Headings have the level of DocDir's export (EDT-001).
+  const level = (alias: string) => doc.querySelector(`.vdd-fragment[data-index="${m.fragments.findIndex((f: any) => f.alias === alias)}"]`).getAttribute('data-level');
+  assert.deepEqual([level('VDDReq'), level('Req'), level('STR')], ['1', '2', '3']);
   // Preview with table of contents (PRV-001), from the document menu.
   click(doc.querySelector('[data-tool="document"]'));
   click(button('.vdd-menu button', 'Vorschau'));
-  const preview = doc.querySelector('.vdd-preview');
-  assert.ok(preview.querySelector('.vdd-preview-toc li'), 'toc');
+  const preview = doc.querySelector('.vdd-preview-page').shadowRoot;
+  assert.ok(preview.querySelector('.vdd-preview-toc ol.toc > li > ol > li'), 'nested toc');
+  // Structure and stylesheet of DocDir's HTML export (PRV-001).
+  assert.ok(preview.querySelector('style').textContent.includes('--docdir-blue'));
+  const heading = (tag: string, text: string) => Array.from(preview.querySelectorAll(tag) as any[]).some((e) => e.textContent.endsWith(text));
+  assert.ok(heading('h2', '5 Anforderungen') && heading('h3', '5.1 Struktur und Dateisystem'), 'levels by depth');
+  const margins = Array.from(preview.querySelectorAll('.shortName') as any[]).map((e) => e.textContent);
+  assert.ok(margins.includes('S5 | Req') && margins.includes('STR-001') && margins.includes('T1 | Tbl'), margins.slice(0, 20).join(', '));
   assert.ok(preview.textContent.includes(m.fragments.find((f: any) => f.kind === 'section' && f.depth === 1).name));
   assert.ok(doc.documentElement.classList.contains('vdd-preview-open'), 'only the preview scrolls');
   click(button('.vdd-preview-bar button', 'Vorschau schließen'));
@@ -727,6 +754,7 @@ test('phase 3: rendered diagrams, build messages, DocDir view', async (t) => {
   }
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
+  w.innerWidth = 1400; // room for the areas beside the text (EDT-024)
   w.Element.prototype.scrollIntoView = () => {};
   w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
   w.Range.prototype.getClientRects = () => [];
@@ -745,6 +773,31 @@ test('phase 3: rendered diagrams, build messages, DocDir view', async (t) => {
   // Rendered object of the last build appears beside the source (EDT-008).
   receive({ type: 'buildOutput', available: true, time: '2026-11-25T12:00:00Z', objects: { [diagram.urn]: 'data:image/svg+xml,<svg/>' } });
   assert.equal(preview().querySelector('img').getAttribute('src'), 'data:image/svg+xml,<svg/>');
+  assert.ok(!preview().querySelector('.vdd-stale'));
+  // The preview shows the same picture and follows the next build (PRV-001).
+  const press = (init: any) => doc.body.dispatchEvent(new w.KeyboardEvent('keydown', { bubbles: true, ...init }));
+  press({ key: 'p', code: 'KeyP', altKey: true });
+  const overlay = doc.querySelector('.vdd-preview');
+  const reading = overlay.querySelector('.vdd-preview-page').shadowRoot;
+  const img = () => Array.from(reading.querySelectorAll('img') as any[]).find((i: any) => i.getAttribute('src').startsWith('data:image/svg')) as any;
+  assert.equal(img().getAttribute('src'), 'data:image/svg+xml,<svg/>');
+  assert.ok(!reading.querySelector('.vdd-preview-missing'), 'no placeholder');
+  assert.ok(!reading.querySelector('.vdd-preview-badge'));
+  overlay.scrollTop = 120;
+  receive({ type: 'buildOutput', available: true, time: 1764072000000, objects: { [diagram.urn]: 'data:image/svg+xml,<svg id="2"/>' }, outdated: [diagram.urn] });
+  assert.equal(img().getAttribute('src'), 'data:image/svg+xml,<svg id="2"/>');
+  assert.equal(overlay.scrollTop, 120);
+  assert.ok(reading.querySelector('.vdd-preview-badge').textContent === 'veraltet', 'changed outside of the editor');
+  assert.ok(preview().querySelector('.vdd-stale'));
+  // The saved file contains the picture.
+  (Array.from(overlay.querySelectorAll('button')) as any[]).find((b) => b.textContent.startsWith('Als HTML')).dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  await sleep(20);
+  assert.ok(sent.find((s) => s.type === 'saveHtml').html.includes('src="data:image/svg+xml,'));
+  // Without a picture: placeholder with the source.
+  receive({ type: 'buildOutput', available: false, time: null, objects: {}, outdated: [] });
+  assert.ok(reading.querySelector('.vdd-preview-missing details').textContent.includes('@startuml'));
+  assert.ok(reading.textContent.includes('Wird vom nächsten HTML-Build von DocDir gezeichnet.'));
+  (Array.from(overlay.querySelectorAll('button')) as any[]).find((b) => b.textContent === 'Vorschau schließen').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
   // "Build HTML" in the preview asks the host to build.
   (Array.from(preview().querySelectorAll('button')) as any[]).find((b) => b.textContent === 'HTML bauen').dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
   assert.ok(sent.some((s) => s.type === 'build' && s.stage === 'html'));
@@ -797,6 +850,7 @@ test('imported Jira issues: read only, Jira markup, link to the issue (IMP-004)'
   }
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
+  w.innerWidth = 1400; // room for the areas beside the text (EDT-024)
   w.Element.prototype.scrollIntoView = () => {};
   w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
   w.Range.prototype.getClientRects = () => [];
@@ -836,6 +890,7 @@ test('phase 4: relation chips, graph with suspect relation, matrix, coverage, im
   }
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
+  w.innerWidth = 1400; // room for the areas beside the text (EDT-024)
   w.Element.prototype.scrollIntoView = () => {};
   w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
   w.Range.prototype.getClientRects = () => [];
@@ -1049,6 +1104,7 @@ test('unify names of a document (STR-013)', async (t) => {
   }
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
+  w.innerWidth = 1400; // room for the areas beside the text (EDT-024)
   w.Element.prototype.scrollIntoView = () => {};
   w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
   w.Range.prototype.getClientRects = () => [];
@@ -1094,6 +1150,7 @@ test('hovering a link shows a tip and leaves the document unchanged', async (t) 
   }
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
+  w.innerWidth = 1400; // room for the areas beside the text (EDT-024)
   w.Element.prototype.scrollIntoView = () => {};
   w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
   w.Range.prototype.getClientRects = () => [];
@@ -1132,6 +1189,7 @@ test('keyboard shortcuts: defaults, own keys, overview (EDT-019)', async (t) => 
   }
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
+  w.innerWidth = 1400; // room for the areas beside the text (EDT-024)
   w.Element.prototype.scrollIntoView = () => {};
   w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
   w.Range.prototype.getClientRects = () => [];
@@ -1196,6 +1254,7 @@ test('code locations referencing a fragment (TRC-006)', async (t) => {
   }
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
+  w.innerWidth = 1400; // room for the areas beside the text (EDT-024)
   w.Element.prototype.scrollIntoView = () => {};
   w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
   w.Range.prototype.getClientRects = () => [];
@@ -1229,6 +1288,7 @@ test('comment navigation and comment list (EDT-018)', async (t) => {
   }
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
+  w.innerWidth = 1400; // room for the areas beside the text (EDT-024)
   w.Element.prototype.scrollIntoView = () => {};
   w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
   w.Range.prototype.getClientRects = () => [];
@@ -1238,7 +1298,7 @@ test('comment navigation and comment list (EDT-018)', async (t) => {
   for (const f of m.fragments) f.annotations = [];
   const a = m.fragments.findIndex((f: any) => f.alias === 'STR-001');
   const b = m.fragments.findIndex((f: any) => f.alias === 'STR-007');
-  m.fragments[a].annotations = [ann('Bitte prüfen', null)];
+  m.fragments[a].annotations = [{ ...ann('Bitte prüfen', null), author: 'Kim', date: '2026-12-24T09:14:40Z' }];
   m.fragments[b].annotations = [ann('Link kaputt', 'err'), ann('Hinweis', 'warning')];
   let receive: (msg: any) => void = () => {};
   w.vddHost = { post: () => {}, onMessage: (cb: any) => (receive = cb) };
@@ -1252,6 +1312,9 @@ test('comment navigation and comment list (EDT-018)', async (t) => {
   // List in the navigation pane, filterable by severity.
   const entries = () => Array.from(doc.querySelectorAll('.vdd-comment-entry')) as any[];
   assert.equal(entries().length, 3);
+  // Author and time; comments without them stay as they are (EDT-011).
+  assert.match(entries()[0].querySelector('.vdd-comment-info').textContent, /^Kim · 2[34]\.12\.2026, \d\d:\d\d$/);
+  assert.equal(entries()[1].querySelector('.vdd-comment-info'), null);
   assert.ok(entries()[1].classList.contains('vdd-sev-error'));
   assert.ok(entries()[1].textContent.includes('Link kaputt'));
   const filter = doc.querySelector('.vdd-comments-filter');
@@ -1286,6 +1349,7 @@ test('margin clicks keep the cursor; build pre-check registers a copied document
   }
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
+  w.innerWidth = 1400; // room for the areas beside the text (EDT-024)
   w.Element.prototype.scrollIntoView = () => {};
   w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
   w.Range.prototype.getClientRects = () => [];
@@ -1347,6 +1411,7 @@ test('bulleted and numbered lists: toolbar, shortcut state, typing "- " (EDT-021
   }
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
+  w.innerWidth = 1400; // room for the areas beside the text (EDT-024)
   w.Element.prototype.scrollIntoView = () => {};
   w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
   w.Range.prototype.getClientRects = () => [];
@@ -1424,6 +1489,7 @@ test('sort prefixes: ask once whether to widen, remember the answer (STR-002)', 
   }
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
+  w.innerWidth = 1400; // room for the areas beside the text (EDT-024)
   w.Element.prototype.scrollIntoView = () => {};
   w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
   w.Range.prototype.getClientRects = () => [];
@@ -1508,6 +1574,7 @@ test('sort prefixes: ask once whether to widen, remember the answer (STR-002)', 
 function smallEditor(sources: string[], links: any[][] = []) {
   const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window as any;
+  w.innerWidth = 1400; // room for the areas beside the text (EDT-024)
   w.document.getSelection = w.document.getSelection ?? (() => null);
   w.Element.prototype.scrollIntoView = () => {};
   w.ClipboardEvent = w.ClipboardEvent ?? w.Event;
@@ -1599,21 +1666,354 @@ test('links of the preview are marked and open their target (PRV-001)', () => {
   );
   const doc = e.w.document;
   doc.body.dispatchEvent(new e.w.KeyboardEvent('keydown', { bubbles: true, key: 'p', code: 'KeyP', altKey: true }));
-  const links = Array.from(doc.querySelectorAll('.vdd-preview-fragment a')) as any[];
+  const page = doc.querySelector('.vdd-preview-page').shadowRoot;
+  const links = Array.from(page.querySelectorAll('.vdd-preview-fragment a')) as any[];
   const by = (text: string) => links.find((a) => a.textContent === text);
   assert.ok(links.every((a) => a.hasAttribute('href')), links.map((a) => a.outerHTML).join('\n'));
   assert.equal(by('F2').getAttribute('href'), '#f2');
   const click = (a: any) => {
-    const ev = new e.w.MouseEvent('click', { bubbles: true, cancelable: true });
+    const ev = new e.w.MouseEvent('click', { bubbles: true, cancelable: true, composed: true });
     a.dispatchEvent(ev);
     assert.ok(ev.defaultPrevented);
   };
   click(by('F2'));
-  assert.ok(doc.querySelector('#f2').classList.contains('vdd-flash'));
+  assert.ok(page.querySelector('#f2').classList.contains('vdd-flash'));
   for (const t of ['Seite', 'Zelle', 'https://a.b/e', 'Fremd']) click(by(t));
   assert.equal(e.sent.filter((s) => s.type === 'openOrigin').map((s) => s.url).join(' '), 'https://a.b/c https://a.b/d https://a.b/e');
   assert.equal(e.sent.find((s) => s.type === 'openUrn')?.urn, u);
   // Offline the host answers with the address to copy (ENV-006).
   e.receive({ type: 'offlineLink', url: 'https://a.b/c' });
   assert.equal(doc.querySelector('.vdd-offline-link').value, 'https://a.b/c');
+});
+
+test('object into its own fragment: dialog, links stay on the parent by default, cancel (STR-018)', async (t) => {
+  const m = model();
+  if (!m || !fs.existsSync(bundle)) {
+    t.skip('cargo or editor bundle not available');
+    return;
+  }
+  const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
+  const w = dom.window as any;
+  w.innerWidth = 1400; // room for the areas beside the text (EDT-024)
+  w.Element.prototype.scrollIntoView = () => {};
+  w.Range.prototype.getClientRects = () => [];
+  w.Element.prototype.getClientRects = () => [];
+  const idx = m.fragments.findIndex((f: any) => f.alias === 'STR-007');
+  const f = m.fragments[idx];
+  const table = '| A | B |\n| --- | --- |\n| 1 | 2 |';
+  const uml = '```plantuml\nA -> B\n```';
+  f.source = `Davor.\n\n${table}\n\nTable: Werte\n\nDazwischen.\n\n${uml}\n\nDanach.\n`;
+  const target = { name: 'Teilen', aliasPath: 'VDDReq/Req/STR/STR-007', dir: f.dir, kind: 'text', urn: f.urn };
+  const link = (n: number) => ({
+    id: { path: `/r${n}/text.md`, byte: 0 },
+    kind: 'text',
+    rel: null,
+    from: { name: `Quelle ${n}`, aliasPath: `VDDReq/R${n}`, dir: `/r${n}`, kind: 'text', urn: `urn:r${n}` },
+    to: target,
+  });
+  let links = [link(1), link(2)];
+  const sent: any[] = [];
+  let receive: (msg: any) => void = () => {};
+  w.vddHost = {
+    post: (msg: any) => {
+      sent.push(msg);
+      const reply = (result: any, error?: string) => setTimeout(() => receive({ type: 'response', id: msg.id, result, error }), 0);
+      if (msg.method === 'vdd/promoteInfo')
+        reply({ kind: 'table', file: '', caption: 'Werte', formats: ['markdown', 'csv'], csvLosses: ['alignment'], losses: [], inPlace: false, container: false, rest: true, target, links });
+      if (msg.method === 'vdd/planPromote') {
+        if (msg.params.options.alias === 'schon da') return reply(null, 'Ungültiger Alias');
+        const creates = ['10_Wrt/name.txt', '10_Wrt/text.csv', '20_Dzwschn/text.md'].map((p) => ({ path: `${f.dir}/${p}`, text: '' }));
+        reply({ edits: [{ path: `${f.dir}/text.md` }], renames: [], creates, deletes: [], lineage: [], lineageFile: null, focus: null });
+      }
+      if (msg.type === 'execute') reply(true);
+    },
+    onMessage: (cb: any) => (receive = cb),
+  };
+  w.eval(fs.readFileSync(bundle, 'utf8'));
+  receive({ type: 'load', model: m, lang: 'de' });
+  const doc = w.document;
+  const view = w.vddView;
+  const click = (e: any) => e.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  const button = (sel: string, text: string) => Array.from(doc.querySelectorAll(sel)).find((b: any) => b.textContent.startsWith(text)) as any;
+  const type = (sel: string, v: string, event = 'input') => {
+    const e = doc.querySelector(sel);
+    e.value = v;
+    e.dispatchEvent(new w.Event(event, { bubbles: true }));
+  };
+  const calls = (method: string) => sent.filter((s) => s.method === method);
+  const executed = () => sent.filter((s) => s.type === 'execute').length;
+  const frag = () => doc.querySelector(`[data-index="${idx}"]`);
+
+  // Button at the table: caption from the text, result with names, loss as CSV.
+  const converts = Array.from(frag().querySelectorAll('.vdd-action')).filter((b: any) => b.textContent.startsWith('In eigenes'));
+  assert.equal(converts.length, 1, 'button at the table, not at its caption');
+  click(Array.from(frag().querySelectorAll('.vdd-action')).find((b: any) => b.textContent.startsWith('In eigenes')) as any);
+  await sleep(30);
+  const { before, object, after } = calls('vdd/promoteInfo')[0].params;
+  assert.deepEqual([before, object, after], ['Davor.', table, `Table: Werte\n\nDazwischen.\n\n${uml}\n\nDanach.`]);
+  assert.equal(doc.querySelector('#vdd-promote-caption').value, 'Werte');
+  const result = () => Array.from(doc.querySelectorAll('.vdd-promote-result li')).map((e: any) => e.textContent);
+  assert.equal(result().length, 3);
+  assert.ok(result()[1].includes('10_Wrt') && result()[1].includes('text.md') && result()[2].includes('20_Dzwschn'), result().join('|'));
+  assert.ok(doc.querySelector('.vdd-promote-loss').textContent.startsWith('Als CSV ginge verloren: Spaltenausrichtung'));
+  type('#vdd-promote-format', 'csv', 'change');
+  assert.ok(doc.querySelector('.vdd-promote-loss').textContent.startsWith('Geht verloren: Spaltenausrichtung'));
+
+  // A name the server refuses keeps the dialog open.
+  type('#vdd-promote-name', 'schon da');
+  click(button('.vdd-dialog button', 'Weiter: 2 Links'));
+  await sleep(30);
+  assert.ok(doc.querySelector('.vdd-promote [role=alert]').textContent.includes('Ungültiger Alias'));
+  type('#vdd-promote-name', '');
+
+  // Links: the parent is preselected; cancelling here ends the conversion.
+  click(button('.vdd-dialog button', 'Weiter: 2 Links'));
+  await sleep(30);
+  const selects = () => Array.from(doc.querySelectorAll('.vdd-impact select')) as any[];
+  assert.deepEqual(selects().map((s) => s.value), ['keep', 'keep']);
+  assert.ok(selects()[0].selectedOptions[0].textContent.includes('übergeordnet'));
+  assert.ok(doc.querySelector('.vdd-link-target').hidden, 'search only for "Anderes Ziel"');
+  click(button('.vdd-dialog button', 'Abbrechen'));
+  await sleep(30);
+  assert.equal(doc.querySelector('.vdd-dialog'), null);
+  assert.equal(executed(), 0);
+
+  // Shortcut at the diagram; one link goes to the new element, then preview.
+  let pos = 0;
+  for (let i = 0; i < idx; i++) pos += view.state.doc.child(i).nodeSize;
+  const node = view.state.doc.child(idx);
+  let at = pos + 1;
+  for (let i = 0; node.child(i).type.name !== 'code_block'; i++) at += node.child(i).nodeSize;
+  view.dispatch(view.state.tr.setSelection(view.state.selection.constructor.near(view.state.doc.resolve(at + 2))));
+  view.dom.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'o', code: 'KeyO', altKey: true, bubbles: true, cancelable: true }));
+  await sleep(30);
+  const second = calls('vdd/promoteInfo')[1].params;
+  assert.equal(second.object, uml);
+  assert.ok(second.before.endsWith('Dazwischen.') && second.after === 'Danach.');
+  click(button('.vdd-dialog button', 'Weiter: 2 Links'));
+  await sleep(30);
+  selects()[1].value = 'object';
+  selects()[1].dispatchEvent(new w.Event('change', { bubbles: true }));
+  click(button('.vdd-dialog button', 'Vorschau'));
+  await sleep(30);
+  assert.equal(JSON.stringify(calls('vdd/planPromote').at(-1).params.links), JSON.stringify([{ id: links[1].id, choice: { action: 'object' } }]));
+  const preview = doc.querySelector('.vdd-dialog').textContent;
+  assert.ok(preview.includes('Links: 1 auf „Teilen“ belassen, 1 geändert') && preview.includes('10_Wrt/ name.txt, text.csv'), preview);
+  assert.equal(executed(), 0, 'nothing runs before the preview is confirmed');
+  click(button('.vdd-dialog button', 'Umwandeln'));
+  await sleep(30);
+  assert.equal(executed(), 1);
+  assert.ok(button('.vdd-toast button', 'Rückgängig'));
+
+  // Without links the first dialog converts directly.
+  links = [];
+  click(Array.from(frag().querySelectorAll('.vdd-action')).find((b: any) => b.textContent.startsWith('In eigenes')) as any);
+  await sleep(30);
+  click(button('.vdd-dialog button', 'Umwandeln'));
+  await sleep(30);
+  assert.equal(executed(), 2);
+
+  // Two objects and the cursor in neither: nothing is guessed.
+  view.dispatch(view.state.tr.setSelection(view.state.selection.constructor.near(view.state.doc.resolve(pos + 2))));
+  view.dom.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'o', code: 'KeyO', altKey: true, bubbles: true, cancelable: true }));
+  await sleep(30);
+  assert.equal(calls('vdd/promoteInfo').length, 3);
+
+  // Same object from the Markdown source of the fragment.
+  view.dom.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'u', code: 'KeyU', altKey: true, bubbles: true, cancelable: true }));
+  const text = view.state.doc.child(idx).textContent;
+  view.dispatch(view.state.tr.setSelection(view.state.selection.constructor.near(view.state.doc.resolve(pos + 2 + text.indexOf('A -> B')))));
+  view.dom.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'o', code: 'KeyO', altKey: true, bubbles: true, cancelable: true }));
+  await sleep(30);
+  const source = calls('vdd/promoteInfo')[3].params;
+  assert.deepEqual([source.before, source.object, source.after], [second.before, second.object, second.after]);
+});
+
+test('info panel follows the cursor, edits with plans; layout mode (EDT-023, EDT-024, EDT-013)', async (t) => {
+  const m = model();
+  if (!m || !fs.existsSync(bundle)) {
+    t.skip('cargo or editor bundle not available');
+    return;
+  }
+  const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
+  const w = dom.window as any;
+  w.innerWidth = 1400;
+  w.Range.prototype.getClientRects = () => [];
+  w.Element.prototype.getClientRects = () => [];
+  w.Element.prototype.scrollIntoView = () => {};
+  const sent: any[] = [];
+  let receive: (msg: any) => void = () => {};
+  const str = m.fragments.findIndex((f: any) => f.alias === 'STR-001');
+  const field = (key: string, value: unknown, values: string[] = []) => ({ key, values, pattern: key === 'date' ? '\\d{4}-\\d\\d-\\d\\d' : null, multiple: false, complex: false, doc: null, value });
+  const forms = () => ({
+    fields: [field('type', 'requirement'), field('shortText', 'Kurz'), field('date', '2026-01-01'), field('req:status', 'draft', ['draft', 'proposed', 'approved', 'implemented', 'verified']), field('author', null)],
+    schemas: [],
+    itemType: null,
+    classes: [],
+    metaFile: 'meta.yaml',
+    views: [],
+    types: [{ value: 'requirement', name: 'Anforderung', schemas: ['req'] }],
+  });
+  const plan = () => ({ edits: [], renames: [], creates: [], deletes: [], lineage: [], lineageFile: null, focus: m.fragments[str].dir });
+  w.vddHost = {
+    post: (msg: any) => {
+      sent.push(msg);
+      const reply = (result: any) => setTimeout(() => receive({ type: 'response', id: msg.id, result }), 0);
+      if (msg.type === 'rpc') reply(msg.method === 'vdd/metaForm' ? forms() : plan());
+      if (msg.type === 'execute' || msg.type === 'undo') reply(true);
+    },
+    onMessage: (cb: any) => (receive = cb),
+  };
+  w.eval(fs.readFileSync(bundle, 'utf8'));
+  receive({ type: 'load', model: m, lang: 'de', layout: { version: 1, docks: { left: ['outline'], bottom: ['comments', 'gone'], right: ['meta'] }, size: { left: 200, right: 'x', bottom: 1 }, weight: {}, collapsed: [], hidden: [], infoOff: false } });
+  const doc = w.document;
+  const view = w.vddView;
+  const click = (e: any) => e.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  const key = (e: any, init: any) => e.dispatchEvent(new w.KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }));
+  const count = (type: string, method?: string) => sent.filter((s) => s.type === type && (!method || s.method === method)).length;
+  const areas = (dock: string) => Array.from(doc.querySelectorAll(`.vdd-dock-${dock} .vdd-area`)).map((e: any) => e.dataset.area);
+  const cursorTo = (index: number) => {
+    let pos = 0;
+    for (let i = 0; i < index; i++) pos += view.state.doc.child(i).nodeSize;
+    const Sel = view.state.selection.constructor;
+    view.dispatch(view.state.tr.setSelection(Sel.near(view.state.doc.resolve(pos + 2))));
+  };
+
+  // A stored layout with unknown and missing areas stays usable.
+  assert.deepEqual(areas('bottom'), ['comments']);
+  assert.deepEqual(areas('right'), ['meta', 'relations']);
+
+  // The panel shows the fragment with the cursor; scrolling changes nothing.
+  cursorTo(str);
+  await sleep(250);
+  assert.equal(doc.querySelector('.vdd-dock-right .vdd-dock-where b').textContent, 'STR-001');
+  assert.equal(doc.querySelector('#vdd-info-shortText').value, 'Kurz');
+  const loads = count('rpc', 'vdd/metaForm');
+  w.dispatchEvent(new w.Event('scroll'));
+  await sleep(200);
+  assert.equal(doc.querySelector('.vdd-dock-right .vdd-dock-where b').textContent, 'STR-001');
+  assert.equal(count('rpc', 'vdd/metaForm'), loads);
+  assert.equal(doc.querySelector('#vdd-info-author'), null, 'unused general fields only in the dialog');
+
+  // Text, meta, text: undo in the reverse order of the input.
+  const text = () => view.state.doc.child(str).textContent;
+  const original = text();
+  const type = (s: string) => view.dispatch(view.state.tr.insertText(s));
+  type('Eins ');
+  const status = doc.querySelector('#vdd-info-req-status');
+  status.value = 'approved';
+  status.dispatchEvent(new w.Event('change', { bubbles: true }));
+  await sleep(100);
+  const meta = sent.find((s) => s.method === 'vdd/planMeta');
+  assert.equal(JSON.stringify(meta.params), JSON.stringify({ dir: m.fragments[str].dir, edit: { fields: { 'req:status': 'approved' }, itemType: null, classes: null } }));
+  assert.equal(sent.find((s) => s.type === 'execute').plan.focus, null, 'the cursor stays');
+  type('Zwei ');
+  const undo = () => click(doc.querySelector('[data-tool="undo"]'));
+  undo();
+  assert.ok(text().includes('Eins') && !text().includes('Zwei'), text().slice(0, 40));
+  assert.equal(count('undo'), 0);
+  undo();
+  assert.equal(count('undo'), 1, 'then the plan');
+  assert.ok(text().includes('Eins'));
+  await sleep(50);
+  undo();
+  assert.equal(count('undo'), 1);
+  assert.equal(text(), original);
+
+  // Undo from a field of the panel, unless it holds unsaved text.
+  const short = doc.querySelector('#vdd-info-shortText');
+  short.value = 'Neu';
+  key(short, { key: 'z', ctrlKey: true });
+  assert.equal(count('undo'), 1);
+  // A value that does not match the schema is not written.
+  const date = doc.querySelector('#vdd-info-date');
+  date.value = 'gestern';
+  date.dispatchEvent(new w.Event('change', { bubbles: true }));
+  await sleep(50);
+  assert.equal(count('rpc', 'vdd/planMeta'), 1);
+  assert.equal(date.getAttribute('aria-invalid'), 'true');
+  // Escape discards the entry.
+  key(date, { key: 'Escape' });
+  assert.equal(date.value, '2026-01-01');
+  assert.equal(date.getAttribute('aria-invalid'), null);
+
+  // Comments: new one, counter in the title and in the margin.
+  const area = doc.querySelector('#vdd-info-comment-new');
+  area.value = 'Bitte prüfen';
+  area.dispatchEvent(new w.Event('input'));
+  key(area, { key: 'Enter', ctrlKey: true });
+  await sleep(50);
+  assert.equal(sent.find((s) => s.method === 'vdd/planAnnotation').params.text, 'Bitte prüfen');
+  const m2 = JSON.parse(JSON.stringify(m));
+  m2.fragments[str].annotations = [{ dirName: '@Note', dir: m.fragments[str].dir + '/@Note', itemLevel: false, file: 'text.md', text: 'Bitte prüfen', severity: null, author: 'Kim', date: '2026-12-24' }];
+  receive({ type: 'update', model: m2 });
+  assert.equal(doc.querySelector('.vdd-info-comment-head span').textContent, 'Kim · 2026-12-24', 'author and date (EDT-011)');
+  assert.equal(doc.querySelector('[data-area="comments"] .vdd-area-count').textContent, '1');
+  assert.ok(doc.querySelector(`#editor [data-index="${str}"] .vdd-annotation-badge`), 'badge in the margin');
+  assert.equal(doc.querySelector('.vdd-info-comment-text').textContent, 'Bitte prüfen');
+
+  // Folded, the title shows a highlighted icon in the colour of the worst comment.
+  const badge = () => doc.querySelector('.vdd-area-closed .vdd-area-badge[data-badge="comments"]:not([hidden])');
+  assert.equal(badge(), null, 'open: no icon');
+  click(doc.querySelector('[data-area="comments"] .vdd-area-toggle'));
+  assert.equal(badge().textContent, '1');
+  assert.ok(badge().querySelector('svg') && badge().classList.contains('vdd-badge-note'));
+  const m3 = JSON.parse(JSON.stringify(m2));
+  m3.fragments[str].annotations.push({ ...m2.fragments[str].annotations[0], dirName: '@Err', dir: m.fragments[str].dir + '/@Err', severity: 'err' });
+  receive({ type: 'update', model: m3 });
+  assert.equal(badge().textContent, '2');
+  assert.ok(badge().classList.contains('vdd-badge-error'));
+  receive({ type: 'update', model: m });
+  assert.equal(badge(), null, 'nothing there: no icon');
+  click(doc.querySelector('[data-area="comments"] .vdd-area-toggle'));
+
+  // An object counts as the fragment with the cursor when it is clicked.
+  const diagram = m.fragments.findIndex((f: any) => f.kind === 'diagram');
+  doc.querySelector(`#editor [data-index="${diagram}"] .vdd-foreign`).dispatchEvent(new w.MouseEvent('mousedown', { bubbles: true }));
+  assert.equal(doc.querySelector('.vdd-dock-where b').textContent, m.fragments[diagram].alias);
+  assert.ok(doc.querySelector('[data-tool="bold"]').disabled);
+
+  // Outside the layout mode the arrow keys move nothing; in it they do.
+  const title = () => doc.querySelector('[data-area="relations"] .vdd-area-toggle');
+  key(title(), { key: 'ArrowUp' });
+  assert.deepEqual(areas('right'), ['meta', 'relations']);
+  const alt = (k: string) => key(doc, { key: k, code: `Key${k.toUpperCase()}`, altKey: true });
+  alt('l');
+  assert.ok(doc.body.classList.contains('vdd-layout-mode'));
+  assert.ok(doc.querySelector('#editor').inert);
+  key(title(), { key: 'ArrowUp' });
+  assert.deepEqual(areas('right'), ['relations', 'meta']);
+  key(title(), { key: 'ArrowLeft' });
+  assert.deepEqual(areas('bottom'), ['comments', 'relations']);
+  // No command reaches the locked text.
+  const plans = count('rpc');
+  key(doc, { key: 'ArrowUp', altKey: true });
+  assert.equal(count('rpc'), plans);
+  key(doc, { key: 'Escape' });
+  assert.ok(!doc.body.classList.contains('vdd-layout-mode'));
+  assert.ok(!doc.querySelector('#editor').inert);
+  const last = () => sent.filter((s) => s.type === 'layout').at(-1).layout;
+  assert.equal(last().docks.bottom.join(), 'comments,relations');
+
+  // Discard restores the layout from before the mode, also after a reset.
+  alt('l');
+  const [reset, discard] = doc.querySelectorAll('.vdd-layout-bar > button');
+  click(reset);
+  assert.deepEqual(areas('right'), ['meta', 'relations', 'comments']);
+  click(discard);
+  assert.deepEqual(areas('bottom'), ['comments', 'relations']);
+
+  // Alt+R shows and hides the info areas together.
+  alt('r');
+  assert.equal(doc.querySelectorAll('.vdd-dock-right, .vdd-dock-bottom').length, 0);
+  assert.equal(last().infoOff, true);
+  alt('r');
+  assert.deepEqual(areas('right'), ['meta']);
+
+  // Narrow window: strips at the sides, the stored layout is unchanged.
+  const stored = count('layout');
+  w.innerWidth = 500;
+  w.dispatchEvent(new w.Event('resize'));
+  assert.equal(doc.querySelectorAll('.vdd-dock-strip').length, 2);
+  assert.equal(count('layout'), stored);
 });

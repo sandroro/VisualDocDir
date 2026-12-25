@@ -5,11 +5,17 @@
   # is a flake-parts module for one feature, imported by import-tree (paths
   # containing `/_` are skipped).
   #
-  #   nix build                         standalone app for Linux (PLT-008):
-  #                                     result/bin/visualdocdir, vdd-lsp, vdd
+  #   nix build                         everything VisualDocDir ships (PLT-010): VSIX,
+  #                                     standalone apps for Windows and Linux, servers
+  #   nix build .#vsix                  one of them: vsix, visualdocdir-windows,
+  #                                     visualdocdir (Linux) …
+  #   nix build .#docs                  all documents as PDF and HTML
   #   nix run . -- <folder>             start the app
   #   nix build .#VDDReq-html           requirements specification with DocDir
   #   direnv allow                      dev shell (.envrc); without direnv: nix develop
+  #
+  # Windows: the same commands in the repository root run Nix in Docker
+  # (nix.cmd; PowerShell: .\nix build).
   #
   # As a flake input elsewhere: github:<owner>/VisualDocDir –
   # packages.<system>.visualdocdir, modules.nixos.visualdocdir,
@@ -26,7 +32,7 @@
   inputs = {
     # Pinned to the same commit as the submodule external/DocDir.
     # Air-gapped: nix build --override-input docdir git+file:///path/to/DocDir
-    docdir.url = "github:sandroro/DocDir/15770bd50c6582e5e28bd1d0a35ad0d393e83622";
+    docdir.url = "github:sandroro/DocDir/1be9907f019c658c04a7a0f124d201faa7884ea4";
     nixpkgs.url = "github:nixos/nixpkgs?ref=nixos-26.11";
     flake-parts = {
       url = "github:hercules-ci/flake-parts";

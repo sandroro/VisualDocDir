@@ -101,10 +101,6 @@ pub fn article_alias(s: &BuiltinSchema) -> String {
     format!("VDDSchema{cap}")
 }
 
-fn escape_cell(s: &str) -> String {
-    s.replace('|', "\\|").replace('\n', " ")
-}
-
 /// Files of the article for `s` (relative paths, without `name.txt`).
 pub fn schema_article(s: &BuiltinSchema) -> Vec<(String, String)> {
     let mut schema = MetaSchema::default();
@@ -134,9 +130,9 @@ pub fn schema_article(s: &BuiltinSchema) -> Vec<(String, String)> {
         rows.push_str(&format!(
             "| `{}` | {} | {} | {} |\n",
             f.key,
-            escape_cell(&values),
+            crate::md_table::cell_source(&values),
             if f.multiple { "ja" } else { "nein" },
-            escape_cell(&doc)
+            crate::md_table::cell_source(&doc)
         ));
     }
     let overview = format!(

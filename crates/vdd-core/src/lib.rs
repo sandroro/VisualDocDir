@@ -6,21 +6,26 @@ pub mod b64;
 pub mod check;
 pub mod code_links;
 pub mod config;
+pub mod docdir;
 pub mod document;
 pub mod export_md;
 pub mod implicit;
 pub mod import;
 pub mod links;
+pub mod md_table;
 pub mod model;
 pub mod naming;
 pub mod numbering;
 pub mod ops;
 pub mod proc;
+pub mod objects;
+pub mod promote;
 pub mod revisions;
 pub mod schema;
 pub mod schema_doc;
 pub mod structure;
 pub mod swap;
+pub mod table_check;
 pub mod trace;
 pub mod trace_diff;
 pub mod transact;
@@ -29,7 +34,11 @@ pub mod workspace;
 
 /// DocDir commit VisualDocDir is built and tested against (ENV-004);
 /// same as the submodule `external/DocDir` and the input of `flake.nix`.
-pub const DOCDIR_COMMIT: &str = "15770bd50c6582e5e28bd1d0a35ad0d393e83622";
+pub const DOCDIR_COMMIT: &str = "1be9907f019c658c04a7a0f124d201faa7884ea4";
+
+/// DocDir's Docker image of the same version, used for builds if it is on
+/// this machine (ENV-002); as in `editors/vscode/src/imagelib.ts`.
+pub const DOCDIR_IMAGE: &str = "ghcr.io/sandroro/docdir:v1.2.0";
 
 pub use check::{check, CheckOptions, Diagnostic, Severity};
 pub use revisions::Revisions;

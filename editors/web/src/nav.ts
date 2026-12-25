@@ -18,6 +18,15 @@ export function commentLevel(severity: string | null): CommentLevel {
   return 'note';
 }
 
+/** Author and local time of a comment; without both its directory name (EDT-011). */
+export function commentInfo(t: (en: string, de: string) => string, a: DocAnnotation): string {
+  const time = a.date && /T/.test(a.date) ? new Date(a.date) : null;
+  const locale = t('en-GB', 'de-DE');
+  // A plain day is no point in time: never shift it into another time zone.
+  const date = time && !Number.isNaN(time.getTime()) ? time.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' }) : a.date;
+  return [a.author, date].filter(Boolean).join(' · ') || a.dirName;
+}
+
 /**
  * Next (`dir` 1) or previous (-1) fragment with comments after/before `from`,
  * wrapping around; -1 if there is none. Hidden fragments are skipped.
@@ -104,7 +113,7 @@ export class NavPane {
       this.level = filter.value as CommentLevel | 'all';
       this.renderComments();
     });
-    this.commentsHeading = h('div', { class: 'vdd-nav-heading vdd-comments-heading' }, t('Comments', 'Kommentare'), filter);
+    this.commentsHeading = h('div', { class: 'vdd-nav-heading vdd-comments-heading' }, t('Comments in the document', 'Kommentare im Dokument'), filter);
     this.comments = h('div', { class: 'vdd-comments', 'aria-label': t('Comments', 'Kommentare') });
     this.dom = h(
       'aside',
@@ -221,12 +230,13 @@ export class NavPane {
     for (const { i, a } of rows) {
       const f = m.fragments[i];
       const first = a.text.trim().split('\n')[0] || a.dirName;
-      const title = `${f.name}\n${a.dirName}${a.severity ? ` (${a.severity})` : ''}\n\n${a.text.trim()}`;
+      const title = `${f.name}\n${commentInfo(t, a)}${a.severity ? ` (${a.severity})` : ''}\n\n${a.text.trim()}`;
       const b = h(
         'button',
         { class: `vdd-comment-entry vdd-sev-${commentLevel(a.severity)}`, title, 'data-index': String(i) },
         h('span', { class: 'vdd-comment-where' }, `${numberText(f.number) || f.name}`),
         h('span', { class: 'vdd-comment-text' }, first),
+        a.author || a.date ? h('span', { class: 'vdd-comment-info' }, commentInfo(t, a)) : null,
       );
       b.addEventListener('click', () => this.ctx.jump(i));
       ul.append(h('li', {}, b));

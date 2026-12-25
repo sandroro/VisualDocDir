@@ -8,7 +8,8 @@ use rayon::prelude::*;
 use serde::Serialize;
 
 use crate::links::{self, LinkOcc};
-use crate::model::{content_of, Annotation, Content, Fragment, FragmentId, LoadProblem, CONTENT_FILES, OBJECT_EXTS};
+use crate::model::{content_of, Annotation, Content, Fragment, FragmentId, LoadProblem, CONTENT_FILES};
+use crate::objects::OBJECT_TYPES;
 use crate::uri::DdUri;
 
 /// A fragment read from disk together with its subfragments.
@@ -390,9 +391,9 @@ impl Workspace {
 
         // Content, like `do_content` in DocDir.
         let mut present: Vec<String> = CONTENT_FILES.iter().filter(|f| files.contains(**f)).map(|f| f.to_string()).collect();
-        let object = OBJECT_EXTS
+        let object = OBJECT_TYPES
             .iter()
-            .map(|ext| format!("object.{ext}"))
+            .map(|o| format!("object.{}", o.ext))
             .find(|f| files.contains(f.as_str()));
         if let Some(o) = &object {
             present.push(o.clone());

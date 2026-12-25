@@ -1,0 +1,5 @@
+date: 2026-12-24
+type: requirement
+shortText: Alle Pakete mit nix build
+req:status: implemented
+req:priority: should

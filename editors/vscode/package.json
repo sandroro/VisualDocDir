@@ -2,7 +2,7 @@
   "name": "visualdocdir",
   "displayName": "VisualDocDir",
   "description": "%ext.description%",
-  "version": "26.1.1",
+  "version": "26.3.0",
   "publisher": "visualdocdir",
   "license": "GPL-3.0-or-later",
   "repository": {
@@ -152,7 +152,7 @@
         },
         "visualdocdir.build.dockerImage": {
           "type": "string",
-          "default": "nixos/nix",
+          "default": "auto",
           "description": "%cfg.build.dockerImage%"
         },
         "visualdocdir.build.nixStoreVolume": {
@@ -365,6 +365,10 @@
               "type": "string",
               "markdownDescription": "%cfg.keys.fragment.duplicate%"
             },
+            "fragment.promote": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.fragment.promote%"
+            },
             "fragment.menu": {
               "type": "string",
               "markdownDescription": "%cfg.keys.fragment.menu%"
@@ -400,6 +404,14 @@
             "nav.toggle": {
               "type": "string",
               "markdownDescription": "%cfg.keys.nav.toggle%"
+            },
+            "info.toggle": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.info.toggle%"
+            },
+            "layout.mode": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.layout.mode%"
             },
             "search": {
               "type": "string",

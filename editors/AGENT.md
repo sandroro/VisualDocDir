@@ -17,8 +17,21 @@ call Nix/Docker – read [tools/AGENT.md](../tools/AGENT.md) before touching
   `crates/vdd-app/src/server.rs` (`source_page`, `SOURCE_CSS`), its server
   side in `source.rs`. Only LF ends a line there (`lineSeparator`), so pasted
   CRLF must be converted (`clipboardInputFilter`).
+- `editors/web/src/preview.ts` (PRV-001): structure and classes follow DocDir's
+  HTML export, styled by its stylesheet (`editors/web/docdir/style.css`, a copy –
+  never edit) in a shadow root; own rules only in `PREVIEW_CSS`.
 - Colours only as `var(--vscode-…, <light>)`; a new one needs a dark value in
   `crates/vdd-app/src/theme.rs` (PLT-009, a test checks).
+- `editors/web/src/layout.ts` (EDT-024) places the areas beside the text
+  (outline, meta, relations, comments), `infopanel.ts` (EDT-023) fills the
+  last three. A new area: entry in `setupAreas` (`main.ts`) and a dock in
+  `defaultLayout`; stored layouts stay valid. The hosts only store the layout
+  (`layout` message, `layout` in `load`).
+- Commands and the panel take the fragment from `cursorIndex()` (`main.ts`),
+  not from the ProseMirror selection: objects hold no text cursor.
+- Undo runs in the order of the input (EDT-013): every executed plan is
+  recorded in `plans` (`main.ts`) via `rpc.execute`; never execute plans
+  around it.
 - `editors/web/src/clipboard.ts` (EDT-022): copy/paste goes through `toDOM`/
   `parseDOM` of `schema.ts`; a new node, mark or attribute needs both, or it is
   lost on paste.

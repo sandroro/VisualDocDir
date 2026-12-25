@@ -18,6 +18,13 @@ Applies to builds (`editors/vscode/src/build.ts`), imports (`importer.ts`,
 - Containers reach host services as `http://host.docker.internal:<port>`
   (works under Rancher without `--add-host`).
 
+- DocDir's image (`image.rs`, `imagelib.ts`, change both together): entry
+  point `docdir` → `--entrypoint sh`; never mount a volume at `/nix` (hides its
+  tools); `/work` exists; no `tar`, `sed`; no substituters. DocDir and nixpkgs
+  come from the image (`DOCDIR_FLAKE` in the wrapper, `/share/docdir/nixpkgs`).
+  Documents of a `docdir.toml` build with `fromConfig`, so other inputs of the
+  root flake (flake-parts …) are not needed.
+
 ## Windows working trees break DocDir – the build copies and fixes them
 
 - **CRLF**: checkouts with `core.autocrlf` give `$'\r': command not found`
@@ -80,17 +87,19 @@ Applies to builds (`editors/vscode/src/build.ts`), imports (`importer.ts`,
   `.github/workflows/docs.yml` builds it with the action `sandroro/DocDir`
   (pinned in `.github/actions/docdir`), artifact `documents`. A new document under `doc/` needs an entry.
 - Same build locally, without Nix and without network:
-  `docker run --rm --network none -v "$PWD:/work" ghcr.io/sandroro/docdir:v1.1.0 build --out dist/docs`.
+  `docker run --rm --network none -v "$PWD:/work" ghcr.io/sandroro/docdir:v1.2.0 build --out dist/docs`.
 - **Updating DocDir** changes together: `external/DocDir`, `flake.nix` +
   `flake.lock`, `collection.flake.lock`, `DOCDIR_COMMIT`, commit and
   image digest in `.github/actions/docdir` (tests/ops.rs checks) and
-  `schemas/docdir`. `.github/workflows/docdir-update.yml` does it for each
+  `schemas/docdir`, `editors/web/docdir` (stylesheet of the preview). `.github/workflows/docdir-update.yml` does it for each
   release of the fork and opens a pull request (NFR-009); a new place that
   names the version goes into `PINS` of `tools/docdir-update/update.mjs`.
   By hand on a clean tree: `node tools/docdir-update/update.mjs prepare <dir>`
   (Nix, `gh`; `SKIP_WAIT=true` without the waiting period), changes stay staged.
   A release without a valid attestation of its image is refused (v1.0.0 has none).
   The job with write access never runs Nix or code of DocDir – keep it so.
+  If `tests/objects.rs` fails on that pull request, the release brings a new
+  `object.*` format: add it to `crates/vdd-core/src/objects.rs` (NFR-010).
 
 ## Offline (air-gapped)
 
@@ -165,6 +174,33 @@ Applies to builds (`editors/vscode/src/build.ts`), imports (`importer.ts`,
   (`vdd_app::resource_dir`). The CI job `nix` builds both variants and
   starts the server.
 
+## Everything with `nix build` (PLT-010)
+
+- `default.nix` collects all packages under their release names (`result/*.vsix`,
+  `store/`, `*.zip`, `vdd-lsp-*`, `linux/`); `nix run .` stays the Linux app
+  (`apps.default`). Documents are a build of their own, `.#docs` (`docs.nix`).
+- `servers.nix` cross compiles `vdd-lsp-linux` (static, musl),
+  `vdd-lsp-windows` and `vdd-app-windows` (MinGW-w64, msvcrt); `vsix.nix`
+  (`vsix`, `vsix-store`) and `windows.nix` (`visualdocdir-windows`) package
+  them – all on x86_64-linux only.
+- `vsix.nix` takes only tracked files of `editors/vscode` (`gitTracked`) and
+  replaces the prepublish build of `../web` by the package `visualdocdir-editor`.
+- **Signing comes after the build**: `tools/release/sign-packages.ps1 <result>
+  <new folder>` replaces the programs in zip and VSIX by signed ones
+  (`sign.ps1`, on Windows). Never bring a secret into a Nix build: the store
+  is readable for everyone.
+- Windows: `nix.cmd` → Git's bash → `tools/nix/nix.sh` → Docker `nixos/nix`
+  with `vdd-nix`. `build` copies the result into `result*/` as real files.
+  Test with a stand-in for docker: `tools/nix/nix.test.ps1` (CI, Windows).
+- Docker builds without the Nix sandbox, so the build directory differs.
+  `servers.nix` maps it to `/build` (`--remap-path-prefix`), else rustc
+  writes it into the programs. Check that both ways stay byte-identical:
+  `nix build .#vsix --rebuild --option sandbox false` (fails on a difference).
+  The Windows app still differs: `env!("CARGO_MANIFEST_DIR")` and Tauri.
+- Not with Nix: the Linux tar.gz of a release (`package-linux.sh` on
+  ubuntu-22.04) – programs from Nix need the Nix store. `package.sh` builds
+  the Windows app on Windows without Nix; keep its layout and `windows.nix` in step.
+
 ## Neovim test (PLT-003)
 
 - `tools/vim-test/run.sh [nvim] [vdd-lsp]` builds a scratch collection,
@@ -217,24 +253,28 @@ Applies to builds (`editors/vscode/src/build.ts`), imports (`importer.ts`,
 - Dependencies: Dependabot (`.github/dependabot.yml`) proposes updates seven
   days after their release; by hand the same: `npm install --before=<date>`.
   GitHub reads this file and the weekly schedule from the default branch only.
-- `.github/workflows/release.yml` on tag `v*`: musl server (Linux) → Windows
-  package and VSIX with both servers, Linux app tar.gz (`package-linux.sh`
-  on ubuntu-22.04, smoke test of the unpacked archive) → `gh release create`
+- `.github/workflows/release.yml` on tag `v*`: `nix build` (Linux) → signing,
+  test certificate and start of the programs on Windows
+  (`tools/release/{sign-packages,sign-packages.test,smoke}.ps1`), Linux app
+  tar.gz (`package-linux.sh` on ubuntu-22.04, smoke test of the unpacked archive) → `gh release create`
   with `SHA256SUMS.txt`, notes from the CHANGELOG, `--prerelease` for odd minor
   versions (26.1.x). **Dry run**: a branch push that changes the workflow or
-  `tools/app-package/**`, or `workflow_dispatch` (only once the workflow is
+  `tools/{app-package,nix,release}/**`, or `workflow_dispatch` (only once the workflow is
   on `main`), builds everything and uploads `dry-run-release` without
   publishing; the version comes from `Cargo.toml`. Run it before every
   first tag of a changed release process. **Publish without local git**:
   `workflow_dispatch` on `main` with input `publish` creates the tag
   `v<Cargo version>` on the built commit (refused if it exists) and the
   release – a tag created by the workflow token starts no second run.
-- **Stores**: the Windows job also builds one VSIX per platform with
-  `npm run package:store` (win32-x64, linux-x64, alpine-x64 with the static
+- **Stores**: `nix build` also makes one VSIX per platform (`.#vsix-store`,
+  `package.mjs --store`; win32-x64, linux-x64, alpine-x64 with the static
   musl server; README images pinned to `v<version>`); job `store` publishes
   them with `vsce` (secret `VSCE_PAT`, Azure DevOps PAT *Marketplace →
   Manage*) and `ovsx` (`OVSX_PAT`), `--skip-duplicate`, pre-release from the
-  package. Dry run: `verify-pat` only. Missing secret → warning, store skipped.
+  package. `tools/release/stores.mjs` uploads one platform after the other,
+  Windows first, and waits until each is public: "Published" of `vsce` and `ovsx`
+  only means uploaded (26.1.1: only alpine-x64 appeared). `node tools/release/stores.mjs
+  check <version>` shows what users can install. Dry run: `verify-pat` only. Missing secret → warning, store skipped.
 - Signing: `tools/release/sign.ps1` (Authenticode via
   `Set-AuthenticodeSignature`) loads the PFX from the secrets
   `WINDOWS_CERT_PFX` (base64) / `WINDOWS_CERT_PASSWORD` in memory only;

@@ -1,7 +1,7 @@
 {
   "name": "@visualdocdir/editor",
   "private": true,
-  "version": "26.1.1",
+  "version": "26.3.0",
   "license": "GPL-3.0-or-later",
   "repository": {
     "type": "git",
@@ -9,7 +9,7 @@
   },
   "description": "Visual editor for DocDir documents (webview, shared by VS Code, JetBrains and the standalone app)",
   "scripts": {
-    "build": "esbuild src/main.ts --bundle --minify --format=iife --target=es2020 --outfile=../vscode/media/editor.js && esbuild src/source.ts --bundle --minify --format=iife --target=es2020 --outfile=../vscode/media/source.js && node -e \"require('fs').copyFileSync('src/editor.css','../vscode/media/editor.css')\"",
+    "build": "esbuild src/main.ts --bundle --loader:.css=text --minify --format=iife --target=es2020 --outfile=../vscode/media/editor.js && esbuild src/source.ts --bundle --minify --format=iife --target=es2020 --outfile=../vscode/media/source.js && node -e \"require('fs').copyFileSync('src/editor.css','../vscode/media/editor.css')\"",
     "typecheck": "tsc -p . --noEmit",
     "test": "npm run build && tsc -p tsconfig.test.json && node --test out-test/test/*.test.js"
   },

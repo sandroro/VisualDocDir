@@ -52,6 +52,7 @@ pub const RPC_METHODS: &[&str] = &[
     "vdd/planMeta",
     "vdd/planRelations",
     "vdd/planAnnotation",
+    "vdd/planRepairTables",
     "vdd/planSplitTable",
     "vdd/planJoinTable",
     "vdd/planSplitList",
@@ -63,6 +64,8 @@ pub const RPC_METHODS: &[&str] = &[
     "vdd/planSaveType",
     "vdd/swapImpact",
     "vdd/planSwapIds",
+    "vdd/promoteInfo",
+    "vdd/planPromote",
     "vdd/planDeclareSchema",
     "vdd/relationTypes",
     "vdd/lineageOf",
@@ -71,7 +74,7 @@ pub const RPC_METHODS: &[&str] = &[
 ];
 
 /// Requests that do not need the files re-read first.
-const READ_ONLY: &[&str] = &["vdd/searchFragments", "vdd/relationTypes", "vdd/lineageOf", "vdd/traceFacets", "vdd/planWidened"];
+const READ_ONLY: &[&str] = &["vdd/searchFragments", "vdd/relationTypes", "vdd/lineageOf", "vdd/traceFacets", "vdd/planWidened", "vdd/metaForm"];
 
 /// Structure operations kept for undo (EDT-013).
 const UNDO_DEPTH: usize = 50;
@@ -276,6 +279,7 @@ impl Host {
         let mut state = State::new(folders, &settings.lang());
         state.template_dirs = template_dirs;
         state.config_dirs = settings.config_dirs.clone();
+        state.docdir = settings.build.docdir();
         let settings_dir = settings.path().parent().map(Path::to_path_buf).unwrap_or_default();
         let settings_dir = settings_dir.as_path();
         Host {
@@ -298,6 +302,7 @@ impl Host {
         self.state = State::new(vec![folder.clone()], &self.settings.lang());
         self.state.template_dirs = templates;
         self.state.config_dirs = self.settings.config_dirs.clone();
+        self.state.docdir = self.settings.build.docdir();
         self.sessions.clear();
         self.settings.add_recent(&folder);
         let _ = self.settings.save();
@@ -544,7 +549,7 @@ impl Host {
                 let Some(model) = self.model(&doc) else {
                     return vec![json!({ "type": "navigate", "url": "/" })];
                 };
-                out.push(json!({ "type": "load", "model": model, "lang": self.settings.lang(), "keybindings": self.settings.keybindings() }));
+                out.push(json!({ "type": "load", "model": model, "lang": self.settings.lang(), "keybindings": self.settings.keybindings(), "layout": self.settings.layout }));
                 if let Some(f) = self.sessions.get_mut(sid).and_then(|s| s.focus.take()) {
                     out.push(json!({ "type": "focus", "dir": f }));
                 }
@@ -626,6 +631,15 @@ impl Host {
                 if let Some(model) = self.model(&doc) {
                     out.insert(0, json!({ "type": "update", "model": model }));
                     out.push(self.git_status(&doc, &model));
+                }
+            }
+            // Areas around the text (EDT-024): one layout for all documents.
+            "layout" => {
+                if msg["layout"].is_object() {
+                    self.settings.layout = msg["layout"].clone();
+                    if let Err(e) = self.settings.save() {
+                        eprintln!("settings.json: {e}");
+                    }
                 }
             }
             "history" => {
@@ -757,8 +771,14 @@ impl Host {
         };
         let (_, objects) = buildlog::index_html(&file);
         let objects: serde_json::Map<String, Value> = objects.iter().filter_map(|(u, p)| Some((u.clone(), json!(self.served(&dir, p)?)))).collect();
-        let time = std::fs::metadata(&file).and_then(|m| m.modified()).ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_millis() as u64);
-        json!({ "type": "buildOutput", "available": true, "time": time, "objects": objects })
+        let time = docdir::build_time(&dir, &file);
+        // Objects changed since, also outside of the editor.
+        let changed = |p: &PathBuf| std::fs::metadata(p).ok().as_ref().and_then(docdir::modified_ms) > time;
+        let outdated: Vec<String> = match (time, self.state.document(doc)) {
+            (Some(_), Some(m)) => m.fragments.iter().filter(|f| f.object_path.as_ref().is_some_and(changed)).filter_map(|f| f.urn.clone()).collect(),
+            _ => Vec::new(),
+        };
+        json!({ "type": "buildOutput", "available": true, "time": time, "objects": objects, "outdated": outdated })
     }
 
     /// Messages for window `sid` about a build of `doc` it has not seen yet.

@@ -19,7 +19,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use vdd_core::objects::{ObjectClass, OBJECT_TYPES};
 use vdd_core::ops::{self, TemplateInfo};
+use vdd_core::promote;
 use vdd_core::structure::{self, apply, NewContent, Placement, Plan};
 use vdd_core::{check, CheckOptions, FragmentId, MetaSchema, Severity, Workspace};
 
@@ -78,18 +80,14 @@ fn edit_document(coll: &Path, alias: &str) {
     let ws = open();
     let s = by_urn(&ws, &section);
     run("insert table", structure::plan_insert(&ws, s, Placement::LastChild, &NewContent::Table { csv: "Größe,Wert\nA,1\nB,2\n".into() }));
+    // Every format with the template of the insert menu: DocDir must draw it (NFR-010).
+    for o in OBJECT_TYPES.iter().filter(|o| o.class == ObjectClass::Diagram) {
+        let ws = open();
+        let diagram = NewContent::Diagram { ext: o.ext.into(), source: o.template.into(), caption: format!("Diagramm {}", o.name) };
+        run(o.name, structure::plan_insert(&ws, by_urn(&ws, &section), Placement::LastChild, &diagram));
+    }
     let ws = open();
-    run(
-        "insert diagram",
-        structure::plan_insert(
-            &ws,
-            by_urn(&ws, &section),
-            Placement::LastChild,
-            &NewContent::Diagram { ext: "plantuml".into(), source: "@startuml\nA -> B: Anfrage\n@enduml\n".into(), caption: "Ablauf".into() },
-        ),
-    );
-    let ws = open();
-    run("annotation", ops::plan_annotation(&ws, by_urn(&ws, &section), "Bitte prüfen.", false));
+    run("annotation", ops::plan_annotation(&ws, by_urn(&ws, &section), "Bitte prüfen.", false, Some("Kim: Muster")));
     let ws = open();
     run("relation", ops::plan_relations(&ws, by_urn(&ws, &section), &[format!("dd:{anchor_urn}?rel=refine")], &[]));
 
@@ -98,6 +96,17 @@ fn edit_document(coll: &Path, alias: &str) {
     run("split", ops::plan_split(&ws, by_urn(&ws, &para), "Erster Absatz.\n", &format!("Zweiter Absatz mit [Verweis](dd:{root_urn}).\n"), true, lineage.clone()));
     let ws = open();
     run("merge", ops::plan_merge(&ws, by_urn(&ws, &para), None, lineage.clone()));
+
+    // A table in the text becomes a fragment of its own (STR-018).
+    let ws = open();
+    let table = "| Spalte |\n| --- |\n| Wert |";
+    let plan = structure::plan_insert(&ws, by_urn(&ws, &section), Placement::LastChild, &NewContent::Text { markdown: format!("Davor.\n\n{table}\n\nDanach.\n"), relations: Vec::new() }).unwrap();
+    let mixed = created_urn(&plan);
+    run("insert text with table", Ok(plan));
+    let ws = open();
+    let parts = promote::Parts { before: "Davor.".into(), object: table.into(), after: "Danach.".into() };
+    let options = promote::Options { caption: "Werte".into(), ..Default::default() };
+    run("promote table", promote::plan_promote(&ws, by_urn(&ws, &mixed), &parts, &options, &[], lineage.clone()));
 
     // Move the new section before its anchor (if it has a sibling), copy and delete the copy.
     let ws = open();

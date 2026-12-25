@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { PINS, REPO, addToChangelog, attestationArgs, checkLocks, compareVersions, currentPin, imageRun, narHash, newestTag, parseRaw, raisePins } from './update.mjs';
+import { PINS, REPO, addRelease, addToChangelog, attestationArgs, checkLocks, compareVersions, currentPin, imageRun, narHash, newestTag, parseRaw, raisePins } from './update.mjs';
 
 const root = new URL('../../', import.meta.url);
 const read = (f) => fs.readFileSync(new URL(f, root), 'utf8');
@@ -19,10 +19,12 @@ test('newest tag: numeric order, peeled commit, only vX.Y.Z', () => {
   assert.ok(compareVersions('1.10.0', '1.9.9') > 0);
 });
 
-test('image: only a successful push of the tag in the fork itself', () => {
+test('image: only a successful run for the tag in the fork itself', () => {
   const run = { event: 'push', head_branch: 'v1.1.0', head_sha: a, conclusion: 'success', updated_at: '2026-01-02', head_repository: { full_name: REPO } };
   assert.equal(imageRun([{ ...run, updated_at: '2026-01-03' }, run], '1.1.0', a), run);
-  for (const bad of [{ event: 'workflow_dispatch' }, { head_branch: 'main' }, { head_sha: b }, { conclusion: 'failure' }, { head_repository: { full_name: 'x/DocDir' } }]) {
+  const released = { ...run, event: 'workflow_dispatch' };
+  assert.equal(imageRun([released], '1.1.0', a), released);
+  for (const bad of [{ event: 'pull_request' }, { event: 'schedule' }, { head_branch: 'main' }, { head_sha: b }, { conclusion: 'failure' }, { head_repository: { full_name: 'x/DocDir' } }]) {
     assert.equal(imageRun([{ ...run, ...bad }], '1.1.0', a), undefined, JSON.stringify(bad));
   }
 });
@@ -51,6 +53,12 @@ test('every pinned file is raised, nothing of the old version stays', () => {
 test('changelog: into the open section or a new one', () => {
   assert.match(addToChangelog('# C\n\n## Unveröffentlicht\n\n- x\n\n## 1.0 – d\n', u), /## Unveröffentlicht\n\n- DocDir 9\.8\.7 .*\n- x\n/);
   assert.match(addToChangelog('# C\n\n## 1.0 – d\n', u), /# C\n\n## Unveröffentlicht\n\n- DocDir 9\.8\.7 .*\n\n## 1\.0 – d\n/);
+});
+
+test('releases: the current version is the last line, a new one follows', () => {
+  const text = read('crates/vdd-core/src/docdir-releases.txt');
+  assert.ok(text.endsWith(`\n${old.version} ${old.commit}\n`));
+  assert.equal(addRelease(text, u), `${text}9.8.7 ${c}\n`);
 });
 
 test('locks: the collection lock follows, other changes are refused', () => {

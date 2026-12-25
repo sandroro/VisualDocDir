@@ -20,7 +20,7 @@ export interface KeyAction {
 /** All actions with a shortcut, in the order of the shortcut overview. */
 export const ACTIONS: KeyAction[] = [
   // Text (inside a fragment).
-  { id: 'undo', key: 'Mod-z', scope: 'text', en: 'Undo (text, then structure)', de: 'Rückgängig (Text, dann Struktur)' },
+  { id: 'undo', key: 'Mod-z', scope: 'text', en: 'Undo the last change', de: 'Letzte Änderung rückgängig' },
   { id: 'redo', key: 'Mod-y', scope: 'text', en: 'Redo text', de: 'Text wiederholen' },
   { id: 'mark.bold', key: 'Mod-b', scope: 'text', en: 'Bold', de: 'Fett' },
   { id: 'mark.italic', key: 'Mod-i', scope: 'text', en: 'Italic', de: 'Kursiv' },
@@ -38,6 +38,7 @@ export const ACTIONS: KeyAction[] = [
   { id: 'move.indent', key: 'Alt-ArrowRight', scope: 'global', en: 'Indent (into the previous fragment)', de: 'Einrücken (in das vorige Fragment)' },
   { id: 'move.outdent', key: 'Alt-ArrowLeft', scope: 'global', en: 'Outdent', de: 'Ausrücken' },
   { id: 'fragment.duplicate', key: 'Mod-d', scope: 'global', en: 'Duplicate fragment', de: 'Fragment duplizieren' },
+  { id: 'fragment.promote', key: 'Alt-o', scope: 'global', en: 'Table, image or diagram into its own fragment…', de: 'Tabelle, Bild oder Diagramm in eigenes Fragment…' },
   { id: 'fragment.menu', key: 'Alt-e', scope: 'global', en: 'Fragment menu', de: 'Fragment-Menü' },
   { id: 'fragment.meta', key: 'Alt-m', scope: 'global', en: 'Meta data and relations of the fragment…', de: 'Meta und Relationen des Fragments…' },
   { id: 'fragment.annotate', key: 'Alt-a', scope: 'global', en: 'Add annotation (comment)…', de: 'Annotation (Kommentar) hinzufügen…' },
@@ -48,6 +49,8 @@ export const ACTIONS: KeyAction[] = [
   { id: 'fragment.delete', key: 'Delete', scope: 'outline', en: 'Delete fragment… (navigation pane)', de: 'Fragment löschen… (Navigationsleiste)' },
   // Document and views.
   { id: 'nav.toggle', key: 'Alt-n', scope: 'global', en: 'Navigation pane', de: 'Navigationsleiste' },
+  { id: 'info.toggle', key: 'Alt-r', scope: 'global', en: 'Info panel (meta, relations, comments)', de: 'Info-Panel (Meta, Relationen, Kommentare)' },
+  { id: 'layout.mode', key: 'Alt-l', scope: 'global', en: 'Customize layout', de: 'Layout anpassen' },
   { id: 'search', key: 'Mod-f', scope: 'global', en: 'Search all documents', de: 'In allen Dokumenten suchen' },
   { id: 'document.menu', key: 'Alt-d', scope: 'global', en: 'Document menu', de: 'Dokument-Menü' },
   { id: 'trace.menu', key: 'Alt-t', scope: 'global', en: 'Traceability menu', de: 'Menü Traceability' },

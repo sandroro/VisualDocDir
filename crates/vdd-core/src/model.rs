@@ -61,9 +61,6 @@ pub fn content_of(file: &str) -> Option<Content> {
     })
 }
 
-/// Object source extensions in DocDir's priority order (see `default.do`).
-pub const OBJECT_EXTS: &[&str] = &["plantuml", "ditaa", "dot", "pikchr", "svg", "jpeg", "png", "pdf"];
-
 impl Content {
     /// Whether the content file is text that can contain links.
     pub fn is_text(&self) -> bool {

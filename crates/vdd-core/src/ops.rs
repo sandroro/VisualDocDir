@@ -26,16 +26,16 @@ fn re(cell: &'static OnceLock<Regex>, pattern: &str) -> &'static Regex {
     cell.get_or_init(|| Regex::new(pattern).expect("valid regex"))
 }
 
-fn read(path: &Path) -> PlanResult<String> {
+pub(crate) fn read(path: &Path) -> PlanResult<String> {
     fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))
 }
 
 /// Replaces the whole content of `path` (read as `old`).
-fn replace_file(path: &Path, old: &str, new: String) -> TextEdit {
+pub(crate) fn replace_file(path: &Path, old: &str, new: String) -> TextEdit {
     edit(path, old, 0, old.len(), new)
 }
 
-fn log(plan: &mut Plan, file: Option<PathBuf>, entry: serde_json::Value) {
+pub(crate) fn log(plan: &mut Plan, file: Option<PathBuf>, entry: serde_json::Value) {
     if let Some(f) = file {
         plan.lineage.push(entry.to_string());
         plan.lineage_file = Some(f);
@@ -72,7 +72,7 @@ fn redirect(ws: &Workspace, targets: &[FragmentId], urn: &str, skip: &HashSet<Fr
     Ok(out)
 }
 
-fn markdown_file(ws: &Workspace, id: FragmentId) -> Option<PathBuf> {
+pub(crate) fn markdown_file(ws: &Workspace, id: FragmentId) -> Option<PathBuf> {
     let f = ws.get(id);
     (matches!(f.content, Content::Markdown) && f.content_file.as_deref() == Some("text.md")).then(|| f.dir.join("text.md"))
 }
@@ -86,13 +86,37 @@ fn is_def(line: &str) -> Option<(String, String)> {
     Some((c[1].to_string(), c[2].trim().to_string()))
 }
 
-/// Body lines and reference definitions of a Markdown text.
-fn split_defs(text: &str) -> (String, Vec<(String, String)>) {
+/// Body lines and reference definitions of a Markdown text. Lines in code
+/// blocks are text; indented lines after a footnote belong to it.
+pub(crate) fn split_defs(text: &str) -> (String, Vec<(String, String)>) {
     let mut body = Vec::new();
-    let mut defs = Vec::new();
+    let mut defs: Vec<(String, String)> = Vec::new();
+    let mut fence: Option<String> = None;
+    let mut footnote = false;
     for line in text.lines() {
+        let marks: String = line.trim_start().chars().take_while(|c| matches!(c, '`' | '~')).collect();
+        if let Some(open) = &fence {
+            if marks.starts_with(open.as_str()) {
+                fence = None;
+            }
+            body.push(line);
+            continue;
+        }
+        if footnote && line.starts_with("    ") {
+            let last = defs.last_mut().expect("a footnote came before");
+            last.1.push('\n');
+            last.1.push_str(line);
+            continue;
+        }
+        footnote = false;
+        if marks.len() >= 3 && !line.trim_start()[marks.len()..].contains('`') {
+            fence = Some(marks);
+        }
         match is_def(line) {
-            Some(d) => defs.push(d),
+            Some(d) => {
+                footnote = d.0.starts_with('^');
+                defs.push(d);
+            }
             None => body.push(line),
         }
     }
@@ -100,12 +124,12 @@ fn split_defs(text: &str) -> (String, Vec<(String, String)>) {
 }
 
 /// Whether `body` uses reference label `label` (`[x][L]`, `[L][]`, `[L]`).
-fn uses(body: &str, label: &str) -> bool {
+pub(crate) fn uses(body: &str, label: &str) -> bool {
     body.to_lowercase().contains(&format!("[{}]", label.to_lowercase()))
 }
 
 /// Union of definitions; an error if one label has two different targets.
-fn merge_defs(sets: &[&[(String, String)]]) -> PlanResult<Vec<(String, String)>> {
+pub(crate) fn merge_defs(sets: &[&[(String, String)]]) -> PlanResult<Vec<(String, String)>> {
     let mut out: Vec<(String, String)> = Vec::new();
     for set in sets {
         for (l, u) in set.iter() {
@@ -120,7 +144,7 @@ fn merge_defs(sets: &[&[(String, String)]]) -> PlanResult<Vec<(String, String)>>
 }
 
 /// Body plus the definitions it uses.
-fn with_defs(body: &str, defs: &[(String, String)]) -> String {
+pub(crate) fn with_defs(body: &str, defs: &[(String, String)]) -> String {
     let used: Vec<String> = defs.iter().filter(|(l, _)| uses(body, l)).map(|(l, u)| format!("[{l}]: {u}")).collect();
     let mut s = body.trim_end().to_string();
     if !used.is_empty() {
@@ -573,22 +597,42 @@ pub fn plan_meta(ws: &Workspace, id: FragmentId, e: &MetaEdit) -> PlanResult<Pla
 
 // ------------------------------------------------------------- annotations
 
-/// Adds an annotation (`@Note`, or `@@Note` for the item) with a text (EDT-011).
-pub fn plan_annotation(ws: &Workspace, id: FragmentId, text: &str, item_level: bool) -> PlanResult<Plan> {
+/// `user.name` of Git at `dir`, the author of new annotations (EDT-011).
+pub fn git_user(dir: &Path) -> Option<String> {
+    use std::process::Stdio;
+    let out = crate::proc::local("git").args(["config", "user.name"]).current_dir(dir).stdin(Stdio::null()).stderr(Stdio::null()).hidden().output().ok()?;
+    let name = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    (out.status.success() && !name.is_empty()).then_some(name)
+}
+
+/// Adds an annotation (`@Note_…`, or `@@Note_…` for the item) with a text, the
+/// time and its author (EDT-011).
+///
+/// The directory is named after the time (UTC) with a random suffix, so that
+/// comments of several branches merge without a conflict (COL-005). `_` sorts
+/// after digits: older numbered names (`@Note`, `@Note2`) stay in front.
+pub fn plan_annotation(ws: &Workspace, id: FragmentId, text: &str, item_level: bool, author: Option<&str>) -> PlanResult<Plan> {
     let f = ws.get(id);
     if text.trim().is_empty() {
         return Err("the comment is empty".into());
     }
     let prefix = if item_level { "@@" } else { "@" };
-    let mut name = format!("{prefix}Note");
-    for i in 2.. {
-        if !f.dir.join(&name).exists() {
-            break;
+    let now = st::now_utc();
+    let stamp: String = now.chars().filter(|c| !matches!(c, '-' | ':')).collect();
+    let dir = loop {
+        let random = crate::new_urn();
+        let dir = f.dir.join(format!("{prefix}Note_{stamp}-{}", &random["urn:uuid:".len()..][..4]));
+        if !dir.exists() {
+            break dir;
         }
-        name = format!("{prefix}Note{i}");
+    };
+    let mut meta = format!("date: {}\n", yaml_scalar(&now));
+    if let Some(a) = author {
+        meta.push_str(&format!("author: {}\n", yaml_scalar(a)));
     }
     let mut plan = Plan::default();
-    plan.creates.push(text_file(f.dir.join(name).join("text.md"), lf_text(text.trim())));
+    plan.creates.push(text_file(dir.join("text.md"), lf_text(text.trim())));
+    plan.creates.push(text_file(dir.join("meta.yaml"), meta));
     plan.focus = Some(f.dir.clone());
     Ok(plan)
 }
@@ -635,48 +679,15 @@ pub fn csv_line(cells: &[String]) -> String {
         .join(",")
 }
 
-type Table = (Vec<String>, Vec<Vec<String>>, Option<String>);
-
-/// Header, rows and caption of a `text.csv` (DocDir: caption after a row of empty fields;
-/// a single empty line is read too).
-fn parse_csv_table(text: &str) -> Table {
-    let lines: Vec<&str> = text.trim_end_matches('\n').split('\n').collect();
-    let empty = lines.iter().position(|l| csv_cells(l).iter().all(|c| c.trim().is_empty()));
-    let rows: Vec<Vec<String>> = lines[..empty.unwrap_or(lines.len())].iter().map(|l| csv_cells(l)).collect();
-    let caption = empty
-        .and_then(|i| lines.get(i + 1))
-        .map(|l| csv_cells(l).remove(0))
-        .filter(|c| !c.trim().is_empty());
-    let mut rows = rows.into_iter();
-    (rows.next().unwrap_or_default(), rows.collect(), caption)
-}
+pub(crate) type Table = (Vec<String>, Vec<Vec<String>>, Option<String>);
 
 /// Header and rows of a text that consists of one Markdown pipe table.
-fn parse_md_table(text: &str) -> Option<Table> {
+pub(crate) fn parse_md_table(text: &str) -> Option<Table> {
     let lines: Vec<&str> = text.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
     if lines.len() < 2 || !lines.iter().all(|l| l.starts_with('|')) {
         return None;
     }
-    let cells = |l: &str| -> Vec<String> {
-        let inner = l.trim().trim_start_matches('|');
-        let inner = inner.strip_suffix('|').unwrap_or(inner);
-        let mut out = vec![String::new()];
-        let mut escaped = false;
-        for c in inner.chars() {
-            match c {
-                '\\' if !escaped => escaped = true,
-                '|' if !escaped => out.push(String::new()),
-                c => {
-                    if escaped && c != '|' {
-                        out.last_mut().unwrap().push('\\');
-                    }
-                    escaped = false;
-                    out.last_mut().unwrap().push(c);
-                }
-            }
-        }
-        out.into_iter().map(|c| c.trim().to_string()).collect()
-    };
+    let cells = crate::md_table::row_cells;
     if !cells(lines[1]).iter().all(|c| !c.is_empty() && c.chars().all(|x| matches!(x, '-' | ':' | ' '))) {
         return None;
     }
@@ -685,6 +696,20 @@ fn parse_md_table(text: &str) -> Option<Table> {
 
 fn html_unescape(s: &str) -> String {
     s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&amp;", "&")
+}
+
+/// Repairs the known problems of the tables of a fragment (CHK-004).
+pub fn plan_repair_tables(ws: &Workspace, id: FragmentId) -> PlanResult<Plan> {
+    let f = ws.get(id);
+    if f.generated || f.yaml_source.is_some() || ws.is_external(id) {
+        return Err("the text is generated or comes from fragment.yaml".into());
+    }
+    let path = f.dir.join(f.content_file.as_ref().ok_or("the fragment has no content")?);
+    let text = crate::table_check::repair(&f.content, &read(&path)?).ok_or("nothing to repair")?;
+    let mut plan = Plan::default();
+    plan.creates.push(text_file(path, text));
+    plan.focus = Some(f.dir.clone());
+    Ok(plan)
 }
 
 /// Turns a CSV or Markdown table into a split table: one subfragment per
@@ -698,7 +723,7 @@ pub fn plan_split_table(ws: &Workspace, id: FragmentId) -> PlanResult<Plan> {
     let path = f.dir.join(&file);
     let text = read(&path)?;
     let (header, rows, caption) = match f.content {
-        Content::Csv => parse_csv_table(&text),
+        Content::Csv => crate::table_check::parse_csv(&text),
         Content::Markdown => parse_md_table(&text).ok_or("the text is not a single Markdown table")?,
         _ => return Err("only CSV and Markdown tables can be split".into()),
     };
@@ -1490,9 +1515,9 @@ mod tests {
         let cells = csv_cells(r#"a,"b, c","say ""hi""",d"#);
         assert_eq!(cells, vec!["a", "b, c", "say \"hi\"", "d"]);
         assert_eq!(csv_line(&cells), r#"a,"b, c","say ""hi""",d"#);
-        let (h, rows, cap) = parse_csv_table("H1,H2\nA,B\nC,D\n,\nCaption,\n");
+        let (h, rows, cap) = crate::table_check::parse_csv("H1,H2\nA,B\nC,D\n,\nCaption,\n");
         assert_eq!((h.len(), rows.len(), cap.as_deref()), (2, 2, Some("Caption")));
-        let (_, rows, cap) = parse_csv_table("H1,H2\nA,B\n\nCaption\n");
+        let (_, rows, cap) = crate::table_check::parse_csv("H1,H2\nA,B\n\nCaption\n");
         assert_eq!((rows.len(), cap.as_deref()), (1, Some("Caption")));
         let (h, rows, _) = parse_md_table("| A | B \\| C |\n|---|:-:|\n| 1 | 2 |\n").unwrap();
         assert_eq!(h, vec!["A", "B | C"]);

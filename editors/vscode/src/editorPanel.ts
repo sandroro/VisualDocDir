@@ -1,5 +1,6 @@
 // Webview panel hosting the visual editor for one DocDir article.
 
+import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { LanguageClient } from 'vscode-languageclient/node';
@@ -39,6 +40,7 @@ const RPC_METHODS = new Set([
   'vdd/planMeta',
   'vdd/planAnnotation',
   'vdd/planRelations',
+  'vdd/planRepairTables',
   'vdd/planSplitTable',
   'vdd/planJoinTable',
   'vdd/planSplitList',
@@ -48,15 +50,18 @@ const RPC_METHODS = new Set([
   'vdd/planSaveType',
   'vdd/swapImpact',
   'vdd/planSwapIds',
+  'vdd/promoteInfo',
+  'vdd/planPromote',
   'vdd/planDeclareSchema',
   'vdd/relationTypes',
   'vdd/lineageOf',
 ]);
 
 /** Requests that only read the index; no reload needed before them. */
-const READ_ONLY = new Set(['vdd/searchFragments', 'vdd/relationTypes', 'vdd/lineageOf', 'vdd/traceFacets', 'vdd/planWidened']);
+const READ_ONLY = new Set(['vdd/searchFragments', 'vdd/relationTypes', 'vdd/lineageOf', 'vdd/traceFacets', 'vdd/planWidened', 'vdd/metaForm']);
 
 interface DocFragment {
+  urn: string | null;
   dir: string;
   objectPath: string | null;
   objectUri?: string;
@@ -78,7 +83,7 @@ type EditorMessage =
   | { type: 'openFragment'; dir: string }
   | { type: 'rpc'; id: number; method: string; params: unknown }
   | { type: 'execute'; id: number; plan: Plan }
-  | { type: 'pickImage'; id: number }
+  | { type: 'pickImage'; id: number; extensions: string[] }
   | { type: 'undo'; id: number }
   | { type: 'history'; id: number; dir: string }
   | { type: 'diff'; id: number; path: string; ref: string }
@@ -86,7 +91,11 @@ type EditorMessage =
   | { type: 'build'; stage: string }
   | { type: 'showDocDir'; urn: string | null }
   | { type: 'openOrigin'; url: string }
-  | { type: 'customizeKeys' };
+  | { type: 'customizeKeys' }
+  | { type: 'layout'; layout: unknown };
+
+/** Layout of the areas around the text, per user for all documents (EDT-024). */
+const LAYOUT_KEY = 'visualdocdir.editor.layout';
 
 /** Own shortcuts of the visual editor: action id → key (EDT-019). */
 function keybindings(): Record<string, string> {
@@ -113,6 +122,11 @@ export class EditorPanel {
     void EditorPanel.panels.get(dir)?.panel.webview.postMessage({ type: 'buildState', state, what });
   }
 
+  /** Reads the documents of all editors again. */
+  static refreshAll(): void {
+    for (const p of EditorPanel.panels.values()) p.scheduleRefresh();
+  }
+
   /** Build messages by fragment URN, shown at the elements (CHK-002). */
   static buildMessages(dir: string, items: { urn?: string; message: string; severity: string }[]): void {
     const byUrn: Record<string, { message: string; severity: string }[]> = {};
@@ -129,12 +143,25 @@ export class EditorPanel {
     if (b) DocDirView.refresh(p.model.alias, b);
   }
 
+  /** URNs of objects whose file changed after `time`, also outside of the editor. */
+  private changedSince(time: Date | undefined): string[] {
+    if (!time) return [];
+    return this.model.fragments.flatMap((f) => {
+      if (!f.urn || !f.objectPath) return [];
+      try {
+        return fs.statSync(f.objectPath).mtime > time ? [f.urn] : [];
+      } catch {
+        return [];
+      }
+    });
+  }
+
   /** Rendered objects of the last HTML build by URN (EDT-008). */
   private sendBuildOutput(): void {
     const b = htmlBuild(this.model.dir, this.model.alias);
     const objects: Record<string, string> = {};
     for (const [urn, file] of Object.entries(b?.objects ?? {})) objects[urn] = this.panel.webview.asWebviewUri(vscode.Uri.file(file)).toString();
-    void this.panel.webview.postMessage({ type: 'buildOutput', available: !!b, time: b?.time.toISOString() ?? null, objects });
+    void this.panel.webview.postMessage({ type: 'buildOutput', available: !!b, time: b?.time.toISOString() ?? null, objects, outdated: this.changedSince(b?.time) });
   }
 
   /** Opens (or reveals) the editor for the article containing `uri`;
@@ -190,6 +217,20 @@ export class EditorPanel {
     watcher.onDidCreate(changed, null, this.disposables);
     watcher.onDidDelete(changed, null, this.disposables);
     this.disposables.push(watcher);
+    // The DocDir of the collection decides which diagrams are possible (CHK-005).
+    const lock = vscode.workspace.createFileSystemWatcher('**/{flake.lock,docdir.toml}');
+    lock.onDidChange(() => this.scheduleRefresh(), null, this.disposables);
+    lock.onDidCreate(() => this.scheduleRefresh(), null, this.disposables);
+    lock.onDidDelete(() => this.scheduleRefresh(), null, this.disposables);
+    this.disposables.push(lock);
+    // For a file that is also open as text, the language server knows the new
+    // content only once VS Code has reloaded the tab – after the refresh above.
+    this.disposables.push(
+      vscode.workspace.onDidChangeTextDocument((e) => {
+        const inside = normalize(e.document.uri.fsPath).startsWith(normalize(this.model.dir + path.sep));
+        if (e.contentChanges.length && !e.document.isDirty && e.document.uri.scheme === 'file' && inside && !this.isOwnWrite(e.document.uri)) this.scheduleRefresh();
+      }),
+    );
     // Own shortcuts of the visual editor (EDT-019) apply at once.
     this.disposables.push(
       vscode.workspace.onDidChangeConfiguration((e) => {
@@ -207,7 +248,7 @@ export class EditorPanel {
 <html lang="${vscode.env.language}">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${w.cspSource} data:; style-src ${w.cspSource} 'unsafe-inline'; script-src 'nonce-${nonce}';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${w.cspSource} data:; connect-src ${w.cspSource}; style-src ${w.cspSource} 'unsafe-inline'; script-src 'nonce-${nonce}';">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="stylesheet" href="${style}">
 </head>
@@ -230,7 +271,7 @@ export class EditorPanel {
   private async onMessage(m: EditorMessage): Promise<void> {
     switch (m.type) {
       case 'ready':
-        await this.panel.webview.postMessage({ type: 'load', model: this.withUris(this.model), lang: vscode.env.language, keybindings: keybindings() });
+        await this.panel.webview.postMessage({ type: 'load', model: this.withUris(this.model), lang: vscode.env.language, keybindings: keybindings(), layout: this.context.globalState.get(LAYOUT_KEY) });
         if (this.pendingFocus) await this.panel.webview.postMessage({ type: 'focus', dir: this.pendingFocus });
         this.pendingFocus = undefined;
         this.scheduleGitStatus(0);
@@ -291,7 +332,7 @@ export class EditorPanel {
         await this.rpc(m.id, async () => {
           const picked = await vscode.window.showOpenDialog({
             canSelectMany: false,
-            filters: { [vscode.l10n.t('Images')]: ['png', 'jpg', 'jpeg', 'svg', 'pdf', 'plantuml', 'dot', 'pikchr', 'ditaa'] },
+            filters: { [vscode.l10n.t('Images')]: m.extensions },
           });
           if (!picked?.[0]) return null;
           const data = await vscode.workspace.fs.readFile(picked[0]);
@@ -339,6 +380,9 @@ export class EditorPanel {
       case 'openFragment':
         await EditorPanel.open(this.context, this.client, vscode.Uri.file(m.dir), m.dir);
         break;
+      case 'layout':
+        await this.context.globalState.update(LAYOUT_KEY, m.layout);
+        break;
       case 'customizeKeys':
         await vscode.commands.executeCommand('workbench.action.openSettings', 'visualdocdir.editor.keybindings');
         break;
@@ -369,8 +413,16 @@ export class EditorPanel {
 
   private onDiskChange(uri: vscode.Uri): void {
     if (Date.now() < this.quietUntil) return;
+    if (!this.isOwnWrite(uri)) this.scheduleRefresh();
+  }
+
+  /** Whether the visual editor itself has just saved the file. */
+  private isOwnWrite(uri: vscode.Uri): boolean {
     const own = this.ownWrites.get(normalize(uri.fsPath));
-    if (own && Date.now() - own < 2000) return;
+    return !!own && Date.now() - own < 2000;
+  }
+
+  private scheduleRefresh(): void {
     clearTimeout(this.refreshTimer);
     this.refreshTimer = setTimeout(() => void this.refresh(), 400);
   }

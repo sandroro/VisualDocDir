@@ -30,17 +30,28 @@ const ACTION = '.github/actions/docdir/action.yml';
 const LOCK = 'flake.lock';
 const COLLECTION_LOCK = 'crates/vdd-core/src/collection.flake.lock';
 const CHANGELOG = 'CHANGELOG.md';
+/** Versions and commits of all releases, for the check of the version (CHK-005). */
+const RELEASES = 'crates/vdd-core/src/docdir-releases.txt';
 const SUBMODULE = 'external/DocDir';
 /** Files that name version, commit or image; nothing else may change in them. */
 export const PINS = [
   ACTION,
   'flake.nix',
   'crates/vdd-core/src/lib.rs',
+  'editors/vscode/src/imagelib.ts',
+  'doc/VDDMan/78_Offln/10_Txt/text.md',
+  'doc/VDDManApp/40_Bauen/10_Txt/text.md',
+  'crates/vdd-app/README.md',
+  'editors/vscode/README.md',
   'doc/VDDReq/20_Anlys/00_Intr/text.md',
   'schemas/docdir/README.md',
+  'editors/web/docdir/README.md',
   'tools/AGENT.md',
+  'tools/offline/README.md',
 ];
 const SCHEMAS = ['bib', 'glo', 'kdm'].map((n) => `${n}.meta.item.rnc`);
+/** Stylesheet of the HTML export, used by the preview (PRV-001). */
+const STYLE = 'editors/web/docdir/style.css';
 
 const COMMIT = /^[0-9a-f]{40}$/;
 const VERSION = /^\d{1,4}\.\d{1,4}\.\d{1,4}$/;
@@ -80,10 +91,15 @@ export function currentPin(action) {
   return { commit: m[1], version: m[2], digest: m[3] };
 }
 
-/** The successful run that published the image of the tag, oldest first. */
+/**
+ * The successful run that published the image of the tag, oldest first: started
+ * by the push of the tag or, since v1.2.0, by the workflow `release` of the fork
+ * (workflow_dispatch). A branch could have the name of the tag; that the image
+ * comes from the tag proves the attestation (`--source-ref refs/tags/…`).
+ */
 export function imageRun(runs, version, commit) {
   return runs
-    .filter((r) => r.event === 'push' && r.head_branch === `v${version}` && r.head_sha === commit && r.conclusion === 'success' && r.head_repository?.full_name === REPO)
+    .filter((r) => ['push', 'workflow_dispatch'].includes(r.event) && r.head_branch === `v${version}` && r.head_sha === commit && r.conclusion === 'success' && r.head_repository?.full_name === REPO)
     .sort((a, b) => a.updated_at.localeCompare(b.updated_at))[0];
 }
 
@@ -187,6 +203,8 @@ export function addToChangelog(text, u) {
   return text.slice(0, at) + changelogLine(u) + text.slice(at);
 }
 
+export const addRelease = (text, u) => `${text}${u.version} ${u.commit}\n`;
+
 /** Hash of a directory as in flake.lock (narHash), without Nix. */
 export function narHash(dir) {
   const hash = createHash('sha256');
@@ -267,7 +285,9 @@ export function checkLocks(oldText, newText, u, facts) {
 function expected(dir, u, base) {
   const files = new Map(PINS.map((f) => [f, raisePins(base(f), u)]));
   files.set(CHANGELOG, addToChangelog(base(CHANGELOG), u));
+  files.set(RELEASES, addRelease(base(RELEASES), u));
   for (const f of SCHEMAS) files.set(`schemas/docdir/${f}`, run('git', ['-C', dir, 'show', `${u.commit}:pkgs/core/lib/${f}`]));
+  files.set(STYLE, run('git', ['-C', dir, 'show', `${u.commit}:pkgs/export-html/style.css`]));
   return files;
 }
 
@@ -350,6 +370,7 @@ DocDir ${u.old.version} → **${u.version}** (NFR-009), an allen Stellen gemeins
 - Commit \`${u.commit}\`, liegt auf \`main\` und enthält die bisherige Version
 - Image \`${u.digest}\`, Herkunft durch signierten Nachweis von DocDir bestätigt
 - Schemas: ${schemas.length ? `geändert (${schemas.join(', ')}). Die Schema-Dokumente unter \`doc/VDDSchema*\` neu erzeugen, siehe doc/AGENT.md.` : 'unverändert'}
+- Stylesheet des HTML-Exports (Vorschau): ${git('show', `HEAD~1:${STYLE}`) !== git('show', `HEAD:${STYLE}`) ? 'geändert, Vorschau im Editor ansehen' : 'unverändert'}
 
 Automatisch erzeugt, wird nie automatisch übernommen. Vor dem Merge:
 

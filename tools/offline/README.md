@@ -4,6 +4,13 @@ VisualDocDir itself needs no network (VSIX with bundled language server, no
 telemetry). DocDir builds need Nix packages; these two scripts prepare them
 on a machine with network access for the air-gapped network.
 
+## DocDir's image (simplest)
+
+`docker pull ghcr.io/sandroro/docdir:v1.2.0` (or `docker save`/`docker load`):
+used by default (`dockerImage` = `auto`) if the collection locks the same
+DocDir and has no other flake inputs than imports, or the document is in a
+`docdir.toml`. The image below is for collections with further inputs.
+
 ## Docker image (ENV-002)
 
 ```sh

@@ -248,14 +248,10 @@ fn content_type(p: &Path) -> &'static str {
         "js" => "text/javascript; charset=utf-8",
         "css" => "text/css; charset=utf-8",
         "html" | "htm" => "text/html; charset=utf-8",
-        "svg" => "image/svg+xml",
-        "png" => "image/png",
-        "jpeg" | "jpg" => "image/jpeg",
         "gif" => "image/gif",
-        "pdf" => "application/pdf",
         "json" => "application/json",
-        "txt" | "md" | "csv" | "yaml" | "plantuml" | "dot" | "ditaa" | "pikchr" => "text/plain; charset=utf-8",
-        _ => "application/octet-stream",
+        "txt" | "md" | "csv" | "yaml" => "text/plain; charset=utf-8",
+        ext => vdd_core::objects::by_file(ext).map_or("application/octet-stream", |o| o.mime),
     }
 }
 
@@ -539,7 +535,7 @@ impl Server {
         let t = |en: &str, german: &str| if de { german.to_string() } else { en.to_string() };
         let jobs = host.jobs.lock().unwrap();
         let Some(job) = jobs.get(&key) else {
-            let body = format!("<main class=\"vdd-start\"><h1>{}</h1><p>{}</p></main>", t("Build log", "Build-Protokoll"), t("No build of this document yet.", "Für dieses Dokument lief noch kein Build."));
+            let body = format!("<main class=\"vdd-start\">{}<h1>{}</h1><p>{}</p></main>", crate::theme::corner(&theme, de), t("Build log", "Build-Protokoll"), t("No build of this document yet.", "Für dieses Dokument lief noch kein Build."));
             return Self::page("VisualDocDir", &lang, &theme, &format!("<style>{START_CSS}</style>"), &body);
         };
         let state = match (job.state, de) {
@@ -567,7 +563,8 @@ impl Server {
         }
         let refresh = if job.running() { "<meta http-equiv=\"refresh\" content=\"2\">" } else { "" };
         let body = format!(
-            "<main class=\"vdd-log\"><h1>{} – {}</h1><p class=\"folder\">{}</p>{actions}<pre id=\"log\">{}</pre></main>",
+            "<main class=\"vdd-log\">{}<h1>{} – {}</h1><p class=\"folder\">{}</p>{actions}<pre id=\"log\">{}</pre></main>",
+            crate::theme::corner(&theme, de),
             if job.stage == "import" { t("Import log", "Import-Protokoll") } else { t("Build log", "Build-Protokoll") },
             html_escape(&format!("{} ({})", job.alias, job.stage)),
             html_escape(&format!("{state} – {}", job.what)),
@@ -781,7 +778,8 @@ impl Server {
         );
         let refresh = if running { "<meta http-equiv=\"refresh\" content=\"2\">" } else { "" };
         let body = format!(
-            "<main class=\"vdd-start\">\n<p><a href=\"/\">◂ {}</a></p>\n<h1>{}</h1>\n{notice}<ul class=\"docs imports\">\n{list}</ul>\n<h2 id=\"setup\">{}</h2>\n<p class=\"hint\">{}</p>\n{form}\n</main>\n<script src=\"/start.js\"></script>",
+            "<main class=\"vdd-start\">\n{}\n<p><a href=\"/\">◂ {}</a></p>\n<h1>{}</h1>\n{notice}<ul class=\"docs imports\">\n{list}</ul>\n<h2 id=\"setup\">{}</h2>\n<p class=\"hint\">{}</p>\n{form}\n</main>\n<script src=\"/start.js\"></script>",
+            crate::theme::corner(&theme, de),
             t("Documents", "Dokumente"),
             t("Imports", "Importe"),
             match &edit {
@@ -816,7 +814,7 @@ impl Server {
         let body = format!(
             "<nav class=\"src-bar\"><a href=\"/\">◂ {}</a><span id=\"src-doc\"></span><span id=\"src-tabs\"></span><span class=\"space\"></span><span id=\"src-state\"></span>{}<button id=\"src-visual\" hidden>{}</button><button id=\"src-save\" class=\"primary\" title=\"Strg+S\">{}</button></nav>\n<div id=\"src-path\" class=\"src-path\"></div>\n<div id=\"src-edit\" class=\"src-edit\"></div>\n<div id=\"src-hover\" class=\"src-hover\" role=\"status\"></div>\n<ul id=\"src-diags\" class=\"src-diags\"></ul>\n<footer class=\"src-help\">{}</footer>\n<script src=\"/media/source.js\"></script>",
             t("Documents", "Dokumente"),
-            crate::theme::select(&theme, de),
+            crate::theme::switch(&theme, de),
             t("Visual view", "Visuelle Ansicht"),
             t("Save", "Speichern"),
             t(
@@ -920,9 +918,8 @@ impl Server {
         );
         let open_new = if docs.is_empty() { " open" } else { "" };
         let body = format!(
-            "<main class=\"vdd-start\">\n<label class=\"look\">{}: {}</label>\n<h1>VisualDocDir</h1>\n<p class=\"folder\">{}: <code>{}</code></p>\n{notice}<h2>{}</h2>\n<ul class=\"docs\">\n{list}</ul>\n<details{open_new}><summary>{}</summary>\n{new_doc}\n</details>\n<details><summary>{}</summary>\n{new_coll}\n</details>\n<p class=\"imports-link\"><a href=\"/imports\">{}</a></p>\n<h2>{}</h2>\n<form method=\"post\" action=\"/open\" class=\"open\" id=\"open-form\"><input id=\"open-folder\" name=\"folder\" placeholder=\"{}\" size=\"60\">{}<button class=\"primary\">{}</button></form>\n{}\n<p class=\"about\">VisualDocDir {} · GPL-3.0-or-later</p>\n</main>\n<script src=\"/start.js\"></script>",
-            t("Appearance", "Darstellung"),
-            crate::theme::select(&theme, de),
+            "<main class=\"vdd-start\">\n{}\n<h1>VisualDocDir</h1>\n<p class=\"folder\">{}: <code>{}</code></p>\n{notice}<h2>{}</h2>\n<ul class=\"docs\">\n{list}</ul>\n<details{open_new}><summary>{}</summary>\n{new_doc}\n</details>\n<details><summary>{}</summary>\n{new_coll}\n</details>\n<p class=\"imports-link\"><a href=\"/imports\">{}</a></p>\n<h2>{}</h2>\n<form method=\"post\" action=\"/open\" class=\"open\" id=\"open-form\"><input id=\"open-folder\" name=\"folder\" placeholder=\"{}\" size=\"60\">{}<button class=\"primary\">{}</button></form>\n{}\n<p class=\"about\">VisualDocDir {} · GPL-3.0-or-later</p>\n</main>\n<script src=\"/start.js\"></script>",
+            crate::theme::corner(&theme, de),
             t("Folder", "Ordner"),
             html_escape(&folders.join(", ")),
             t("Documents", "Dokumente"),
@@ -955,7 +952,7 @@ impl Server {
             "<nav class=\"vdd-app-bar\"><a href=\"/\">◂ {back}</a><span class=\"vdd-app-title\">{}</span><span class=\"vdd-app-space\"></span><a href=\"/build-log?doc={}\" target=\"_blank\">{log}</a>{}</nav>\n<div id=\"header\"></div>\n<div id=\"editor\"></div>\n<script src=\"/app.js\"></script>\n<script src=\"/media/editor.js\"></script>",
             html_escape(&name),
             html_escape(&url_encode(&doc_dir.to_string_lossy())),
-            crate::theme::select(&theme, lang.starts_with("de"))
+            crate::theme::switch(&theme, lang.starts_with("de"))
         );
         Self::page(&format!("{name} – VisualDocDir"), &lang, &theme, &head, &body)
     }
@@ -966,7 +963,6 @@ const START_CSS: &str = "
 body { margin: 0; font-family: system-ui, 'Segoe UI', sans-serif; color: var(--fg); background: var(--bg); }
 .vdd-start { max-width: 56rem; margin: 2rem auto; padding: 0 1.5rem; }
 h1 { font-weight: 600; margin-bottom: 0.2rem; }
-.look { float: right; font-size: 0.85rem; color: var(--muted); }
 .folder, .path, .about { color: var(--muted); font-size: 0.85rem; }
 .docs { list-style: none; padding: 0; }
 .docs li { border: 1px solid var(--border); border-radius: 6px; margin: 0.4rem 0; padding: 0.5rem 0.8rem; }

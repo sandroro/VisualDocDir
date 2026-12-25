@@ -321,3 +321,27 @@ fn clients_without_resource_operations_get_a_clear_message() {
     stop(client, handle);
     let _ = fs::remove_dir_all(&base);
 }
+
+/// Changed build settings are checked at once (CHK-005).
+#[test]
+fn docdir_settings_apply_without_restart() {
+    let base = std::env::temp_dir().join(format!("vdd-lsp-docdir-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    let o = vdd_core::objects::OBJECT_TYPES.iter().find(|o| o.since.is_some()).unwrap();
+    for (dir, n, file, text) in [("Spec", 1, "text.md".to_string(), "# Spec\n"), ("Spec/10_Img", 2, format!("object.{}", o.ext), o.template)] {
+        std::fs::create_dir_all(base.join(dir)).unwrap();
+        std::fs::write(base.join(dir).join("name.txt"), format!("urn:uuid:00000000-0000-4000-8000-{n:012}")).unwrap();
+        std::fs::write(base.join(dir).join(file), text).unwrap();
+    }
+    std::fs::write(base.join("Spec/type.txt"), "article").unwrap();
+    let (mut client, handle) = start(&base, neovim_capabilities());
+    let uri = Url::from_file_path(base.join("Spec")).unwrap();
+    let lacks = |client: &mut Client, docdir: &str| {
+        client.notify("vdd/docdirSettings", serde_json::json!({ "docdir": docdir }));
+        client.request("vdd/document", serde_json::json!({ "uri": uri })).result.unwrap()["docdirLacks"].as_object().unwrap().len()
+    };
+    assert_eq!(lacks(&mut client, "1.1.0"), 1);
+    assert_eq!(lacks(&mut client, "1.2.0"), 0);
+    stop(client, handle);
+    let _ = std::fs::remove_dir_all(&base);
+}

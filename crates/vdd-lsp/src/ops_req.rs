@@ -95,6 +95,7 @@ pub struct UrnParams {
 /// Conversions between tables/lists and split tables/lists.
 #[derive(Debug, Clone, Copy)]
 pub enum Convert {
+    RepairTables,
     SplitTable,
     JoinTable,
     SplitList,
@@ -197,13 +198,15 @@ impl State {
     }
 
     pub fn plan_annotation(&self, p: &AnnotationParams) -> Result<Plan, String> {
-        ops::plan_annotation(&self.ws, self.fragment_at(&p.dir)?, &p.text, p.item_level).map_err(|e| self.localize_ops(e))
+        let author = ops::git_user(&p.dir);
+        ops::plan_annotation(&self.ws, self.fragment_at(&p.dir)?, &p.text, p.item_level, author.as_deref()).map_err(|e| self.localize_ops(e))
     }
 
     pub fn plan_table_list(&self, p: &DirParams, c: Convert) -> Result<Plan, String> {
         let id = self.fragment_at(&p.dir)?;
         let lineage = Some(self.lineage_file(&p.dir));
         match c {
+            Convert::RepairTables => ops::plan_repair_tables(&self.ws, id),
             Convert::SplitTable => ops::plan_split_table(&self.ws, id),
             Convert::JoinTable => ops::plan_join_table(&self.ws, id, lineage),
             Convert::SplitList => ops::plan_split_list(&self.ws, id),

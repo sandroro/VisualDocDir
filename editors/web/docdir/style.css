@@ -1,0 +1,614 @@
+@font-face {
+  font-family: 'fontawesome';
+  src: url('Font Awesome 5 Free-Solid-900.otf') format('opentype');
+}
+
+:root {
+  --side-width: 10em;
+  --margin: 0.5em;
+  --center-width: 42em;
+  --details-width: 37em;
+  --nav-height: 2.5em;
+  --color-muted: lightgrey;
+  --color-dark: lightgrey;
+  --docdir-blue: #0075be;
+  --background: #404040;
+  --paper: #fffffa;
+  --foreground: #222;
+}
+
+body {
+  color: var(--foreground);
+  background: var(--background);
+  font-family: arial;
+  overflow-x: auto;
+  margin: 0; /* reason: browsers default is not 0 */
+  line-height: 1.4;
+}
+
+nav .strong .nav-item {
+  border-right: 1px dashed darkgrey;
+}
+nav .strong .nav-item:last-of-type {
+  border-right: 1px solid darkgrey;
+}
+
+footer {
+  overflow: hidden;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: calc(1.1 * var(--nav-height));
+  z-index: 1;
+  background: #222;
+  opacity: 0.94;
+  padding: var(--margin);
+  color: var(--docdir-blue);
+}
+
+footer div.copyright {
+  font-size: x-small;
+}
+
+#hydra-jobset-name {
+  display: var(--internal-display, inline);
+  padding-left: 20px;
+  color: grey;
+}
+#hydra-jobset-name a {
+  color: inherit;
+  text-decoration: inherit;
+}
+
+article {
+  background: var(--paper);
+  width: var(--center-width);
+  padding: calc(var(--side-width) / 2) var(--side-width);
+  margin-top: calc(4 * var(--margin));
+  margin-left: var(--margin);
+}
+
+article > h1:first-of-type,
+article > h2:first-of-type,
+article > h3:first-of-type,
+article > h4:first-of-type,
+article > h5:first-of-type,
+article > h6:first-of-type {
+  font-size: xx-large;
+  color: DimGrey;
+  text-align: center;
+}
+
+img {
+  max-width: var(--center-width);
+  vertical-align: text-top;
+}
+
+object {
+  width: 100%;
+  height: var(--center-width);
+}
+
+fa {
+  font-family: 'fontawesome';
+  font-size: smaller;
+  display: inline-block;
+  width: 1.5em;
+  color: lightgrey;
+}
+
+/* see third comment of
+ * https://stackoverflow.com/questions/10732690/offsetting-an-html-anchor-to-adjust-for-fixed-header */
+a.anchor {
+    display: block;
+    position: relative;
+    top: calc(-1 * (var(--margin) + var(--nav-height)));
+    visibility: hidden;
+}
+
+.failed {
+  color: red;
+}
+
+.toc a {
+  text-decoration: none;
+}
+
+.toc li.prelim {
+  list-style-type: none;
+}
+
+p, dd {
+  text-align: justify;
+}
+pre {
+  overflow: auto;
+  white-space: unset;
+  background-color: #f9f9f9;
+  padding: var(--margin);
+  margin: var(--margin) 0;
+}
+pre code {
+  white-space: pre;
+}
+dt {
+  font-weight: bold;
+}
+
+dt, dd {
+  margin-top: var(--margin);
+}
+
+dl.bibliography > dd {                                                            
+  margin: 0 0 0 6.25em;
+}
+dl.bibliography > dt {
+  float: left;
+  margin: 0;
+  font-weight: normal;
+}
+
+th, td {
+  border: 1px solid;
+  padding: 0 .25em;
+  vertical-align: top;
+}
+
+a {
+  color: #222;
+}
+
+.details a {
+  color: var(--docdir-blue);
+}
+
+a[data-dd-def~="implicit"] {
+  color: DimGrey;
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+  color: var(--docdir-blue);
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+figure {
+  margin-inline-start: unset;
+  margin-inline-end: unset;
+}
+
+table.wide > thead,
+table.wide > tbody {
+  font-size: x-small;
+}
+
+.embedded {
+  position: absolute;
+  left: var(--margin);
+  display: grid;
+  grid-template-columns: calc(var(--side-width) - 1em) calc(var(--center-width)) calc(var(--side-width) - 1em);
+  grid-column-gap: 1em;
+  grid-template-areas: "left center right";
+  pointer-events: none;
+  content-visibility: auto;
+}
+
+nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: var(--nav-height);
+  z-index: 1;
+  background: #222;
+  opacity: 0.94;
+}
+nav > div {
+  display: inline;
+}
+
+nav .nav-item {
+  float: left;
+  padding: var(--margin);
+  text-decoration: none;
+  color: white;
+  display: block;
+  position: relative;
+}
+nav .nav-item a {
+  text-decoration: inherit;
+  color: inherit;
+}
+nav .nav-item ol {
+  padding-left: 2em;
+}
+nav .nav-item dd {
+  margin: 0 1em;
+}
+nav .nav-item .toc a {
+  white-space: nowrap;
+}
+
+nav .nav-item .sections-toc {
+  position: absolute;
+  background-color: #323232;
+  visibility: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  max-height: 30em;
+  padding: 0 1em;
+  top: var(--nav-height);
+  left: 0;
+}
+nav .nav-item:hover .sections-toc {
+  visibility: visible;
+}
+
+#breadcrumbs ol {
+  display: inline-block;
+  padding: 0;
+  margin: 0;
+}
+#breadcrumbs a {
+  position: relative;
+  color: white;
+  padding: .5em;
+  border-right: 1px dashed;
+  display: none;
+  text-decoration: none;
+}
+#breadcrumbs a .tooltip {
+  top: 115%;
+  left: 0;
+  font-size: small;
+  max-height: 2.3em;
+  white-space: nowrap;
+}
+#breadcrumbs a:hover .tooltip {
+  visibility: visible;
+}
+#breadcrumbs li.active > a {
+  display: inline-block;
+}
+#breadcrumbs li.active ~ li.active > a {
+  display: none;
+}
+#breadcrumbs li {
+  display: none;
+}
+#breadcrumbs li.active {
+  display: inline-block;
+}
+#breadcrumbs li.active ~ li.active {
+  display: none;
+}
+
+.details {
+  pointer-events: auto;
+  position: fixed;
+  top: var(--nav-height);
+  left: calc(var(--side-width) + var(--center-width) + 2 * var(--margin));
+  padding: var(--margin);
+  display: none;
+  background: #f5faff;
+  width: var(--details-width);
+  border-left: 3px solid var(--docdir-blue);
+  max-height: 89%;
+  overflow-y: auto;
+  opacity: 0.94;
+  z-index: 1;
+}
+
+.selected.details {
+  display: block;
+}
+
+.keyword {
+  grid-area: right;
+  font-size: xx-small;
+  color: rgba(0,0,0,0);
+  height: 0;
+  word-break: keep-all;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.shortName.crit,
+.shortName.err,
+.shortName.warning,
+.shortName.notice,
+.shortName.info,
+.shortName.debug {
+  border-left-style: solid;
+}
+
+.shortName {
+  grid-area: left;
+  color: Grey;
+  cursor: pointer;
+  pointer-events: auto;
+
+  border-left-width: 3px;
+  border-right-width: 3px;
+  border-left-color: var(--color);
+  border-right-color: var(--paper);
+  border-right-style: solid;
+
+  font-size: smaller;
+  text-align: right;
+  text-overflow: ellipsis;
+  overflow-x: hidden;
+  word-break: keep-all;
+  white-space: nowrap;
+  direction: rtl;
+  padding: 0 calc(var(--margin) / 2);
+  user-select: none;
+}
+
+.alias.scope-article,
+.alias.scope-articles {
+  color: Black
+}
+
+a:target ~ .shortName {
+  background-color: #e0e0e2;
+  color: inherit;
+}
+
+:not(.selected) > .shortName:hover {
+  border-right-color: #e0e0e2;
+}
+
+.selected > .shortName {
+  border-right-color: var(--docdir-blue);
+}
+
+.details h3,
+.details h4,
+.details h5,
+.details h6 {
+  margin-block-start: var(--margin);
+  margin-block-end: var(--margin);
+}
+
+.details .meta {
+  padding: 4px;
+  background-color: #f9f9f9;
+  padding: 4px;
+  border: solid 1px grey;
+  font-family: monospace;
+}
+
+.details .meta .field {
+  white-space: pre;
+}
+.details .meta .field:not(:last-of-type) {
+  border-bottom: 1px solid #e3e3e3;
+}
+
+.select-all {
+  user-select: all;
+}
+
+.details-key {
+  display: inline-block;
+  min-width: 6em;
+}
+
+.details-value {
+  display: inline-block;
+  width: 29em;
+}
+.details-value.limited {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: top;
+}
+
+.debug {
+  --color: slategrey;
+}
+.notice, .info {
+  --color: blue;
+}
+.warning {
+  --color: orange;
+}
+.crit, .err {
+  --color: red !important; /* TODO: should be handled in XSLT */
+}
+.tbbars {
+  border-top: 1px solid var(--color);
+  border-bottom: 1px solid var(--color);
+  margin: 0.4em 0;
+}
+.lrbars {
+  border-left: 5px solid var(--color);
+  border-right: 5px solid var(--color);
+  padding-left: 5px;
+  padding-right: 5px;
+  margin: 1em 0;
+}
+.lrbars .caption {
+  color: var(--color);
+}
+.details .tbbars {
+  font-size: smaller;
+}
+.details .lrbars {
+  margin: .5em 0;
+  font-size: smaller;
+}
+
+.details .error-view pre {
+  max-height: 20em;
+}
+
+.collapse {
+  max-height: 0;
+  overflow: hidden;
+}
+.collapse.active {
+  max-height: unset;
+}
+.collapseNext::after {
+  display: contents;
+  content: '\002B';
+  float: right;
+}
+.active.collapseNext::after {
+  content: '\2212';
+}
+
+.details .menu {
+  position: absolute;
+  top: calc(var(--margin));
+  right: calc(2*var(--margin));
+  padding-left: 10px;
+}
+.details .menu > span {
+  font-size: x-large;
+}
+.details .menu .dropdown {
+  display: none;
+  position: absolute;
+  right: 0;
+  top: 25px;
+  border: 3px solid var(--docdir-blue);
+  background-color: white;
+}
+.details .menu:hover .dropdown, .dropdown:hover {
+  display: block;
+}
+.details .action {
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+.details .action.hydra {
+  display: var(--internal-display, block);
+}
+.details .action:hover {
+  background-color: #e0e0e2;
+}
+.details a.action {
+  display: block;
+  color: inherit;
+  text-decoration: inherit;
+}
+
+span.highlight {
+  background-color: var(--color);
+}
+.text-muted {
+  color: var(--color-muted);
+}
+.text-muted td {
+  border-color: var(--foreground);
+}
+.details .text-muted {
+  color: slategrey;
+}
+.bg-dark {
+  background-color: var(--color-dark);
+}
+nav:before {
+  content: "";
+  display: block;
+  background-image: url(docdir.svg);
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+  width: 5em;
+  height: 1.3em;
+  float: left;
+  margin: 0.5em;
+}
+.details .relations .relation {
+  margin-left: 0.5em;
+  padding-left: 0.5em;
+}
+.details .relations .relation.disabled a {
+  color: currentColor;
+  text-decoration: none;
+  cursor: not-allowed;
+}
+.details .relations .relation.rev-good::marker {
+  content: "\21D2";
+}
+.details .relations .relation.rev-broken::marker {
+  content: "\21CF";
+}
+.details .relations .relation.rev-na::marker {
+  content: "\2192";
+}
+.details .relations .relation {
+  position: relative;
+}
+.details .relations .relation .tooltip {
+  bottom: 100%;
+  left: 1.5em;
+  font-size: small;
+  width: 92%;
+  max-height: 4.3em;
+  border-bottom-left-radius: 0;
+}
+.details .relations .relation:hover .tooltip {
+  visibility: visible;
+}
+ul.relations,
+ul.views,
+ul.links {
+  margin-block-start: .38em;
+  margin-block-end: .38em;
+}
+.lowlight {
+  font-size: smaller;
+  color: darkslategrey;
+}
+.relations span.lowlight {
+  margin-left: 4px;
+}
+.relations div.lowlight {
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.tooltip {
+  visibility: hidden;
+  padding: 4px;
+  border-radius: 7px;
+  position: absolute;
+  z-index: 1;
+  background-color: var(--foreground);
+  color: var(--paper);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tooltip pre {
+  overflow: inherit;
+  background: inherit;
+  padding: inherit;
+  margin: inherit;
+  white-space: pre-wrap;
+}
+
+caption {
+  text-align: left;
+}
+
+th {
+  text-align: left;
+  background: LightGrey;
+}
+
+@media screen and (max-width: 92em) {
+  .details {
+    left: calc(100% - var(--details-width) - var(--margin));
+  }
+}

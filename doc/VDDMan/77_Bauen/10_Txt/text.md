@@ -10,6 +10,6 @@ Einstellungen unter `visualdocdir.build`: Backend (`auto`, `nix`, `docker`), Doc
 
 **DocDir-Ansicht:** **⧉** in der Werkzeugleiste oder ⋯ → „In DocDir-Ansicht zeigen“ öffnet daneben den HTML-Export des letzten Builds an genau diesem Element. Gibt es noch keinen, bietet VisualDocDir an, ihn zu bauen; nach jedem Build wird die Ansicht aktualisiert.
 
-**Diagramme:** Neben dem Quelltext zeigt der Editor die Grafik aus dem letzten HTML-Build. Wurde der Quelltext seitdem geändert, weist er darauf hin; „HTML bauen“ aktualisiert die Grafik.
+**Diagramme:** Neben dem Quelltext zeigt der Editor die Grafik aus dem letzten HTML-Build. Wurde der Quelltext seitdem geändert, auch in einem anderen Programm, weist er darauf hin; „HTML bauen“ aktualisiert die Grafik.
 
 Damit Elementliste und Build-Annotationen verfügbar sind, schaltet die `flake.nix` die DocDir-Stufen `list` und `log-annotations` zu; neue Collections von VisualDocDir tun das automatisch.

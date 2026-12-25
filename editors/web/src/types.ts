@@ -45,7 +45,7 @@ export interface DocFragment {
   contentFile: string | null;
   source: string | null;
   objectPath: string | null;
-  /** Source of diagram objects (PlantUML, ditaa, DOT, Pikchr). */
+  /** Source of diagram objects. */
   objectSource: string | null;
   /** Set by the host: URI under which the webview can load the object. */
   objectUri?: string;
@@ -89,6 +89,12 @@ export interface DocFragment {
   relationCounts: { rel: string; incoming: number; outgoing: number }[];
   /** Source of imported content (Jira issue, IMP-004). */
   origin: string | null;
+  /** Tables DocDir refuses or reads differently (CHK-004). */
+  tableProblems?: { code: string; severity: 'error' | 'warning' | 'info'; message: string }[];
+  /** Whether `vdd/planRepairTables` can repair some of them. */
+  tableRepair?: boolean;
+  /** The DocDir of the document may not draw this diagram (CHK-005). */
+  docdirProblem?: { severity: 'error' | 'warning' | 'info'; message: string } | null;
   /** Part of an imported WorkingDir: read only (IMP-004). */
   imported: boolean;
 }
@@ -100,6 +106,10 @@ export interface DocAnnotation {
   file: string | null;
   text: string;
   severity: string | null;
+  /** Missing in comments without them (older ones, build annotations). */
+  author?: string | null;
+  /** Day or UTC time (`2026-12-24T09:14:40Z`). */
+  date?: string | null;
 }
 
 export interface DocReference {
@@ -128,11 +138,30 @@ export interface DocumentModel {
   fragments: DocFragment[];
   /** In a collection whose flake.nix does not list it: not buildable (STR-017). */
   unregistered?: boolean;
+  /** Object formats of DocDir (NFR-010). */
+  objectTypes?: ObjectType[];
+  /** Diagram formats the DocDir of the document does not draw: extension → reason (CHK-005). */
+  docdirLacks?: Record<string, string>;
+}
+
+/** Format of `object.<ext>`, from `vdd_core::objects`. */
+export interface ObjectType {
+  ext: string;
+  name: string;
+  class: 'image' | 'diagram';
+  /** File extensions to pick (`jpeg`, `jpg`). */
+  files: string[];
+  /** Languages of code blocks (`dot`, `graphviz`). */
+  languages: string[];
+  mime: string;
+  template: string;
+  /** First DocDir that draws it; null: every supported one (CHK-005). */
+  since?: string | null;
 }
 
 /** Messages from the host to the editor. */
 export type HostMessage =
-  | { type: 'load'; model: DocumentModel; lang: string; keybindings?: Record<string, string> }
+  | { type: 'load'; model: DocumentModel; lang: string; keybindings?: Record<string, string>; /** Stored layout of the areas (EDT-024). */ layout?: unknown }
   /** Own shortcuts changed (EDT-019, setting visualdocdir.editor.keybindings). */
   | { type: 'keybindings'; map: Record<string, string> }
   | { type: 'update'; model: DocumentModel; focus?: string }
@@ -141,8 +170,8 @@ export type HostMessage =
   | { type: 'gitStatus'; status: GitStatus }
   /** State of a DocDir build of this document (PRV-002). */
   | { type: 'buildState'; state: 'running' | 'finished' | 'failed' | 'cancelled'; what: string }
-  /** Rendered objects of the last HTML build by URN (EDT-008). */
-  | { type: 'buildOutput'; available: boolean; time: string | null; objects: Record<string, string> }
+  /** Rendered objects of the last HTML build by URN (EDT-008); `outdated`: sources changed since. */
+  | { type: 'buildOutput'; available: boolean; time: string | number | null; objects: Record<string, string>; outdated?: string[] }
   /** Errors and annotations of the last build by URN (CHK-002). */
   | { type: 'buildMessages'; messages: Record<string, { message: string; severity: string }[]> }
   /** A web link was not opened in the offline mode (ENV-006). */
@@ -161,7 +190,7 @@ export type EditorMessage =
   | { type: 'openFragment'; dir: string }
   | { type: 'rpc'; id: number; method: string; params: unknown }
   | { type: 'execute'; id: number; plan: unknown }
-  | { type: 'pickImage'; id: number }
+  | { type: 'pickImage'; id: number; extensions: string[] }
   | { type: 'undo'; id: number }
   /** Git history of a fragment (LIN-005). */
   | { type: 'history'; id: number; dir: string }
@@ -174,7 +203,9 @@ export type EditorMessage =
   /** Shows the DocDir HTML export, at fragment `urn` (EDT-015). */
   | { type: 'showDocDir'; urn: string | null }
   /** Opens the setting of the shortcuts (EDT-019). */
-  | { type: 'customizeKeys' };
+  | { type: 'customizeKeys' }
+  /** Stores the layout of the areas per user (EDT-024). */
+  | { type: 'layout'; layout: unknown };
 
 export interface Host {
   post(msg: EditorMessage): void;

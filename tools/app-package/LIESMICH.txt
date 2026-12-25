@@ -1,0 +1,27 @@
+VisualDocDir @version@ – Standalone-Anwendung
+
+Start: VisualDocDir.exe [Ordner]
+  Ohne Ordner öffnet sich der zuletzt verwendete. Auf der Startseite lassen
+  sich Collections und Dokumente anlegen, Ordner öffnen und Importe einrichten.
+
+Voraussetzungen:
+  - Windows 10/11 mit WebView2-Laufzeit (Teil von Windows)
+  - für DocDir-Builds und Importe: Docker (z. B. Rancher Desktop) oder Nix
+  - Git für Versionsstatus, Verlauf und Daten-Branches
+
+Vim und Neovim: Language Server vdd-lsp.exe, Konfigurationen im Ordner vim
+  (Neovim: vim/nvim/visualdocdir.lua, Vim mit coc.nvim: vim/vim/).
+
+Offline-Modus: "offline": true in settings.json (oder VisualDocDir.exe --offline)
+  Nichts verlässt den Rechner: keine Importe, keine Weblinks, Builds ohne Netz
+  (Docker --network none --pull never, Nix --offline), Git nur lokal.
+  Zusätzlich sperrt die Windows-Firewall auf Wunsch nur diese Programme
+  (VisualDocDir.exe, vdd-lsp.exe) – andere Programme sind nicht betroffen:
+    powershell -ExecutionPolicy Bypass -File vdd-firewall.ps1           (einrichten)
+    powershell -ExecutionPolicy Bypass -File vdd-firewall.ps1 -Remove   (entfernen)
+  Das Skript fragt nach Administratorrechten (UAC).
+
+Einstellungen: %APPDATA%\VisualDocDir\settings.json
+Zugangsdaten von Importen: nur im Secret-Store (Windows: DPAPI des Benutzers).
+
+Lizenz: GPL-3.0-or-later (siehe LICENSE); Drittkomponenten: THIRD_PARTY_LICENSES.txt

@@ -1,6 +1,6 @@
 //! Serializable snapshot of an article for the visual editor (EDT-001).
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 
 use serde::Serialize;
@@ -8,6 +8,7 @@ use serde::Serialize;
 use crate::links::Pos;
 use crate::model::{Content, FragmentId};
 use crate::naming::{self, element_kind, ElementKind};
+use crate::objects::ObjectClass;
 use crate::numbering::{number_article, Number};
 use crate::workspace::{LinkKind, Workspace};
 
@@ -74,7 +75,7 @@ pub struct DocFragment {
     pub source: Option<String>,
     /// Absolute path of the object file (images, diagrams).
     pub object_path: Option<PathBuf>,
-    /// Source text of diagram objects (PlantUML, ditaa, DOT, Pikchr).
+    /// Source text of diagram objects ([`crate::objects`]).
     pub object_source: Option<String>,
     pub item_type: Option<String>,
     pub classes: Vec<String>,
@@ -102,8 +103,21 @@ pub struct DocFragment {
     /// Source of imported content (`@origin`/`@@origin` with `origin:url`,
     /// e.g. the Jira issue, IMP-004).
     pub origin: Option<String>,
+    /// Tables DocDir refuses or reads differently (CHK-004).
+    pub table_problems: Vec<crate::table_check::TableProblem>,
+    /// Whether `ops::plan_repair_tables` can repair some of them.
+    pub table_repair: bool,
+    /// The DocDir of the document may not draw this diagram (CHK-005);
+    /// filled by the language server.
+    pub docdir_problem: Option<DocdirProblem>,
     /// Part of an imported WorkingDir (`.vdd/import/…`), shown read only (IMP-004).
     pub imported: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct DocdirProblem {
+    pub severity: crate::Severity,
+    pub message: String,
 }
 
 /// An annotation directory with its text.
@@ -118,6 +132,9 @@ pub struct DocAnnotation {
     pub text: String,
     /// `log:severity` of build annotations (`warning`, `err`, `crit`, …).
     pub severity: Option<String>,
+    /// `author` and `date` (day or UTC time) of `meta.yaml`; missing in older comments.
+    pub author: Option<String>,
+    pub date: Option<String>,
 }
 
 /// Target of a reference fragment with the included text.
@@ -159,18 +176,21 @@ fn origin_url(a: &crate::model::Annotation) -> Option<String> {
 fn annotation(a: &crate::model::Annotation) -> DocAnnotation {
     let file = ["text.md", "text.txt"].into_iter().find(|f| a.dir.join(f).is_file());
     let text = file.and_then(|f| std::fs::read_to_string(a.dir.join(f)).ok()).unwrap_or_default();
-    let severity = ["meta.yaml", "meta.json"]
+    let meta = ["meta.yaml", "meta.json"]
         .iter()
         .find_map(|m| std::fs::read_to_string(a.dir.join(m)).ok())
         .and_then(|s| serde_yaml::from_str::<serde_yaml::Mapping>(&s).ok())
-        .and_then(|m| m.get("log:severity").and_then(|v| v.as_str()).map(str::to_string));
+        .unwrap_or_default();
+    let field = |k: &str| meta.get(k).and_then(|v| v.as_str()).map(str::to_string);
     DocAnnotation {
         dir_name: a.dir_name.clone(),
         dir: a.dir.clone(),
         item_level: a.item_level,
         file: file.map(str::to_string),
         text,
-        severity,
+        severity: field("log:severity"),
+        author: field("author"),
+        date: field("date"),
     }
 }
 
@@ -277,6 +297,27 @@ pub struct DocumentModel {
     /// The document lies in a collection whose `flake.nix` does not list it:
     /// it cannot be built until it is registered (STR-017).
     pub unregistered: bool,
+    /// Object formats the editor offers (NFR-010).
+    pub object_types: &'static [crate::objects::ObjectType],
+    /// Diagram formats the DocDir of the document does not draw: extension →
+    /// reason (CHK-005); set by the language server, which knows the settings.
+    pub docdir_lacks: BTreeMap<&'static str, String>,
+}
+
+impl DocumentModel {
+    /// Adds what the DocDir of the document does not draw (CHK-005).
+    pub fn set_docdir(&mut self, usage: &crate::docdir::Usage, de: bool) {
+        self.docdir_lacks = self
+            .object_types
+            .iter()
+            .filter(|o| o.class == ObjectClass::Diagram)
+            .filter_map(|o| Some((o.ext, usage.lacks(o, de)?)))
+            .collect();
+        for f in self.fragments.iter_mut().filter(|f| !f.imported) {
+            let format = f.content_file.as_deref().and_then(crate::docdir::format_of).filter(|o| o.class == ObjectClass::Diagram);
+            f.docdir_problem = format.and_then(|o| usage.problem(o, de)).map(|(severity, message)| DocdirProblem { severity, message });
+        }
+    }
 }
 
 /// Builds the model of `article` with labels in language `lang`.
@@ -342,7 +383,7 @@ pub fn document_model(ws: &Workspace, article: FragmentId, lang: &str) -> Docume
             _ => None,
         };
         let object_source = match &f.content {
-            Content::Object { ext } if ["plantuml", "ditaa", "dot", "pikchr"].contains(&ext.as_str()) => {
+            Content::Object { ext } if crate::objects::is_diagram(ext) => {
                 object_path.as_ref().and_then(|p| std::fs::read_to_string(p).ok())
             }
             _ => None,
@@ -393,6 +434,9 @@ pub fn document_model(ws: &Workspace, article: FragmentId, lang: &str) -> Docume
                     }
                 })
                 .collect(),
+            table_problems: f.text.as_deref().map(|t| crate::table_check::problems(&f.content, t, lang.starts_with("de"))).unwrap_or_default(),
+            docdir_problem: None,
+            table_repair: !f.generated && f.yaml_source.is_none() && f.text.as_deref().is_some_and(|t| crate::table_check::repair(&f.content, t).is_some()),
             generated: f.generated,
             views: f.meta_list("view"),
             annotations: f.annotations.iter().filter(|a| !is_origin(a)).map(annotation).collect(),
@@ -430,5 +474,7 @@ pub fn document_model(ws: &Workspace, article: FragmentId, lang: &str) -> Docume
         dir: a.dir.clone(),
         fragments,
         unregistered: !ws.is_external(article) && a.parent.and_then(|p| ws.article_of(p)).is_none() && crate::ops::registration(&a.dir, &a.alias).is_some_and(|r| !r.registered),
+        object_types: crate::objects::OBJECT_TYPES,
+        docdir_lacks: BTreeMap::new(),
     }
 }

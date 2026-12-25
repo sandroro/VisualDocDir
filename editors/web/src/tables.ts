@@ -24,28 +24,49 @@ export interface TableEditorOptions {
 
 // ------------------------------------------------------------------ CSV
 
-/** Cells of one CSV line (RFC 4180 quoting). */
-export function csvCells(line: string): string[] {
-  const out: string[] = [];
-  let cur = '';
-  let quoted = false;
-  for (let i = 0; i < line.length; i++) {
-    const c = line[i];
-    if (quoted) {
-      if (c === '"' && line[i + 1] === '"') {
-        cur += '"';
-        i++;
-      } else if (c === '"') quoted = false;
-      else cur += c;
-    } else if (c === '"' && cur.trim() === '') {
-      cur = '';
-      quoted = true;
-    } else if (c === ',') {
-      out.push(cur);
-      cur = '';
-    } else cur += c;
+interface CsvRecord {
+  cells: string[];
+  /** An empty line precedes the record. */
+  gap: boolean;
+}
+
+/** Records of a CSV text; quoted cells may span lines (as `vdd_core::table_check`). */
+function csvRecords(text: string): CsvRecord[] {
+  const out: CsvRecord[] = [];
+  let i = 0;
+  while (i < text.length) {
+    if (/[\n\r\ufeff]/.test(text[i])) {
+      i++;
+      continue;
+    }
+    const cells = [''];
+    const gap = /\n\r?\n$/.test(text.slice(0, i));
+    let quoted = false;
+    let fresh = true;
+    for (; i < text.length; i++) {
+      const c = text[i];
+      const last = cells.length - 1;
+      if (quoted) {
+        if (c === '"' && text[i + 1] === '"') {
+          cells[last] += '"';
+          i++;
+        } else if (c === '"') quoted = false;
+        else cells[last] += c;
+      } else if (c === '"' && fresh) {
+        cells[last] = '';
+        quoted = true;
+        fresh = false;
+      } else if (c === ',') {
+        cells.push('');
+        fresh = true;
+      } else if (c === '\n' || c === '\r') break;
+      else {
+        fresh = fresh && c === ' ';
+        cells[last] += c;
+      }
+    }
+    out.push({ cells, gap });
   }
-  out.push(cur);
   return out;
 }
 
@@ -53,13 +74,22 @@ export function csvLine(cells: string[]): string {
   return cells.map((c) => (/[,"\n]/.test(c) || c.trim() !== c ? `"${c.replace(/"/g, '""')}"` : c)).join(',');
 }
 
-/** `text.csv`: header, rows, a row of empty fields (or an empty line), caption. */
+/**
+ * `text.csv`: header and rows; the last record is the caption if a row of
+ * empty cells precedes it (or an empty line, which DocDir does not accept).
+ */
 export function parseCsv(text: string): Table {
-  const lines = text.replace(/\n$/, '').split('\n');
-  const empty = lines.findIndex((l) => csvCells(l).every((c) => c.trim() === ''));
-  const rows = (empty >= 0 ? lines.slice(0, empty) : lines).map(csvCells);
-  const caption = empty >= 0 && lines[empty + 1] ? csvCells(lines[empty + 1])[0] : null;
-  return { header: rows[0] ?? [], rows: rows.slice(1), caption: caption?.trim() ? caption : null };
+  const all = csvRecords(text);
+  const blank = (cells: string[]) => cells.every((c) => c.trim() === '');
+  const last = all[all.length - 1];
+  let caption: string | null = null;
+  if (all.length > 2 && (blank(all[all.length - 2].cells) || (last.gap && blank(last.cells.slice(1))))) {
+    caption = last.cells[0].trim() ? last.cells[0] : null;
+    all.pop();
+    if (blank(all[all.length - 1].cells)) all.pop();
+  }
+  const rows = all.map((r) => r.cells);
+  return { header: rows[0] ?? [], rows: rows.slice(1), caption };
 }
 
 /**
@@ -72,25 +102,65 @@ export function serializeCsv(t: Table): string {
   if (t.caption?.trim()) {
     const n = Math.max(1, t.header.length);
     const empty = Array<string>(n - 1).fill('');
-    s += `${csvLine(['', ...empty])}\n${csvLine([t.caption.trim(), ...empty])}\n`;
+    // One column: `""`, as DocDir skips blank lines.
+    s += `${n === 1 ? '""' : csvLine(['', ...empty])}\n${csvLine([t.caption.trim(), ...empty])}\n`;
   }
   return s;
 }
 
 // ------------------------------------------------------------- Markdown
 
-function mdCells(line: string): string[] {
-  let inner = line.trim().replace(/^\|/, '');
-  if (inner.endsWith('|') && !inner.endsWith('\\|')) inner = inner.slice(0, -1);
-  const out = [''];
-  for (let i = 0; i < inner.length; i++) {
-    if (inner[i] === '\\' && inner[i + 1] === '|') {
-      out[out.length - 1] += '|';
-      i++;
-    } else if (inner[i] === '|') out.push('');
-    else out[out.length - 1] += inner[i];
+// Rows as DocDir (Pandoc) reads them: code spans keep their `|`, `\|` does not
+// protect one, `&#124;` does. Same as `vdd_core::md_table`, tests included.
+
+type Part = { kind: 'code' | 'open' | 'escape' | 'text'; text: string };
+
+function mdParts(s: string): Part[] {
+  const out: Part[] = [];
+  let i = 0;
+  while (i < s.length) {
+    let kind: Part['kind'];
+    let end: number;
+    if (s[i] === '`') {
+      const run = /^`+/.exec(s.slice(i))![0];
+      // The span ends at a run of the same length.
+      const close = [...s.slice(i + run.length).matchAll(/`+/g)].find((m) => m[0].length === run.length);
+      kind = close ? 'code' : 'open';
+      end = i + run.length + (close ? close.index! + run.length : 0);
+    } else if (s[i] === '\\') {
+      kind = 'escape';
+      end = i + 2;
+    } else {
+      kind = 'text';
+      end = i + /^[^`\\]+/.exec(s.slice(i))![0].length;
+    }
+    out.push({ kind, text: s.slice(i, end) });
+    i = end;
   }
+  return out;
+}
+
+/** Cells of a row, with a plain `|` for `&#124;` (and the `\|` of earlier versions). */
+export function mdCells(line: string): string[] {
+  const out = [''];
+  for (const { kind, text } of mdParts(line.trim().replace(/^\|/, ''))) {
+    if (kind === 'text') {
+      text.split('|').forEach((cell, i) => {
+        if (i) out.push('');
+        out[out.length - 1] += cell.replace(/&#124;/g, '|');
+      });
+    } else out[out.length - 1] += kind === 'escape' && text === '\\|' ? '|' : text;
+  }
+  // The `|` at the end of the row opens no cell.
+  if (out.length > 1 && out[out.length - 1] === '') out.pop();
   return out.map((c) => c.trim());
+}
+
+/** Source of a cell with the content `s`; users never see the escaping. */
+export function mdCell(s: string): string {
+  return mdParts(s.replace(/\n/g, ' '))
+    .map(({ kind, text }) => (kind === 'code' ? text : kind === 'open' ? text.replace(/`/g, '\\`') : text.replace(/\|/g, '&#124;')))
+    .join('');
 }
 
 /** A Markdown pipe table; null if `text` is not one. */
@@ -102,8 +172,7 @@ export function parseMarkdownTable(text: string): Table | null {
 }
 
 export function serializeMarkdownTable(t: Table): string {
-  const esc = (c: string) => c.replace(/\|/g, '\\|');
-  const line = (cells: string[]) => `| ${cells.map(esc).join(' | ')} |`;
+  const line = (cells: string[]) => `| ${cells.map(mdCell).join(' | ')} |`;
   return [line(t.header), line(t.header.map(() => '---')), ...t.rows.map(line)].join('\n');
 }
 

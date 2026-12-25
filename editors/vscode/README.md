@@ -21,6 +21,7 @@ Die Dateien bleiben DocDir-konform und Git-freundlich: Unveränderte Inhalte wer
 - **Traceability**: Relationsgraph, Trace-Matrix, Abdeckung und Auswirkungsanalyse über alle Dokumente; geänderte Ziele markiert und bestätigbar.
 - **Anlege-Dialog und Fragmenttypen**: Name, ID und Metadaten beim Anlegen eingeben; Standard wie das Nachbarelement, wahlweise ein frei konfigurierbarer Fragmenttyp aus `.vdd/types`, eingebundenen oder persönlichen Konfigurationsordnern.
 - **IDs tauschen mit Vorschau**: fortlaufende IDs zweier Nachbarn tauschen; vorher Links und Erwähnungen im Klartext zeigen, Erwähnungen einzeln mitändern.
+- **Objekte in eigene Fragmente umwandeln**: aus Tabellen, Bildern und Diagrammen im Text werden Elemente mit Namen und Beschriftung; Links bleiben oder werden vorher umgehängt.
 - **Löschen mit Linkbehandlung**: verweisende Links werden aktualisiert, entfernt oder bewusst gebrochen.
 - **DocDir-Prüfungen beim Tippen**: eindeutige Namen und Aliase, Inhalte, Links, Revisionen, Metadaten gegen die Schemata.
 - **Metadaten-Unterstützung**: Vervollständigung und Prüfung in `meta.yaml`, mitgelieferte Schemata für Anforderungen und Testfälle.
@@ -88,6 +89,7 @@ Vor der Weitergabe ins abgeschottete Netz lassen sich die Dateien mit `sha256sum
 ## Visueller Editor
 
 Der Editor zeigt ein Dokument (DocDir-Artikel) als fortlaufenden Text.
+Überschriften sind wie in Vorschau und HTML-Export nach der Gliederungstiefe abgestuft, und der Text hat dieselbe Breite, Schrift und denselben Zeilenabstand.
 Links neben jedem Element stehen seine Nummer (z. B. `3.2`), sein Alias und – falls vorhanden – die Zahl der eingehenden Links (`⇠ 3`).
 Ein Klick auf den Rand öffnet die Datei des Elements im Texteditor.
 
@@ -99,12 +101,26 @@ Bilder, Diagramm-Quelltexte, CSV-Tabellen und Referenzen werden angezeigt.
 Links neben dem Text steht die Navigationsleiste mit der Gliederung des Dokuments: alle Abschnitte mit Nummer und Name.
 Ein Klick auf einen Abschnitt springt dorthin und setzt den Cursor an seinen Anfang; der Abschnitt an der aktuellen Position ist hervorgehoben.
 Unterabschnitte lassen sich mit ▸/▾ auf- und zuklappen.
-**Alt+N** oder die Schaltfläche ☰ blendet die Leiste ein und aus.
+**Alt+N** oder die Schaltfläche ☰ blendet die Leiste ein und aus; ihr Platz und ihre Breite lassen sich im Layout-Modus ändern (siehe „Info-Panel und Layout“).
 
 Das Suchfeld oben in der Leiste (**Strg+F**) durchsucht alle Dokumente – dieselbe Suche wie beim Einfügen von Links.
 Gesucht wird nach Name, Alias, URN und mit Filtern wie `kind:abbildung` oder `doc:VDDMan`.
 Treffer im geöffneten Dokument stehen oben; Pfeiltasten wählen, **Enter** springt.
 Treffer in anderen Dokumenten (↗) öffnen deren visuellen Editor an der Fundstelle.
+
+### Info-Panel und Layout
+
+Rechts neben dem Text stehen **Meta**, **Relationen** und **Kommentare** des Elements, in dem der Cursor steht. Beim Scrollen bleiben sie stehen; der Inhalt wechselt erst, wenn der Cursor in ein anderes Element kommt – per Klick, Tastatur, Gliederung oder Suche. Auch eine angeklickte Tabelle, ein Bild oder ein Diagramm zählt als Element am Cursor. Ein Klick auf Kürzel und Name oben im Panel scrollt zum Element zurück. **Alt+R** oder „Dokument ▾ → Info-Panel“ blendet alle drei Bereiche ein und aus.
+
+- **Meta:** Auswahlfelder gelten sofort, Textfelder beim Verlassen oder mit Enter; **Esc** verwirft die Eingabe. Passt ein Wert nicht zum Schema, wird das Feld rot und nichts geschrieben. „Alle Metadaten…“ öffnet den vollständigen Dialog, etwa für Elementart und Klassen.
+- **Relationen:** Eigene Relationen lassen sich hinzufügen und mit ✕ entfernen, eingehende werden angezeigt. Ein Klick auf das Ziel springt dorthin.
+- **Kommentare:** mit Autor und Zeitpunkt; schreiben, bearbeiten und löschen; **Strg+Enter** speichert. Ein angefangener Kommentar bleibt beim Element, solange der Editor offen ist.
+
+Jede Änderung ist ein eigener Schritt für **Strg+Z**. Text-, Struktur- und Panel-Änderungen werden in der umgekehrten Reihenfolge der Eingabe zurückgenommen. Importierte Elemente sind nur lesbar.
+
+**Layout anpassen:** **Alt+L** oder „Dokument ▾ → Layout anpassen…“ schaltet den Layout-Modus ein. Solange er an ist, ist der Text gesperrt. Navigation, Meta, Relationen und Kommentare lassen sich dann an der Titelzeile nach links, rechts oder unten ziehen, mit ✕ ausblenden und an den blauen Balken in der Größe ändern. Mit der Tastatur verschieben die Pfeiltasten den Bereich, dessen Titel den Fokus hat. **Fertig** oder **Esc** behält die Änderungen, **Verwerfen** nimmt sie zurück, **Standardlayout** stellt die Vorgabe wieder her. Außerhalb des Layout-Modus klappt ein Klick auf die Titelzeile den Bereich ein und aus. Hat das Element am Cursor Relationen oder Kommentare, zeigt der zugeklappte Bereich ein farbiges Symbol mit der Anzahl – bei Kommentaren rot für Fehler, gelb für Warnungen, sonst blau.
+
+Das Layout gilt für alle Dokumente und bleibt nach einem Neustart erhalten. Wird das Fenster zu schmal, klappen die seitlichen Bereiche zu Streifen am Rand ein; ein Klick auf den Streifen öffnet den Bereich über dem Text.
 
 ### Werkzeugleiste
 
@@ -117,14 +133,14 @@ Beim Scrollen bleibt die Werkzeugleiste sichtbar; lange Zeilen in Code und Tabel
 | --- | --- | --- |
 | ☰ | Navigationsleiste ein/aus | Alt+N |
 | ⌕ | In allen Dokumenten suchen | Strg+F |
-| ↶ / ↷ | Rückgängig (Text, dann Struktur) / Wiederholen | Strg+Z / Strg+Y |
+| ↶ / ↷ | Letzte Änderung rückgängig (Text, Struktur oder Info-Panel) / Text wiederholen | Strg+Z / Strg+Y |
 | B, I, ‹›, S | Fett, kursiv, Code, durchgestrichen | Strg+B, Strg+I, Strg+\`, Strg+Umschalt+X |
 | 🔗 | Link einfügen | Strg+K |
 | •≡ / 1.≡ | Aufzählung / Nummerierung: gewählte Absätze werden zur Liste, ein zweiter Klick macht sie wieder zu Absätzen; „- “ bzw. „1. “ am Absatzanfang tippen wirkt genauso | Strg+Umschalt+8 / Strg+Umschalt+7 |
 | + ▾ | Menü *Einfügen*: Abschnitt/Text danach oder darin, Bild, Diagramm, Tabelle, Platzhalter, Annotation | Alt+I |
 | 💬 ▾ | Menü *Kommentare*: nächster, vorheriger, Liste in der Navigationsleiste | Alt+C (F8 / Umschalt+F8) |
 | ⋯ ▾ | Menü *Fragment* (wie ⋯ am Rand): Einfügen, Anordnen, Umwandeln, Meta und Relationen, Annotationen, Quelltext, Traceability, Git, Löschen | Alt+E |
-| Dokument ▾ | Menü *Dokument*: Meta des Dokuments, Listenansicht, View-Filter, Namen vereinheitlichen, Als Vorlage speichern, Vorschau (Alt+P), DocDir-HTML-Ansicht, Build, Tastenkürzel | Alt+D |
+| Dokument ▾ | Menü *Dokument*: Meta des Dokuments, Listenansicht, View-Filter, Namen vereinheitlichen, Als Vorlage speichern, Vorschau (Alt+P), DocDir-HTML-Ansicht, Build, Info-Panel (Alt+R), Layout anpassen (Alt+L), Tastenkürzel | Alt+D |
 | ⇄ ▾ | Menü *Traceability*: Relationsgraph, Auswirkungsanalyse, Trace-Matrix, Abdeckung | Alt+T |
 | ▶ Build | Mit DocDir bauen (HTML, PDF, Volltext-XML, Listen) | Alt+B |
 
@@ -136,7 +152,7 @@ Tasten werden als `Strg+Umschalt+Enter` oder `Mod-Shift-Enter` angegeben (Strg b
 
 | Aktion | Standard | Name in der Einstellung |
 | --- | --- | --- |
-| Rückgängig (Text, dann Struktur) | Strg+Z | `undo` |
+| Letzte Änderung rückgängig | Strg+Z | `undo` |
 | Text wiederholen | Strg+Y | `redo` |
 | Fett | Strg+B | `mark.bold` |
 | Kursiv | Strg+I | `mark.italic` |
@@ -151,6 +167,7 @@ Tasten werden als `Strg+Umschalt+Enter` oder `Mod-Shift-Enter` angegeben (Strg b
 | Einrücken (in das vorige Fragment) | Alt+→ | `move.indent` |
 | Ausrücken | Alt+← | `move.outdent` |
 | Fragment duplizieren | Strg+D | `fragment.duplicate` |
+| Tabelle, Bild oder Diagramm in eigenes Fragment… | Alt+O | `fragment.promote` |
 | Fragment-Menü | Alt+E | `fragment.menu` |
 | Meta und Relationen des Fragments… | Alt+M | `fragment.meta` |
 | Annotation (Kommentar) hinzufügen… | Alt+A | `fragment.annotate` |
@@ -160,6 +177,8 @@ Tasten werden als `Strg+Umschalt+Enter` oder `Mod-Shift-Enter` angegeben (Strg b
 | Menü Kommentare | Alt+C | `comments.menu` |
 | Fragment löschen… (Navigationsleiste) | Entf | `fragment.delete` |
 | Navigationsleiste | Alt+N | `nav.toggle` |
+| Info-Panel (Meta, Relationen, Kommentare) | Alt+R | `info.toggle` |
+| Layout anpassen | Alt+L | `layout.mode` |
 | In allen Dokumenten suchen | Strg+F | `search` |
 | Dokument-Menü | Alt+D | `document.menu` |
 | Menü Traceability | Alt+T | `trace.menu` |
@@ -202,7 +221,7 @@ Beim Überfahren eines Elements erscheint am Rand das Menü **⋯**:
 | --- | --- |
 | Einfügen ▸ | Abschnitt danach (Strg+Umschalt+Enter), Text danach (Strg+Enter), Unterabschnitt darin, Text darin – jeweils mit Anlege-Dialog –, Bild (`object.*`), Diagramm ▸, Tabelle (`text.csv`), Platzhalter ▸, Annotation |
 | Anordnen ▸ | Nach oben/unten (Alt+↑/↓; bei fortlaufenden IDs: ID tauschen mit Vorschau), Ein-/Ausrücken (Alt+→/←), Verschieben nach…, Kopieren nach…, Duplizieren (Strg+D), IDs der Ebene erweitern…, Als Fragmenttyp speichern… |
-| Umwandeln ▸ | Teilen, Zusammenführen, Tabellen und Listen in Fragmente teilen und zurück |
+| Umwandeln ▸ | Teilen, Zusammenführen, Tabelle, Bild oder Diagramm in eigenes Fragment (Alt+O), Tabellen und Listen in Fragmente teilen und zurück |
 | Meta und Relationen… | `meta.yaml`/`meta.json`, Typ, Klassen, Relationen (Alt+M) |
 | Annotation hinzufügen… / Annotationen | Kommentare als `@…`-Annotation (Alt+A) |
 | Quelltext bearbeiten | Markdown-Quelltext ↔ visuell (Alt+U) |
@@ -230,7 +249,7 @@ Das `!` am Ende eines Verzeichnisnamens (`STR-011!`) ist DocDir-Syntax: Der Alia
 Kommt ein neues Element hinter den größten zweistelligen Präfix (`90_…`) – beim Einfügen, Teilen, Duplizieren oder Verschieben –, fragt der Editor einmal: **Alle umbenennen** gibt allen Elementen der Ebene eine Stelle mehr (`010_` … `090_` per `git mv`, das neue wird `100_…`), **95_… verwenden** nutzt den freien Platz ohne Umbenennung. Mit *Merken, solange der Editor offen ist* gilt die Antwort bis zum Schließen des Editors. Ist auf einer Ebene gar kein Präfix mehr frei, bestätigt man die nötigen Umbenennungen jedes Mal. (DocDir sortiert nach dem Verzeichnisnamen Zeichen für Zeichen: `100_` stünde sonst vor `10_`.)
 
 Beim Verschieben bleibt die URN erhalten; nur das Verzeichnis wird umbenannt, mit `git mv`, damit Git die Verschiebung als Umbenennung erkennt.
-Jede Strukturänderung lässt sich mit Strg+Z (sobald keine Textänderung mehr zurückzunehmen ist) oder über **Rückgängig** im eingeblendeten Hinweis zurücknehmen – auch Löschen und Umbenennen.
+Jede Strukturänderung lässt sich mit Strg+Z (Text- und Strukturänderungen in der umgekehrten Reihenfolge der Eingabe) oder über **Rückgängig** im eingeblendeten Hinweis zurücknehmen – auch Löschen und Umbenennen.
 Strukturänderungen sind atomar: Vor dem ersten Schreiben wird geprüft, ob die Dateien noch zum geplanten Stand passen (sonst erscheint ein Hinweis, die Aktion erneut auszuführen). Scheitert ein Schritt unterwegs – etwa weil eine Datei gesperrt ist –, wird alles bereits Geänderte zurückgesetzt; ein halb umgebautes Dokument bleibt nicht zurück.
 
 ### Fortlaufende IDs
@@ -254,16 +273,16 @@ IDs unterschiedlicher Stellenzahl auf einer Ebene meldet VisualDocDir als Warnun
 
 Ein Bild wird über **⋯ → Bild einfügen…** aus einer Datei oder mit Strg+V aus der Zwischenablage eingefügt.
 Mit Beschriftung entsteht eine Abbildung (Element vom Typ `figure` mit dem Bild als Unterelement), ohne Beschriftung ein einfaches Bild.
-Unterstützt werden PNG, JPEG, SVG, PDF sowie PlantUML-, Graphviz-, ditaa- und Pikchr-Quelltexte.
+Unterstützt werden PNG, JPEG, SVG, PDF sowie PlantUML-, Mermaid-, Graphviz-, ditaa- und Pikchr-Quelltexte.
 
 ### Diagramme, Tabellen, Platzhalter, Kommentare
 
 **⋯ → Element einfügen** oder **+▾** in der Werkzeugleiste fügt nach dem aktuellen Element ein:
 
-- **Diagramme** (PlantUML, Graphviz, ditaa, Pikchr) mit lauffähigem Startinhalt, mit Beschriftung als Abbildung. Der Quelltext wird direkt im Editor bearbeitet und beim Tippen gespeichert; die Grafik rendert der DocDir-Build.
-- **Tabellen** über einen Tabelleneditor mit Zeilen, Spalten und Beschriftung (`text.csv`). CSV-, Markdown- und HTML-Tabellen öffnen sich mit „Tabelle bearbeiten…“ im selben Editor; bei HTML-Tabellen bleiben verbundene Zellen (Zeilen- und Spaltenverbund) erhalten, Zellen werden als HTML bearbeitet.
+- **Diagramme** (PlantUML, Mermaid, Graphviz, ditaa, Pikchr) mit lauffähigem Startinhalt, mit Beschriftung als Abbildung. Der Quelltext wird direkt im Editor bearbeitet und beim Tippen gespeichert; die Grafik rendert der DocDir-Build.
+- **Tabellen** über einen Tabelleneditor mit Zeilen, Spalten und Beschriftung (`text.csv`). CSV-, Markdown- und HTML-Tabellen öffnen sich mit „Tabelle bearbeiten…“ im selben Editor; bei HTML-Tabellen bleiben verbundene Zellen (Zeilen- und Spaltenverbund) erhalten, Zellen werden als HTML bearbeitet. Ein senkrechter Strich `|` lässt sich in jede Zelle normal eintippen; die im Quelltext nötige Schreibweise (`&#124;` außerhalb von Code) setzt der Editor.
 - **Platzhalter** für Abkürzungsverzeichnis, Glossar, Definitionen, anzuwendende und referenzierte Dokumente sowie Trace-Tabellen. Der Editor zeigt kursiv, was DocDir voraussichtlich einsetzt.
-- **Kommentare** als DocDir-Annotationen (`@Note`). Der Rand zeigt 💬 mit der Anzahl; Build-Annotationen mit `err` oder `crit` erscheinen zusätzlich über dem Text. F8 und Umschalt+F8 (oder das Menü 💬 in der Werkzeugleiste) springen zum nächsten bzw. vorherigen Element mit Kommentar; die Navigationsleiste listet unter „Kommentare“ alle Kommentare und Build-Annotationen des Dokuments, filterbar nach Schweregrad (`log:severity`: Fehler, Warnungen, Hinweise).
+- **Kommentare** als DocDir-Annotationen (`@Note_…`) mit Zeitpunkt und Autor. Der Autor ist `user.name` aus Git; er steht im Repository und kann im HTML-Export erscheinen, im PDF nicht. Kommentare werden wie das Dokument über Git geteilt; durch Zeitstempel und zufälliges Suffix im Namen entstehen beim Zusammenführen keine Konflikte. Der Rand zeigt 💬 mit der Anzahl; Build-Annotationen mit `err` oder `crit` erscheinen zusätzlich über dem Text. F8 und Umschalt+F8 (oder das Menü 💬 in der Werkzeugleiste) springen zum nächsten bzw. vorherigen Element mit Kommentar; die Navigationsleiste listet unter „Kommentare im Dokument“ alle Kommentare und Build-Annotationen des Dokuments, filterbar nach Schweregrad (`log:severity`: Fehler, Warnungen, Hinweise). Kommentare des Elements am Cursor zeigt und ändert das Info-Panel.
 
 **YAML-Fragmente:** Elemente, die in einer `fragment.yaml` definiert sind (DocDir erzeugt daraus beim Build Verzeichnisse), zeigt der Editor wie normale Elemente – mit Nummer, Namen und Links –, aber schreibgeschützt; „fragment.yaml öffnen“ führt zur Quelle.
 
@@ -287,8 +306,13 @@ Unter **⋯ → Umwandeln**:
 - **Mit nächstem zusammenführen**: Das folgende Element wird übernommen. Links darauf werden – im Dialog vorbelegt – auf dieses Element umgehängt.
 - **Tabelle in Zeilen-Elemente teilen** bzw. **Geteilte Tabelle zusammenführen**, damit einzelne Zeilen referenzierbar werden.
 - **Liste in Elemente teilen** bzw. **Geteilte Liste zusammenführen** für nachverfolgbare Listenpunkte.
+- **In eigenes Fragment…** (Alt+O, auch als Schaltfläche an Tabellen): macht aus der Tabelle, dem Bild oder dem Diagramm am Cursor ein eigenes Element mit Namen und Beschriftung, das im Tabellen- bzw. Abbildungsverzeichnis erscheint.
 
-Teilen, Zusammenführen und Löschen werden in `.vdd/lineage.jsonl` protokolliert. Zeigt ein Link auf ein so entfallenes Element, bietet die Schnellkorrektur „Auf Nachfolger umhängen“ das Nachfolgeelement an.
+Beim Umwandeln in ein eigenes Fragment behält der Text davor URN und Links; das Objekt und der Text danach werden seine ersten Unterelemente. Der Dialog fragt Beschriftung und Namen ab und zeigt, was entsteht. Tabellen werden als CSV abgelegt. Ginge dabei Formatierung verloren, etwa Spaltenausrichtung oder Fußnoten, ist Markdown vorgewählt, und der Dialog nennt die Verluste. Bilder müssen beim Dokument liegen, nicht im Web.
+
+Gibt es Links auf den Text, folgt der Dialog wie beim Löschen: Ohne Änderung bleiben alle Links auf dem Text, dem übergeordneten Element. Einzeln oder für alle lässt sich stattdessen das neue Element, der Text danach oder ein anderes Ziel wählen oder der Link entfernen. Danach zeigt die Vorschau alle Änderungen. **Abbrechen** beendet in jedem Schritt die ganze Umwandlung, ohne etwas zu ändern.
+
+Umwandeln in ein eigenes Fragment, Teilen, Zusammenführen und Löschen werden in `.vdd/lineage.jsonl` protokolliert. Zeigt ein Link auf ein so entfallenes Element, bietet die Schnellkorrektur „Auf Nachfolger umhängen“ das Nachfolgeelement an.
 
 ### Kopieren, verschieben, Gliederung
 
@@ -315,6 +339,10 @@ Neue und geänderte Elemente sind am Rand und in der Gliederung farbig markiert 
 ### Vorschau
 
 **👁** (Alt+P) zeigt das Dokument ohne DocDir-Build als Leseansicht: Nummerierung, Inhalts-, Abbildungs- und Tabellenverzeichnis, beschriftete Links und der erwartete Inhalt der Platzhalter. Ein View-Filter gilt auch hier. „Als HTML speichern…“ schreibt die Vorschau als eigenständige HTML-Datei. Links sind hervorgehoben: Ziele im Dokument werden angesprungen, Elemente anderer Dokumente und Weblinks geöffnet (Weblinks nicht im Offline-Modus). Verbindlich bleibt der DocDir-Export.
+
+Das Aussehen entspricht dem HTML-Export von DocDir: Die Vorschau verwendet dessen Stylesheet, mit Überschriften nach Gliederungstiefe sowie IDs und Aliasen am Rand. Vorlagen der Collection (Farben, Kopf von Anforderungen, Titelseite) wendet nur DocDir selbst an.
+
+**Diagramme** zeigt die Vorschau mit der Grafik aus dem letzten HTML-Build, also so, wie DocDir sie in HTML und PDF verwendet; ein neuer Build aktualisiert die geöffnete Vorschau. Wurde der Quelltext seitdem geändert, trägt die Grafik die Beschriftung „veraltet“. Ohne Build steht dort ein Platzhalter, in dem sich der Quelltext aufklappen lässt. Beim Speichern als HTML werden die Grafiken eingebettet.
 
 ## Neue Dokumente und Vorlagen
 
@@ -406,6 +434,18 @@ Relationen verbinden Elemente über Dokumente hinweg, etwa ein Testfall, der ein
 
 VisualDocDir führt die Prüfungen von DocDir beim Tippen aus und zeigt sie im Fenster **Probleme**: fehlende oder doppelte Namen, Alias-Konflikte (auch `!`-Aliase im Dokument), fehlende Inhalte, nicht auflösbare Links, veraltete Revisionen, ungültige Metadaten sowie Merge-Konfliktmarker und doppelte Sortierpräfixe nach einem Merge. Zusätzlich meldet VisualDocDir Verzeichnisnamen, die vom Namensstil des Dokuments abweichen, und warnt vor Referenzdefinitionen (`[Label]: dd:…`) direkt nach einem Absatz oder Listenpunkt: Markdown liest sie dort als Text, die Links würden in DocDir nicht aufgelöst.
 
+Bei Tabellen weist VisualDocDir auf bekannte Probleme hin: CSV-Zeilen mit falscher Zellenzahl oder offenem Anführungszeichen (der DocDir-Build bricht ab), Semikolon statt Komma, wie es das deutsche Excel schreibt, eine Beschriftung, die DocDir nicht als solche erkennt, sowie in Markdown `\|` außerhalb von Code und überzählige Zellen. Der visuelle Editor zeigt den Hinweis direkt am Element; wo die Lösung eindeutig ist, behebt ihn „Reparieren“ (im Quelltext die Schnellkorrektur „Tabellen in dieser Datei reparieren“). Von selbst wird nichts geändert.
+
+**DocDir-Version.** Manche Diagrammformate zeichnet erst ein neueres DocDir, Mermaid zum Beispiel ab 1.2.0. VisualDocDir ermittelt, mit welchem DocDir das Dokument gebaut würde, und meldet vor dem Build, was damit nicht geht:
+
+- **Warnung am Diagramm:** Das verwendete DocDir zeichnet das Format nicht. Im Einfügemenü ist es gesperrt, der Tooltip nennt den Grund.
+- **Hinweis „bei anderen und in der CI“:** Mit den eigenen Einstellungen funktioniert es, mit dem DocDir der `flake.lock` nicht.
+- **Hinweis „nicht bestimmbar“:** etwa bei einem eigenen Fork oder einem Image ohne Versionsnummer. Gesperrt wird dann nichts.
+
+Maßgeblich ist die `flake.lock` der Collection, sofern die Build-Einstellungen kein anderes DocDir wählen: `visualdocdir.build.useDocDirSubmodule`, ein DocDir-Image in `visualdocdir.build.dockerImage` oder `--override-input docdir …` in `visualdocdir.build.extraArgs`. Bei einem DocDir auf dem eigenen Rechner sieht VisualDocDir im Quelltext nach, was es zeichnet. Auf der Kommandozeile gilt die `flake.lock`; ein anderes DocDir nennt `vdd check --docdir <Ordner oder Version>`.
+
+Eine ältere Collection hebt man an, indem man in ihrer `flake.nix` den Commit hinter `github:sandroro/DocDir/` ersetzt und `nix flake lock` ausführt. Danach sollten die Dokumente einmal durchgesehen werden, denn ein neues DocDir kann auch das Aussehen ändern.
+
 Mit Strg+. stehen Schnellkorrekturen bereit, z. B. `name.txt` mit neuer URN anlegen, doppelte URN ersetzen, ungültigen Metadatenwert korrigieren oder einen Namensraum im Dokument deklarieren.
 
 ## Metadaten und Schemata
@@ -436,7 +476,7 @@ Einstellungen unter `visualdocdir.build`: Backend (`auto`, `nix`, `docker`), Doc
 
 **DocDir-Ansicht:** **⧉** in der Werkzeugleiste oder ⋯ → „In DocDir-Ansicht zeigen“ öffnet daneben den HTML-Export des letzten Builds an genau diesem Element. Gibt es noch keinen, bietet VisualDocDir an, ihn zu bauen; nach jedem Build wird die Ansicht aktualisiert.
 
-**Diagramme:** Neben dem Quelltext zeigt der Editor die Grafik aus dem letzten HTML-Build. Wurde der Quelltext seitdem geändert, weist er darauf hin; „HTML bauen“ aktualisiert die Grafik.
+**Diagramme:** Neben dem Quelltext zeigt der Editor die Grafik aus dem letzten HTML-Build. Wurde der Quelltext seitdem geändert, auch in einem anderen Programm, weist er darauf hin; „HTML bauen“ aktualisiert die Grafik.
 
 Damit Elementliste und Build-Annotationen verfügbar sind, schaltet die `flake.nix` die DocDir-Stufen `list` und `log-annotations` zu; neue Collections von VisualDocDir tun das automatisch.
 
@@ -444,7 +484,8 @@ Damit Elementliste und Build-Annotationen verfügbar sind, schaltet die `flake.n
 
 VisualDocDir selbst braucht kein Netz: Die VSIX-Datei enthält den Language Server, es gibt keine Telemetrie. Für DocDir-Builds im abgeschotteten Netz werden die Nix-Pakete einmal auf einem Rechner mit Netzzugang vorbereitet:
 
-- **Docker-Image:** `tools/offline/make-image.sh` erzeugt das Image `visualdocdir/docdir-nix:<DocDir-Commit>` mit Nix, DocDir und allen Abhängigkeiten (rund 6 GB) und speichert es als Datei. Im abgeschotteten Netz: `docker load -i <Datei>`, dann in den Einstellungen `visualdocdir.build.dockerImage` auf dieses Image, `visualdocdir.build.nixStoreVolume` auf einen neuen Namen (z. B. `vdd-nix-offline`) und `visualdocdir.build.offline` einschalten.
+- **DocDir-Image (empfohlen):** `docker pull ghcr.io/sandroro/docdir:v1.2.0` auf dem Rechner mit Netzzugang, bei Bedarf mit `docker save` und `docker load` übertragen (rund 1 GB komprimiert). Es enthält Nix, DocDir und alle Werkzeuge. Mit der Vorgabe `auto` in `visualdocdir.build.dockerImage` nimmt VisualDocDir es von selbst, wenn die Collection denselben DocDir-Stand und keine weiteren Flake-Eingänge außer Importen verwendet oder das Dokument in einer `docdir.toml` steht; sonst `nixos/nix`. Das Build-Protokoll nennt das Image. Importe brauchen weiterhin `nixos/nix` und Netz.
+- **Eigenes Docker-Image:** `tools/offline/make-image.sh` erzeugt das Image `visualdocdir/docdir-nix:<DocDir-Commit>` mit Nix, DocDir und allen Abhängigkeiten (rund 6 GB) und speichert es als Datei. Im abgeschotteten Netz: `docker load -i <Datei>`, dann in den Einstellungen `visualdocdir.build.dockerImage` auf dieses Image, `visualdocdir.build.nixStoreVolume` auf einen neuen Namen (z. B. `vdd-nix-offline`) und `visualdocdir.build.offline` einschalten.
 - **Natives Nix:** `tools/offline/export-store.sh` erzeugt einen Binary-Cache (Verzeichnis) samt den Flake-Eingängen als Archive. Auf dem Zielrechner wird er einmal in den Nix-Store importiert (`nix copy --all --from file:///<Pfad> --no-check-sigs`); danach baut VisualDocDir mit `visualdocdir.build.offline` und den in `tools/offline/README.md` genannten `--override-input`-Argumenten in `visualdocdir.build.extraArgs`.
 
 Neue Collections erhalten eine `flake.lock` mit denselben DocDir- und nixpkgs-Ständen, mit denen VisualDocDir seine eigenen Dokumente baut; so passen ihre Builds zum vorbereiteten Image bzw. Cache.

@@ -86,10 +86,8 @@ pub fn element_kind(f: &Fragment) -> ElementKind {
         Content::CsvRow => ElementKind::TableRow,
         Content::ListItem => ElementKind::ListItem,
         Content::Reference => ElementKind::Reference,
-        Content::Object { ext } => match ext.as_str() {
-            "plantuml" | "ditaa" | "dot" | "pikchr" => ElementKind::Diagram,
-            _ => ElementKind::Image,
-        },
+        Content::Object { ext } if crate::objects::is_diagram(ext) => ElementKind::Diagram,
+        Content::Object { .. } => ElementKind::Image,
         Content::Generated => ElementKind::Generated,
         Content::Missing => ElementKind::Unknown,
     }
