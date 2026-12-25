@@ -78,7 +78,7 @@ Jede Version steht unter **GitHub Releases** des Projekts zum Download bereit:
 
 Ohne VS Code gibt es denselben visuellen Editor als Standalone-Anwendung, und der Language Server lässt sich in Vim und Neovim nutzen. Beide haben ein eigenes Handbuch: `VDDManApp` (`crates/vdd-app/README.md`) und `VDDManVim` (`editors/vim/README.md`).
 
-Vor der Weitergabe ins abgeschottete Netz lassen sich die Dateien mit `sha256sum -c SHA256SUMS.txt` (unter Windows `Get-FileHash`) prüfen. Der Language Server für Windows ist mit Authenticode signiert, sofern das Release signiert wurde; die Signatur zeigt Windows in den Dateieigenschaften. Versionen mit ungerader zweiter Zahl (z. B. `26.1.0`) sind Vorabversionen (Beta), solche mit gerader (z. B. `26.2.0`) stabile Versionen – dasselbe Schema wie im VS Code Marketplace.
+Vor der Weitergabe ins abgeschottete Netz lassen sich die Dateien mit `sha256sum -c SHA256SUMS.txt` (unter Windows `Get-FileHash`) prüfen. Der Language Server für Windows ist mit Authenticode signiert, sofern für das Release ein Code-Signing-Zertifikat hinterlegt war; die Signatur zeigt Windows in den Dateieigenschaften. Versionen mit ungerader zweiter Zahl (z. B. `26.1.0`) sind Vorabversionen (Beta), solche mit gerader (z. B. `26.2.0`) stabile Versionen – dasselbe Schema wie im VS Code Marketplace.
 
 ## Erste Schritte
 

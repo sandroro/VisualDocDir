@@ -66,8 +66,6 @@ Every release on [GitHub Releases](https://github.com/sandroro/VisualDocDir/rele
 | `vdd-lsp-<version>-…` | the language server alone, e.g. for Vim/Neovim |
 | `SHA256SUMS.txt`, `THIRD_PARTY_LICENSES.txt` | checksums, licenses of bundled components |
 
-How the Windows programs are signed: [Code signing policy](CODE_SIGNING.md).
-
 ```sh
 code --install-extension visualdocdir-<version>.vsix
 ```

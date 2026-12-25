@@ -11,14 +11,6 @@ rust-version.workspace = true
 name = "vdd-lsp"
 path = "src/main.rs"
 
-[features]
-# Product name and version in vdd-lsp.exe for releases (build.rs, NFR-007).
-# Needs windres on windows-gnu.
-resources = ["dep:tauri-winres"]
-
-[build-dependencies]
-tauri-winres = { version = "0.3", optional = true }
-
 [dependencies]
 vdd-core = { path = "../vdd-core" }
 lsp-server = "0.7"

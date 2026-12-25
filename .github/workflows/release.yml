@@ -1,22 +1,14 @@
 # Release (NFR-007): a tag v<version> builds all packages with `nix build`
 # (PLT-010: VSIX with the servers for Windows and Linux, store packages,
-# standalone app for Windows, single language servers), signs the Windows
-# programs in them (below) and publishes
+# standalone app for Windows, single language servers), then signs the
+# Windows programs in them on Windows when a code-signing certificate is
+# stored as secret (WINDOWS_CERT_PFX, WINDOWS_CERT_PASSWORD) and publishes
 # everything with SHA-256 checksums as a GitHub release. Versions with an
 # odd minor number (26.1.0) or a pre-release part become pre-releases – the
 # scheme of the VS Code Marketplace, which accepts only major.minor.patch.
 # The standalone app for Linux (PLT-008) is a tar.gz with Tauri on WebKitGTK;
 # it is built on Ubuntu instead of with Nix, because Nix programs only run
 # with the Nix store.
-#
-# Signing, one of (CODE_SIGNING.md):
-# - SignPath, when the variable SIGNPATH_ORGANIZATION_ID and the secret
-#   SIGNPATH_API_TOKEN exist: job "signpath" sends VisualDocDir.exe and
-#   vdd-lsp.exe there. A release uses the policy "release-signing" and waits up
-#   to five hours for the approval in SignPath; a dry run uses "test-signing",
-#   whose certificate Windows does not trust.
-# - a certificate as secret (WINDOWS_CERT_PFX, WINDOWS_CERT_PASSWORD).
-# - otherwise the programs stay unsigned, with a warning.
 #
 # Stores: one VSIX per platform (win32-x64, linux-x64, alpine-x64 – each with
 # only its own language server, README images pinned to the tag) goes to the
@@ -92,85 +84,6 @@ jobs:
           name: unsigned
           path: unsigned/
           retention-days: 3
-      - name: Our Windows programs apart, for SignPath
-        run: |
-          mkdir programs
-          unzip -j unsigned/*-windows-x64.zip '*VisualDocDir.exe' -d programs
-          cp unsigned/vdd-lsp-*-windows-x64.exe programs/vdd-lsp.exe
-          ls -l programs
-      - id: programs
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: programs
-          path: programs/
-          retention-days: 3
-    outputs:
-      programs: ${{ steps.programs.outputs.artifact-id }}
-
-  # Always runs and decides in its steps: a skipped job would also skip all
-  # jobs after it.
-  signpath:
-    name: Signature by SignPath (if configured)
-    permissions:
-      contents: read # checkout; SignPath reads the origin of the artifact
-      actions: read # SignPath downloads the artifact "programs"
-    needs: packages
-    runs-on: ubuntu-24.04
-    timeout-minutes: 330
-    outputs:
-      signed: ${{ steps.config.outputs.signed }}
-    env:
-      PUBLISH: ${{ github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main') }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Configuration
-        id: config
-        env:
-          ORGANIZATION: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
-          TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
-        run: |
-          signed=false
-          if [ -z "$ORGANIZATION" ]; then
-            echo "SignPath is not configured (variable SIGNPATH_ORGANIZATION_ID)"
-          elif [ -n "$TOKEN" ]; then
-            signed=true
-          elif [ "$PUBLISH" = true ]; then
-            echo "::error::Secret SIGNPATH_API_TOKEN is missing"; exit 1
-          else
-            # For example a push by Dependabot, which gets no secrets.
-            echo "::warning::Secret SIGNPATH_API_TOKEN is missing - no signature in this dry run"
-          fi
-          policy=test-signing
-          [ "$PUBLISH" != true ] || policy=release-signing
-          {
-            echo "signed=$signed"
-            echo "policy=$policy"
-            echo "version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
-          } >> "$GITHUB_OUTPUT"
-      - name: Signing request
-        if: steps.config.outputs.signed == 'true'
-        uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3.3
-        with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'VisualDocDir' }}
-          artifact-configuration-slug: windows-programs
-          signing-policy-slug: ${{ steps.config.outputs.policy }}
-          github-artifact-id: ${{ needs.packages.outputs.programs }}
-          parameters: |
-            version: "${{ steps.config.outputs.version }}"
-          wait-for-completion: true
-          wait-for-completion-timeout-in-seconds: 18000
-          output-artifact-directory: signed
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: steps.config.outputs.signed == 'true'
-        with:
-          name: signed-programs
-          path: signed/
-          if-no-files-found: error
-          retention-days: 7
 
   linux-app:
     name: Standalone app for Linux (Tauri, WebKitGTK)
@@ -238,7 +151,7 @@ jobs:
     name: VSIX and standalone package (Windows)
     permissions:
       contents: read # checkout
-    needs: [packages, signpath]
+    needs: packages
     runs-on: windows-2022
     timeout-minutes: 30
     steps:
@@ -253,20 +166,7 @@ jobs:
         if: github.ref_type != 'tag' && !inputs.publish
         shell: pwsh
         run: tools/release/sign-packages.test.ps1 unsigned
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: needs.signpath.outputs.signed == 'true'
-        with:
-          name: signed-programs
-          path: signed-programs
-      - name: Signed packages (programs from SignPath)
-        if: needs.signpath.outputs.signed == 'true'
-        shell: pwsh
-        env:
-          # The certificate of the policy test-signing is not trusted.
-          WINDOWS_CERT_ALLOW_UNTRUSTED: ${{ (github.ref_type == 'tag' || inputs.publish) && '0' || '1' }}
-        run: tools/release/sign-packages.ps1 unsigned release -Programs signed-programs
       - name: Signed packages (if the certificate is set)
-        if: needs.signpath.outputs.signed != 'true'
         shell: pwsh
         env:
           WINDOWS_CERT_PFX: ${{ secrets.WINDOWS_CERT_PFX }}

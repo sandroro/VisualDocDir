@@ -38,7 +38,7 @@ in
         };
         vdd-lsp-windows = crate windows {
           pname = "vdd-lsp-windows";
-          cargoBuildFlags = [ "-p" "vdd-lsp" "--features" "vdd-lsp/resources" ];
+          cargoBuildFlags = [ "-p" "vdd-lsp" ];
         };
         vdd-app-windows = crate windows {
           pname = "vdd-app-windows";

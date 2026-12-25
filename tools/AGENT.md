@@ -275,14 +275,7 @@ Applies to builds (`editors/vscode/src/build.ts`), imports (`importer.ts`,
   Windows first, and waits until each is public: "Published" of `vsce` and `ovsx`
   only means uploaded (26.1.1: only alpine-x64 appeared). `node tools/release/stores.mjs
   check <version>` shows what users can install. Dry run: `verify-pat` only. Missing secret → warning, store skipped.
-- Signing by SignPath ([CODE_SIGNING.md](../CODE_SIGNING.md)): job `signpath`,
-  on with the variable `SIGNPATH_ORGANIZATION_ID`; sends only our two programs
-  and `sign-packages.ps1 -Programs` puts them into the packages. The job always
-  runs and decides in its steps – a skipped job would skip the release too.
-  Untested against SignPath itself until the project is accepted. SignPath
-  wants product name and version in each program: `vdd-lsp.exe` has them only
-  with the feature `vdd-lsp/resources` (Nix build), which needs `windres`.
-- Signing with a PFX: `tools/release/sign.ps1` (Authenticode via
+- Signing: `tools/release/sign.ps1` (Authenticode via
   `Set-AuthenticodeSignature`) loads the PFX from the secrets
   `WINDOWS_CERT_PFX` (base64) / `WINDOWS_CERT_PASSWORD` in memory only;
   without them it warns and the release is unsigned. Test locally with a
