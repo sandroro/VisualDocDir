@@ -15,7 +15,7 @@ fn repo() -> PathBuf {
 /// Extensions the `object` rule of DocDir's `default.do` reads, in its order:
 /// the loop `for ext in plantuml …; do` (since 1.2.0), else each `"$2.dot"`.
 fn docdir_formats(script: &str) -> Vec<String> {
-    let list = regex::Regex::new(r"(?m)^\s*for ext in ([a-z0-9 ]+); do$").unwrap();
+    let list = regex::Regex::new(r"(?m)^\s*for ext in ([a-z0-9 ]+); do\r?$").unwrap();
     if let Some(c) = list.captures(script) {
         return c[1].split_whitespace().map(String::from).collect();
     }
@@ -54,6 +54,8 @@ fn a_new_format_in_docdir_is_noticed() {
     assert_eq!(docdir_formats(script), ["plantuml", "mermaid"]);
     let script = "function object {\n  for ext in plantuml mermaid new; do\n    if [ -f \"$2.$ext\" ]; then\n      break\n    fi\n  done\n  plantuml \"$2.plantuml\"\n}\n";
     assert_eq!(docdir_formats(script), ["plantuml", "mermaid", "new"]);
+    // Windows checks the submodule out with CRLF.
+    assert_eq!(docdir_formats(&script.replace('\n', "\r\n")), ["plantuml", "mermaid", "new"]);
 }
 
 #[test]
