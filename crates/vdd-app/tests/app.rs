@@ -182,6 +182,13 @@ fn server_lets_only_the_app_window_in() {
     let out: Vec<Value> = serde_json::from_slice(&r.body).unwrap();
     assert_eq!(out[0]["type"], "load");
 
+    // The program log names Git, which the editor asked for the state (PLT-011).
+    let r = s.respond(&request("GET", "/programs", &ok, ""));
+    let page = String::from_utf8(r.body).unwrap();
+    assert!(page.contains("<code>git ") && page.contains("/log.js"), "{page}");
+    assert_eq!(s.respond(&request("GET", "/programs", &[("host", &hostname)], "")).status, 403);
+    assert_eq!(s.respond(&request("GET", "/log.js", &ok, "")).status, 200);
+
     // Files: only the bundle and the workspace, with a sandbox CSP.
     assert_eq!(s.respond(&request("GET", "/media/editor.js", &ok, "")).status, 200);
     assert_eq!(s.respond(&request("GET", "/media/source.js", &ok, "")).status, 200);

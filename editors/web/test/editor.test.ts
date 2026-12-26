@@ -2179,3 +2179,33 @@ test('comparison: an element changed meanwhile is not overwritten (COL-004)', as
   assert.equal(doc.querySelector('.vdd-compare textarea').value, 'Meins');
   w.close();
 });
+
+test('comparison: many reports of changes start one comparison at a time (COL-004)', async () => {
+  const { w, doc, press, receive, model, rpcs, diff } = compareEditor();
+  press('g', { altKey: true });
+  await sleep(20);
+  const count = () => rpcs('vdd/docDiff').length;
+  assert.equal(count(), 1);
+  const card = doc.querySelector('.vdd-compare-card');
+  // As if the window got the focus again and again.
+  for (let i = 0; i < 20; i++) receive({ type: 'update', model });
+  await sleep(50);
+  assert.equal(count(), 3, 'the running one and one more');
+  assert.equal(doc.querySelector('.vdd-compare-card'), card, 'same result: not drawn again');
+  // A real change is shown.
+  diff.documents[0].elements.pop();
+  receive({ type: 'update', model });
+  await sleep(20);
+  assert.equal(doc.querySelectorAll('.vdd-compare-card').length, 1);
+  // Closed: nothing more is asked.
+  receive({ type: 'update', model });
+  press('Escape');
+  receive({ type: 'update', model });
+  await sleep(30);
+  const closed = count();
+  receive({ type: 'update', model });
+  await sleep(30);
+  assert.equal(count(), closed);
+  assert.equal(doc.querySelector('.vdd-compare'), null);
+  w.close();
+});

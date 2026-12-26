@@ -151,6 +151,11 @@ editors), `vdd-app` (standalone app, PLT-004). See the root [AGENT.md](../AGENT.
   options), `Cmd` strips proxy variables. `set_offline` is global – unit
   tests in the lib must not toggle it (tests run in parallel); use the
   separate binary `tests/proc_guard.rs`.
+- `proc` hides the console window on Windows for every program whose output
+  is redirected or read (PLT-011) and logs each start in `proc_log.rs` (page
+  `/programs` of the app). The app has no console: a visible one takes the
+  focus, and getting it back makes the page send `refresh`. So nothing that
+  answers `refresh` or `update` may pile up requests.
 - `proc::isolate_network` (Linux: `unshare` user + net namespace, `lo` up)
   must run while the process is single-threaded – before Tauri, the HTTP
   server or the LSP connection start threads. `vdd-lsp --isolated <prog>`

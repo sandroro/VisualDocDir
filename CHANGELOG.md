@@ -6,6 +6,8 @@ Alle Komponenten (Rust-Crates, VS-Code-Extension, Web-Editor) tragen dieselbe Ve
 
 - Dokumentation zwischen zwei Git-Ständen vergleichen (COL-004, #37): „Dokument → Änderungen vergleichen…“ (Alt+G) zeigt je Element, was zwischen zwei Commits, Tags, Branches, Tagen oder dem Arbeitsstand neu, gelöscht, geändert, umbenannt oder verschoben ist. Die Darstellung ist umschaltbar: fortlaufend mit markierten Wörtern oder alt und neu nebeneinander, formatiert oder als Quelltext; die Wahl bleibt gespeichert. Der Arbeitsstand lässt sich im Vergleich bearbeiten, der alte Inhalt eines Elements übernehmen, beides mit Strg+Z rückgängig machen. Der Vergleich lässt sich als HTML-Bericht speichern. „Änderungen seit letztem Commit…“ und „vergleichen“ im Verlauf öffnen dieselbe Ansicht statt der bisherigen Zeilenliste.
 - Vergleich auf der Kommandozeile (COL-004): `vdd diff <von>[..<bis>] <Pfad>…` und `vdd diff --since <Datum> [--until <Datum>] <Pfad>…` geben dasselbe als Text, Markdown oder JSON aus.
+- Windows (PLT-011): Git öffnete beim Vergleich zweier Stände, beim Traceability-Diff und beim Umbenennen in der Standalone-Anwendung Konsolenfenster. Externe Programme laufen jetzt ohne Fenster.
+- Standalone-Anwendung (PLT-011): „Programm-Protokoll“ in der Leiste des Editors und auf der Startseite zeigt in einem eigenen Fenster, welche externen Programme VisualDocDir ausgeführt hat, mit Dauer und Fehlermeldung. Zugangsdaten sind ausgeblendet.
 - VS Code: Anfragen warten, bis gerade getippter Text gespeichert ist. Bisher konnte eine Operation direkt nach dem Tippen noch den alten Text verwenden.
 
 ## 26.3.1 – 2026-12-26

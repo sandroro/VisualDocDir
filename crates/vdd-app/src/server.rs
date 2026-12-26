@@ -17,6 +17,8 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
+use vdd_core::proc_log::End;
+
 use crate::host::{edit_url, Host};
 
 /// The page script: connects the editor (`window.vddHost`) with the server.
@@ -60,6 +62,7 @@ button.primary { background: var(--btn); color: #fff; border: 1px solid var(--bt
 
 /// Script of the start page: folder dialogs, proposed directory names.
 const START_JS: &str = include_str!("start.js");
+const LOG_JS: &str = include_str!("log.js");
 
 /// Folder dialog of the shell: (title, start folder) → chosen folder.
 pub type Picker = Box<dyn Fn(&str, &Path) -> Option<PathBuf> + Send + Sync>;
@@ -403,6 +406,7 @@ impl Server {
                 Response::json(&json!({ "path": picked }))
             }
             ("GET", "/build-log") => self.build_log_page(req),
+            ("GET", "/programs") => self.programs_page(),
             ("GET", "/imports") => self.imports_page(req),
             ("POST", "/import-setup") => {
                 let form = parse_query(&String::from_utf8_lossy(&req.body));
@@ -458,6 +462,7 @@ impl Server {
                 let _ = host.settings.save();
                 Response::new(200, "text/plain", "ok")
             }
+            ("GET", "/log.js") => Response::new(200, "text/javascript; charset=utf-8", LOG_JS),
             ("GET", "/start.js") => Response::new(200, "text/javascript; charset=utf-8", START_JS),
             ("GET", "/edit") => self.editor_page(req),
             ("POST", "/msg") => {
@@ -571,6 +576,39 @@ impl Server {
             html_escape(&job.log)
         );
         Self::page(&format!("{} – {}", job.alias, t("Build log", "Build-Protokoll")), &lang, &theme, &format!("{refresh}<style>{START_CSS}{LOG_CSS}</style>"), &body)
+    }
+
+    /// External programs started last (PLT-011), newest first; `log.js` keeps it up to date.
+    fn programs_page(&self) -> Response {
+        let (lang, theme) = {
+            let host = self.host.lock().unwrap();
+            (host.settings.lang(), host.settings.theme.clone())
+        };
+        let de = lang.starts_with("de");
+        let t = |en: &str, german: &str| if de { german.to_string() } else { en.to_string() };
+        let mut rows = String::new();
+        for e in vdd_core::proc_log::entries().iter().rev() {
+            let ms = e.started.duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or_default();
+            let (class, end) = match &e.end {
+                End::Started => ("", t("started", "gestartet")),
+                End::Exited { code: Some(0), took, .. } => ("", format!("{} ms", took.as_millis())),
+                End::Exited { code, took, message } => ("other", format!("{} ms · {} {} {message}", took.as_millis(), t("exit code", "Exit-Code"), code.map_or("–".into(), |c| c.to_string()))),
+                End::Failed(m) => ("failed", m.clone()),
+            };
+            let dir = e.dir.as_ref().map(|d| d.to_string_lossy().into_owned()).unwrap_or_default();
+            rows.push_str(&format!("<tr class=\"{class}\"><td><time data-ms=\"{ms}\"></time></td><td title=\"{}\"><code>{}</code></td><td>{}</td></tr>\n", html_escape(&dir), html_escape(&e.command), html_escape(end.trim())));
+        }
+        let title = t("Program log", "Programm-Protokoll");
+        let body = format!(
+            "<main class=\"vdd-log\">{}<h1>{title}</h1><p class=\"folder\">{}</p><p><label><input type=\"checkbox\" id=\"follow\" checked> {}</label></p><table class=\"programs\"><thead><tr><th>{}</th><th>{}</th><th>{}</th></tr></thead><tbody id=\"log\">\n{rows}</tbody></table></main>\n<script src=\"/log.js\"></script>",
+            crate::theme::corner(&theme, de),
+            t("External programs such as Git that VisualDocDir started since its start, newest first, at most 500. Nothing is stored; secrets are masked.", "Externe Programme wie Git, die VisualDocDir seit dem Start ausgeführt hat, neueste zuerst, höchstens 500. Nichts wird gespeichert, Zugangsdaten sind ausgeblendet."),
+            t("Update automatically", "Automatisch aktualisieren"),
+            t("Time", "Zeit"),
+            t("Program", "Programm"),
+            t("Result", "Ergebnis"),
+        );
+        Self::page(&format!("{title} – VisualDocDir"), &lang, &theme, &format!("<style>{START_CSS}{LOG_CSS}</style>"), &body)
     }
 
     /// Imports: frames in the collections with connection, credentials and
@@ -918,7 +956,7 @@ impl Server {
         );
         let open_new = if docs.is_empty() { " open" } else { "" };
         let body = format!(
-            "<main class=\"vdd-start\">\n{}\n<h1>VisualDocDir</h1>\n<p class=\"folder\">{}: <code>{}</code></p>\n{notice}<h2>{}</h2>\n<ul class=\"docs\">\n{list}</ul>\n<details{open_new}><summary>{}</summary>\n{new_doc}\n</details>\n<details><summary>{}</summary>\n{new_coll}\n</details>\n<p class=\"imports-link\"><a href=\"/imports\">{}</a></p>\n<h2>{}</h2>\n<form method=\"post\" action=\"/open\" class=\"open\" id=\"open-form\"><input id=\"open-folder\" name=\"folder\" placeholder=\"{}\" size=\"60\">{}<button class=\"primary\">{}</button></form>\n{}\n<p class=\"about\">VisualDocDir {} · GPL-3.0-or-later</p>\n</main>\n<script src=\"/start.js\"></script>",
+            "<main class=\"vdd-start\">\n{}\n<h1>VisualDocDir</h1>\n<p class=\"folder\">{}: <code>{}</code></p>\n{notice}<h2>{}</h2>\n<ul class=\"docs\">\n{list}</ul>\n<details{open_new}><summary>{}</summary>\n{new_doc}\n</details>\n<details><summary>{}</summary>\n{new_coll}\n</details>\n<p class=\"imports-link\"><a href=\"/imports\">{}</a></p>\n<h2>{}</h2>\n<form method=\"post\" action=\"/open\" class=\"open\" id=\"open-form\"><input id=\"open-folder\" name=\"folder\" placeholder=\"{}\" size=\"60\">{}<button class=\"primary\">{}</button></form>\n{}\n<p class=\"about\">VisualDocDir {} · GPL-3.0-or-later · <a href=\"/programs\" target=\"_blank\">{}</a></p>\n</main>\n<script src=\"/start.js\"></script>",
             crate::theme::corner(&theme, de),
             t("Folder", "Ordner"),
             html_escape(&folders.join(", ")),
@@ -932,6 +970,7 @@ impl Server {
             t("Open", "Öffnen"),
             if recent.is_empty() { String::new() } else { format!("<h3>{}</h3>\n<div class=\"recent\">{recent}</div>", t("Recently opened", "Zuletzt geöffnet")) },
             env!("CARGO_PKG_VERSION"),
+            t("Program log", "Programm-Protokoll"),
         );
         Self::page("VisualDocDir", &lang, &theme, &format!("<style>{START_CSS}</style>"), &body)
     }
@@ -949,9 +988,10 @@ impl Server {
         let doc_dir = host.state.document(&doc).map(|m| m.dir).unwrap_or_default();
         let head = format!("<meta name=\"vdd-session\" content=\"{sid}\">\n<link rel=\"stylesheet\" href=\"/media/editor.css\">\n<style>{APP_CSS}</style>");
         let body = format!(
-            "<nav class=\"vdd-app-bar\"><a href=\"/\">◂ {back}</a><span class=\"vdd-app-title\">{}</span><span class=\"vdd-app-space\"></span><a href=\"/build-log?doc={}\" target=\"_blank\">{log}</a>{}</nav>\n<div id=\"header\"></div>\n<div id=\"editor\"></div>\n<script src=\"/app.js\"></script>\n<script src=\"/media/editor.js\"></script>",
+            "<nav class=\"vdd-app-bar\"><a href=\"/\">◂ {back}</a><span class=\"vdd-app-title\">{}</span><span class=\"vdd-app-space\"></span><a href=\"/build-log?doc={}\" target=\"_blank\">{log}</a><a href=\"/programs\" target=\"_blank\">{}</a>{}</nav>\n<div id=\"header\"></div>\n<div id=\"editor\"></div>\n<script src=\"/app.js\"></script>\n<script src=\"/media/editor.js\"></script>",
             html_escape(&name),
             html_escape(&url_encode(&doc_dir.to_string_lossy())),
+            if lang.starts_with("de") { "Programm-Protokoll" } else { "Program log" },
             crate::theme::switch(&theme, lang.starts_with("de"))
         );
         Self::page(&format!("{name} – VisualDocDir"), &lang, &theme, &head, &body)
@@ -999,6 +1039,13 @@ const LOG_CSS: &str = "
 .vdd-log { margin: 1rem 1.5rem; }
 .vdd-log h1 { font-size: 1.2rem; }
 pre { font: 0.8rem/1.35 ui-monospace, Consolas, monospace; white-space: pre-wrap; word-break: break-all; border: 1px solid var(--border); border-radius: 6px; padding: 0.6rem; }
+.programs { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+.programs th, .programs td { text-align: left; vertical-align: top; padding: 0.15rem 0.8rem 0.15rem 0; border-bottom: 1px solid var(--border); }
+.programs td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.programs td:last-child { width: 25%; }
+.programs code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.programs .other td:last-child { color: var(--muted); }
+.programs .failed td:last-child { color: var(--err); }
 ";
 
 /// Style of the app bar above the editor.

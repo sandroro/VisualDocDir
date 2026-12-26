@@ -190,7 +190,14 @@ class Comparison {
   private readonly hidden = new Set<Change>();
   private diff: DocDiff | null = null;
   private error = '';
-  private request = 0;
+  /** Whether the server compares; `again`: what is shown changed meanwhile. */
+  private busy = false;
+  private again = false;
+  private closed = false;
+  /** Result and settings drawn last; empty: draw in any case. */
+  private drawn = '';
+  /** Pictures of commits. */
+  private readonly objects = new Map<string, Promise<{ mime: string; data: string }>>();
   /** Pictures being loaded. */
   private pictures: Promise<unknown>[] = [];
   private cards: { e: Element; card: HTMLElement; entry: HTMLElement }[] = [];
@@ -258,7 +265,7 @@ class Comparison {
     window.removeEventListener('resize', this.onResize);
     document.documentElement.classList.remove('vdd-preview-open');
     this.overlay.remove();
-    this.request = -1;
+    this.closed = true;
     if (current === this) current = null;
   }
 
@@ -272,31 +279,50 @@ class Comparison {
   // ------------------------------------------------------------------- data
 
   private async load(): Promise<void> {
-    const mine = ++this.request;
+    // One at a time: a comparison starts several Git processes, and changes
+    // may be reported faster than they end.
+    this.again = this.busy;
+    if (this.busy) {
+      this.drawBar();
+      return;
+    }
+    this.busy = true;
     this.stale = false;
     this.main.setAttribute('aria-busy', 'true');
     this.drawBar();
-    if (!this.diff) this.main.replaceChildren(h('p', { class: 'vdd-hint' }, this.t('Comparing…', 'Vergleiche…')));
+    if (!this.diff) {
+      this.main.replaceChildren(h('p', { class: 'vdd-hint' }, this.t('Comparing…', 'Vergleiche…')));
+      this.drawn = '';
+    }
     const range = { from: this.from, to: this.to, mergeBase: this.mergeBase };
     const dir = this.scope === 'element' && this.o.element ? this.o.element.dir : this.ctx.model().dir;
+    let diff: DocDiff | null = null;
+    let error = '';
     try {
-      const diff = await rpc.call<DocDiff>('vdd/docDiff', { dir, scope: this.scope === 'all' ? 'all' : 'dir', range });
-      if (mine !== this.request) return;
-      this.diff = diff;
-      this.error = '';
+      diff = await rpc.call<DocDiff>('vdd/docDiff', { dir, scope: this.scope === 'all' ? 'all' : 'dir', range });
     } catch (e) {
-      if (mine !== this.request) return;
-      this.diff = null;
-      this.error = (e as Error).message;
+      error = (e as Error).message;
     }
+    this.busy = false;
+    if (this.closed) return;
+    // Outdated already: what is shown stays until the next result.
+    if (this.again) return this.load();
+    this.diff = diff;
+    this.error = error;
     this.main.removeAttribute('aria-busy');
     // An editor opened while waiting keeps its element.
     if (this.editing) this.stale = true;
-    else this.draw();
+    // Nothing new: selection and position stay.
+    else if (this.drawn !== this.result()) this.draw();
+  }
+
+  private result(): string {
+    return JSON.stringify([this.diff, this.error]);
   }
 
   changed(): void {
     if (this.editing) this.stale = true;
+    else if (this.busy) this.again = true;
     else void this.load();
   }
 
@@ -536,6 +562,7 @@ class Comparison {
     const { t, diff } = this;
     const top = this.main.scrollTop;
     this.wasSplit = this.split;
+    this.drawn = this.result();
     this.drawBar();
     this.drawInfo();
     this.cards = [];
@@ -789,7 +816,19 @@ class Comparison {
 
   private load64(b: Body, place: Place, side: 'old' | 'new'): Promise<{ mime: string; data: string }> {
     const s = this.diff![side === 'old' ? 'from' : 'to'];
-    return rpc.call('vdd/diffObject', { dir: this.ctx.model().dir, commit: s.worktree ? null : s.commit, path: `${place.path}/${b.file}` });
+    const commit = s.worktree ? null : s.commit;
+    const path = `${place.path}/${b.file}`;
+    const read = () => rpc.call<{ mime: string; data: string }>('vdd/diffObject', { dir: this.ctx.model().dir, commit, path });
+    if (!commit) return read();
+    // A commit never changes: redrawing needs no Git.
+    const id = `${commit}:${path}`;
+    let object = this.objects.get(id);
+    if (!object) {
+      object = read();
+      this.objects.set(id, object);
+      object.catch(() => this.objects.delete(id));
+    }
+    return object;
   }
 
   // ----------------------------------------------------------------- editing
@@ -824,8 +863,8 @@ class Comparison {
   private cancel(): void {
     this.editing?.editor.destroy();
     this.editing = null;
+    this.draw();
     if (this.stale) void this.load();
-    else this.draw();
     this.overlay.focus();
   }
 
@@ -847,6 +886,7 @@ class Comparison {
     if (!(await this.execute([[join(f.dir, editing.e.newBody!.file), text]]))) return false;
     editing.editor.destroy();
     if (this.editing === editing) this.editing = null;
+    this.drawn = '';
     this.overlay.focus();
     void this.load();
     return true;

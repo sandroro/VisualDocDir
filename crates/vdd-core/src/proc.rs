@@ -33,6 +33,9 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Output, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Instant;
+
+use crate::proc_log::{self, End};
 
 static OFFLINE: AtomicBool = AtomicBool::new(false);
 
@@ -165,7 +168,15 @@ impl Cmd {
         self
     }
 
-    /// No console window on Windows (child processes of the GUI app).
+    /// Whether the program shows nothing in a console: then Windows must not
+    /// open one. The GUI app has none, so each program would get a new window,
+    /// which also takes the focus from the app.
+    #[cfg(any(windows, test))]
+    fn windowless(&self) -> bool {
+        self.hidden || self.stdout.is_some()
+    }
+
+    /// No console window on Windows, although the output is not redirected.
     pub fn hidden(&mut self) -> &mut Cmd {
         self.hidden = true;
         self
@@ -179,6 +190,8 @@ impl Cmd {
     /// The `std` command after the offline rules; an error if they refuse it.
     fn build(&mut self) -> io::Result<Command> {
         let args = check(&self.program, &self.args, self.net, offline()).map_err(refused)?;
+        #[cfg(windows)]
+        let windowless = self.windowless();
         #[cfg(target_os = "linux")]
         let relay = self.net == Net::Import && linux::relay_ready();
         #[cfg(not(target_os = "linux"))]
@@ -222,7 +235,7 @@ impl Cmd {
             c.stderr(s);
         }
         #[cfg(windows)]
-        if self.hidden {
+        if windowless {
             use std::os::windows::process::CommandExt;
             const CREATE_NO_WINDOW: u32 = 0x0800_0000;
             c.creation_flags(CREATE_NO_WINDOW);
@@ -231,15 +244,44 @@ impl Cmd {
     }
 
     pub fn spawn(&mut self) -> io::Result<Child> {
-        self.build()?.spawn()
+        let seq = self.log();
+        self.build().and_then(|mut c| c.spawn()).inspect_err(|e| proc_log::ended(seq, End::Failed(e.to_string())))
+    }
+
+    fn log(&self) -> u64 {
+        proc_log::started(&self.program, &self.args, self.cwd.clone())
     }
 
     pub fn output(&mut self) -> io::Result<Output> {
-        self.build()?.output()
+        // The output is read here, never shown.
+        self.hidden = true;
+        let (seq, start) = (self.log(), Instant::now());
+        let r = self.build().and_then(|mut c| c.output());
+        proc_log::ended(
+            seq,
+            match &r {
+                Ok(o) => {
+                    let error = String::from_utf8_lossy(&o.stderr);
+                    let message = if o.status.success() { "" } else { error.lines().find(|l| !l.trim().is_empty()).unwrap_or("") };
+                    End::Exited { code: o.status.code(), took: start.elapsed(), message: proc_log::mask(message) }
+                }
+                Err(e) => End::Failed(e.to_string()),
+            },
+        );
+        r
     }
 
     pub fn status(&mut self) -> io::Result<ExitStatus> {
-        self.build()?.status()
+        let (seq, start) = (self.log(), Instant::now());
+        let r = self.build().and_then(|mut c| c.status());
+        proc_log::ended(
+            seq,
+            match &r {
+                Ok(s) => End::Exited { code: s.code(), took: start.elapsed(), message: String::new() },
+                Err(e) => End::Failed(e.to_string()),
+            },
+        );
+        r
     }
 
     /// Replaces the current process with the program (Unix; launcher of
@@ -802,6 +844,17 @@ mod tests {
     fn run(program: &str, args: &[&str]) -> Result<Vec<String>, String> {
         let a: Vec<OsString> = args.iter().map(OsString::from).collect();
         check(OsStr::new(program), &a, Net::Local, true).map(|v| v.iter().map(|x| x.to_string_lossy().to_string()).collect())
+    }
+
+    /// Without a console of its own (Windows app) every other program would
+    /// open a window.
+    #[test]
+    fn programs_with_redirected_output_open_no_console() {
+        assert!(!local("git").windowless(), "the console of `vdd` stays usable");
+        assert!(local("git").stdout(Stdio::null()).windowless());
+        let mut c = local("git");
+        c.arg("--version").output().unwrap();
+        assert!(c.windowless());
     }
 
     #[test]

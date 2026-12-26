@@ -951,7 +951,8 @@ impl Lineage {
 // ------------------------------------------------------------------- entry
 
 /// The repository of `path` and the path inside it; `path` need not exist
-/// (any more).
+/// (any more). The repository is spelled as in `path`: Git resolves links and
+/// short names (`RUNNER~1`), and unsaved contents would not be found then.
 fn locate(path: &Path) -> Result<(PathBuf, String), String> {
     let mut dir = std::path::absolute(path).map_err(|e| e.to_string())?;
     let mut rest: Vec<String> = Vec::new();
@@ -963,9 +964,15 @@ fn locate(path: &Path) -> Result<(PathBuf, String), String> {
     let no_repo = |_| format!("not in a Git repository: {}", path.display());
     let top = PathBuf::from(line(&dir, &["rev-parse", "--show-toplevel"]).map_err(no_repo)?);
     let prefix = line(&dir, &["rev-parse", "--show-prefix"]).map_err(no_repo)?;
+    let depth = prefix.split('/').filter(|p| !p.is_empty()).count();
+    let spelled = dir.ancestors().nth(depth).filter(|a| same_dir(a, &top)).map(Path::to_path_buf);
     let mut parts: Vec<&str> = prefix.split('/').filter(|p| !p.is_empty()).collect();
     parts.extend(rest.iter().map(String::as_str));
-    Ok((top, parts.join("/")))
+    Ok((spelled.unwrap_or(top), parts.join("/")))
+}
+
+fn same_dir(a: &Path, b: &Path) -> bool {
+    matches!((a.canonicalize(), b.canonicalize()), (Ok(a), Ok(b)) if a == b)
 }
 
 /// Compares the documents, or a section of one, at `paths` (COL-004).
@@ -975,7 +982,7 @@ pub fn diff(paths: &[PathBuf], range: &Range, context: Option<&Workspace>, opts:
     let mut targets = Vec::new();
     for p in paths {
         let (t, rel) = locate(p)?;
-        if top.get_or_insert_with(|| t.clone()) != &t {
+        if !same_dir(top.get_or_insert_with(|| t.clone()), &t) {
             return Err("the documents are in different Git repositories".into());
         }
         targets.push(rel);

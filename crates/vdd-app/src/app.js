@@ -82,6 +82,7 @@
   // Changes outside the app (Git, other editors) when the window gets the focus.
   // Pending text edits are saved when the window loses the focus (as in VS Code).
   let blurred = false;
+  let refreshing = false;
   window.addEventListener('blur', () => {
     blurred = true;
     listener({ type: 'flush' });
@@ -89,6 +90,12 @@
   window.addEventListener('focus', () => {
     if (!blurred) return;
     blurred = false;
+    // One is enough however often the window gets the focus meanwhile.
+    if (refreshing) return;
+    refreshing = true;
+    queue = queue.then(() => {
+      refreshing = false;
+    });
     send({ type: 'refresh' });
   });
   // The app ends a while after its last window is closed.

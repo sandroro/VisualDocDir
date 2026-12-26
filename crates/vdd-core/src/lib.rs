@@ -20,6 +20,7 @@ pub mod naming;
 pub mod numbering;
 pub mod ops;
 pub mod proc;
+pub mod proc_log;
 pub mod objects;
 pub mod promote;
 pub mod revisions;

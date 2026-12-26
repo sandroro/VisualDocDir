@@ -327,3 +327,22 @@ fn unsaved_contents_and_old_objects() {
         assert!(object_at(&r.join("doc"), None, bad).unwrap_err().contains("not an object file"), "{bad}");
     }
 }
+
+/// The path of the caller counts, not Git's (links here, short names and
+/// `\\\\?\\` on Windows): unsaved contents are found.
+#[cfg(unix)]
+#[test]
+fn repository_spelled_differently() {
+    let r = fixture("spelled");
+    let link = std::env::temp_dir().join(format!("vdd-doc-diff-link-{}", std::process::id()));
+    let _ = fs::remove_file(&link);
+    std::os::unix::fs::symlink(&*r, &link).unwrap();
+    let file = link.join("doc/Doc/20_K2/text.md");
+    let opts = DiffOptions { overlay: [(file.clone(), "# Ungespeichert\n".to_string())].into(), ..Default::default() };
+    let d = diff(&[link.join("doc"), r.join("doc/Doc")], &Range::parse("base"), None, &opts);
+    fs::remove_file(&link).unwrap();
+    let d = d.unwrap();
+    let e = elements(&d)[0];
+    assert_eq!(e.new_body.as_ref().unwrap().text.as_deref(), Some("# Ungespeichert\n"));
+    assert_eq!(e.new.as_ref().unwrap().dir.as_deref(), file.parent());
+}

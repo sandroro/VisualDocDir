@@ -71,6 +71,8 @@ Die Einstellungen – Sprache, Darstellung (`theme`: `system`, `light` oder `dar
 
 **Heller und dunkler Modus.** Der Umschalter „Hell / Dunkel / System“ steht auf jeder Seite oben rechts: auf der Startseite, bei den Importen und im Build-Protokoll sowie in der Leiste des visuellen Editors und des Quelltext-Editors. Sie gilt sofort in allen offenen Fenstern und bleibt gespeichert; „System“ (Vorgabe) folgt dem Betriebssystem. Bilder und Diagramme behalten im dunklen Modus einen weißen Hintergrund. HTML-Export, Ausdruck und die mit DocDir gebaute Ansicht bleiben, wie sie sind.
 
+**Programm-Protokoll.** VisualDocDir führt im Hintergrund Programme wie Git aus. „Programm-Protokoll“ in der Leiste des visuellen Editors und unten auf der Startseite zeigt sie in einem eigenen Fenster: Zeit, Befehlszeile, Dauer und bei Fehlern Exit-Code und Meldung; der Ordner steht im Tooltip der Befehlszeile. Es enthält die letzten 500 Aufrufe seit dem Start und wird nicht gespeichert; Zugangsdaten sind ausgeblendet. Ein Exit-Code ist nicht immer ein Fehler: Git beantwortet damit auch Fragen, etwa ob es einen Branch gibt.
+
 ## Sicherheit
 
 Der Editor spricht mit dem Programm über einen Server, der nur auf `127.0.0.1` lauscht. Zugang hat nur das Fenster, das das Programm selbst öffnet (zufälliges Token beim Start, Cookie, Prüfung von Host und Origin); mehrere gleichzeitig gestartete Instanzen stören sich nicht. Das Fenster navigiert nur innerhalb dieses Servers, fremde Links öffnen im Standardbrowser (im Offline-Modus nicht). Ausgeliefert werden nur der Editor, Dateien des geöffneten Ordners und gebaute DocDir-Ansichten (abgeschottet, ohne Zugriff auf den Editor). Das Programm endet mit dem letzten Fenster (im Browser-Modus etwa anderthalb Minuten danach).

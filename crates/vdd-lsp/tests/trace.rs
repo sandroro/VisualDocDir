@@ -107,7 +107,7 @@ fn compare_git_states() {
     let d = compare(json!({ "rev": "HEAD" }), json!("worktree")).unwrap();
     let e = &d["documents"][0]["elements"][0];
     assert_eq!(e["newBody"]["text"], "Nicht gespeichert\n", "{d}");
-    assert_eq!(e["new"]["dir"], json!(imp));
+    assert_eq!(vdd_core::path_key(Path::new(e["new"]["dir"].as_str().unwrap())), vdd_core::path_key(&imp));
     assert_eq!(d["to"]["worktree"], true);
 
     let error = |r: Result<serde_json::Value, (i32, String)>| r.unwrap_err().1;
