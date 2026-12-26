@@ -1736,7 +1736,6 @@ host.onMessage((msg) => {
     case 'update':
       update(msg.model);
       features.refreshPreview();
-      compare.refreshCompare();
       if (msg.focus) focusFragment(msg.focus);
       break;
     case 'focus': {

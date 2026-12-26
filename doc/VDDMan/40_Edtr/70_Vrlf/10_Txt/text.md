@@ -8,6 +8,7 @@ Neue und geänderte Elemente sind am Rand und in der Gliederung farbig markiert 
 - Links stehen die geänderten Elemente: neu (`+`), gelöscht (`−`), geändert (`±`) oder nur verschoben oder umbenannt (`↷`). Ein Klick springt zum Element, F7 und Umschalt+F7 zur nächsten und vorherigen Änderung. Die Schaltflächen über der Liste blenden Arten von Änderungen aus, z. B. Kommentare.
 - **Fortlaufend** zeigt einen Text mit markierten Einfügungen und Löschungen, **Nebeneinander** den alten Stand links und den neuen rechts. **Formatiert** und **Quelltext** wechseln die Darstellung des Textes. Die Wahl bleibt gespeichert; in schmalen Fenstern gilt immer „Fortlaufend“.
 - Ist „Bis“ der Arbeitsstand, lässt er sich hier bearbeiten: mit „Bearbeiten“ oder nebeneinander mit einem Klick in den rechten Text. Strg+Enter speichert, Esc bricht ab. „← Alten Stand übernehmen“ ersetzt den Inhalt eines Elements durch den alten. Strg+Z nimmt beides zurück. Ist „Bis“ ein Commit, ist der Vergleich schreibgeschützt.
+- Der Vergleich ist eine Momentaufnahme; über der Liste steht, von wann. Neu verglichen wird nach einer Auswahl anderer Stände, nach einer Änderung im Vergleich und mit „⟳“, nicht von selbst.
 - „Im Editor öffnen“ springt zum Element im Dokument. „Bericht speichern…“ schreibt das Angezeigte als eigenständige HTML-Datei.
 
 Importierte und vom Build generierte Inhalte liegen nicht in Git; der Vergleich nennt sie als nicht verglichen.

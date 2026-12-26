@@ -2,7 +2,8 @@
 // elements at the left, their contents at the right – in one text with
 // marked insertions and deletions, or old and new side by side. If the newer
 // state is the working tree, it can be edited here. The language server
-// computes the comparison (`vdd/docDiff`, vdd-core `doc_diff.rs`).
+// computes the comparison (`vdd/docDiff`, vdd-core `doc_diff.rs`). It is a
+// snapshot: only the user's own actions here compare again.
 //
 // dd:urn:uuid:6e55f345-6317-4223-acd1-3498618469a7?rel=implement
 
@@ -166,11 +167,6 @@ export function isOpen(): boolean {
   return !!current;
 }
 
-/** The document changed: compares again. */
-export function refreshCompare(): void {
-  current?.changed();
-}
-
 /** Runs an action of the shortcut table; the document behind gets none. */
 export function compareAction(id: string): void {
   current?.action(id);
@@ -190,12 +186,10 @@ class Comparison {
   private readonly hidden = new Set<Change>();
   private diff: DocDiff | null = null;
   private error = '';
-  /** Whether the server compares; `again`: what is shown changed meanwhile. */
+  /** Whether the server compares; `again`: other states were chosen meanwhile. */
   private busy = false;
   private again = false;
   private closed = false;
-  /** Result and settings drawn last; empty: draw in any case. */
-  private drawn = '';
   /** Pictures of commits. */
   private readonly objects = new Map<string, Promise<{ mime: string; data: string }>>();
   /** Pictures being loaded. */
@@ -203,8 +197,8 @@ class Comparison {
   private cards: { e: Element; card: HTMLElement; entry: HTMLElement }[] = [];
   private at = -1;
   private editing: { e: Element; editor: TextEditor; base: string } | null = null;
-  /** Changes arrived while an element was being edited. */
-  private stale = false;
+  /** When the shown comparison was made. */
+  private made = '';
   /** Changes made here that can be undone. */
   private undoable = 0;
   private refs: { tags: Ref[]; branches: Ref[]; commits: Ref[] } | null = null;
@@ -279,21 +273,16 @@ class Comparison {
   // ------------------------------------------------------------------- data
 
   private async load(): Promise<void> {
-    // One at a time: a comparison starts several Git processes, and changes
-    // may be reported faster than they end.
+    // One at a time: a comparison starts several Git processes.
     this.again = this.busy;
     if (this.busy) {
       this.drawBar();
       return;
     }
     this.busy = true;
-    this.stale = false;
     this.main.setAttribute('aria-busy', 'true');
     this.drawBar();
-    if (!this.diff) {
-      this.main.replaceChildren(h('p', { class: 'vdd-hint' }, this.t('Comparing…', 'Vergleiche…')));
-      this.drawn = '';
-    }
+    if (!this.diff) this.main.replaceChildren(h('p', { class: 'vdd-hint' }, this.t('Comparing…', 'Vergleiche…')));
     const range = { from: this.from, to: this.to, mergeBase: this.mergeBase };
     const dir = this.scope === 'element' && this.o.element ? this.o.element.dir : this.ctx.model().dir;
     let diff: DocDiff | null = null;
@@ -309,21 +298,10 @@ class Comparison {
     if (this.again) return this.load();
     this.diff = diff;
     this.error = error;
+    this.made = new Date().toLocaleTimeString(this.de ? 'de' : 'en');
     this.main.removeAttribute('aria-busy');
     // An editor opened while waiting keeps its element.
-    if (this.editing) this.stale = true;
-    // Nothing new: selection and position stay.
-    else if (this.drawn !== this.result()) this.draw();
-  }
-
-  private result(): string {
-    return JSON.stringify([this.diff, this.error]);
-  }
-
-  changed(): void {
-    if (this.editing) this.stale = true;
-    else if (this.busy) this.again = true;
-    else void this.load();
+    if (!this.editing) this.draw();
   }
 
   private choose(from: Point, to: Point): void {
@@ -405,7 +383,7 @@ class Comparison {
       '→',
       point('to'),
       scope,
-      this.button('⟳', () => void this.load(), { class: 'vdd-compare-reload', title: t('Compare again', 'Neu vergleichen'), 'aria-label': t('Compare again', 'Neu vergleichen') }),
+      this.button('⟳', () => void this.load(), { class: 'vdd-compare-reload', title: t('Compare again: the comparison is a snapshot', 'Neu vergleichen: Der Vergleich ist eine Momentaufnahme'), 'aria-label': t('Compare again', 'Neu vergleichen') }),
       h('span', { class: 'vdd-compare-space' }),
       toggle(
         t('Arrangement', 'Anordnung'),
@@ -436,7 +414,7 @@ class Comparison {
     this.info.replaceChildren();
     this.chips.replaceChildren();
     if (!diff) return;
-    this.info.append(h('span', {}, `${this.stateText(diff.from)}  →  ${this.stateText(diff.to)}`));
+    this.info.append(h('span', {}, `${this.stateText(diff.from)}  →  ${this.stateText(diff.to)}`), h('span', { class: 'vdd-hint vdd-compare-made' }, t(`compared at ${this.made}`, `verglichen um ${this.made}`)));
     if (diff.diverged) {
       const box = h('input', { type: 'checkbox' });
       box.checked = this.mergeBase;
@@ -562,7 +540,6 @@ class Comparison {
     const { t, diff } = this;
     const top = this.main.scrollTop;
     this.wasSplit = this.split;
-    this.drawn = this.result();
     this.drawBar();
     this.drawInfo();
     this.cards = [];
@@ -833,11 +810,25 @@ class Comparison {
 
   // ----------------------------------------------------------------- editing
 
+  /** Whether the element still has the text that is shown. */
+  private unchanged(f: DocFragment, text: string): boolean {
+    const now = f.content.kind === 'object' ? f.objectSource : f.source;
+    return (now ?? '').replace(/\r\n/g, '\n') === text;
+  }
+
+  /** The snapshot is outdated for an element about to be changed: compares again. */
+  private outdated(f: DocFragment, text: string | null | undefined): boolean {
+    if (text === null || text === undefined || this.unchanged(f, text)) return false;
+    toast(this.t('The element was changed meanwhile; compared again.', 'Das Element wurde inzwischen geändert; neu verglichen.'));
+    void this.load();
+    return true;
+  }
+
   private edit(e: Element, box: HTMLElement, at: Caret | null = null, y = 0): void {
     const { t } = this;
     const f = this.editable(e);
     const text = e.newBody?.text;
-    if (!f || text === null || text === undefined || !box.isConnected) return;
+    if (!f || text === null || text === undefined || !box.isConnected || this.outdated(f, text)) return;
     const formatted = !display.source && e.newBody!.file === 'text.md';
     const save = () => void this.save();
     const editor = formatted ? markdownEditor(text, this.links(text), save) : sourceEditor(text);
@@ -864,7 +855,6 @@ class Comparison {
     this.editing?.editor.destroy();
     this.editing = null;
     this.draw();
-    if (this.stale) void this.load();
     this.overlay.focus();
   }
 
@@ -878,15 +868,13 @@ class Comparison {
       return true;
     }
     const f = this.editable(editing.e);
-    const now = f?.content.kind === 'object' ? f.objectSource : f?.source;
-    if (!f || (now ?? '').replace(/\r\n/g, '\n') !== editing.base) {
+    if (!f || !this.unchanged(f, editing.base)) {
       toast(t('The element was changed elsewhere meanwhile. Copy your text and cancel.', 'Das Element wurde inzwischen an anderer Stelle geändert. Text kopieren und abbrechen.'), true);
       return false;
     }
     if (!(await this.execute([[join(f.dir, editing.e.newBody!.file), text]]))) return false;
     editing.editor.destroy();
     if (this.editing === editing) this.editing = null;
-    this.drawn = '';
     this.overlay.focus();
     void this.load();
     return true;
@@ -910,7 +898,7 @@ class Comparison {
     const { t } = this;
     const f = this.editable(e);
     const b = e.oldBody;
-    if (!f || !b || !e.old) return;
+    if (!f || !b || !e.old || this.outdated(f, e.newBody?.text)) return;
     const target = join(f.dir, b.file);
     const deletes = e.newBody && e.newBody.file !== b.file ? [join(f.dir, e.newBody.file)] : [];
     let ok = false;

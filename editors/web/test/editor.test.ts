@@ -2180,32 +2180,30 @@ test('comparison: an element changed meanwhile is not overwritten (COL-004)', as
   w.close();
 });
 
-test('comparison: many reports of changes start one comparison at a time (COL-004)', async () => {
-  const { w, doc, press, receive, model, rpcs, diff } = compareEditor();
+test('comparison: a snapshot, compared again only on request (COL-004)', async () => {
+  const { w, doc, sent, press, receive, model, rpcs } = compareEditor();
   press('g', { altKey: true });
   await sleep(20);
   const count = () => rpcs('vdd/docDiff').length;
-  assert.equal(count(), 1);
   const card = doc.querySelector('.vdd-compare-card');
-  // As if the window got the focus again and again.
-  for (let i = 0; i < 20; i++) receive({ type: 'update', model });
+  assert.match(doc.querySelector('.vdd-compare-made').textContent, /verglichen um \d/);
+  // The window gets the focus, files and Git state change elsewhere.
+  receive({ type: 'gitStatus', status: { fragments: { '/d/1': 'modified' }, deleted: [] } });
+  receive({ type: 'update', model: { ...model, fragments: model.fragments.map((f: any) => (f.alias === '1' ? { ...f, source: 'Von außen\n' } : f)) } });
   await sleep(50);
-  assert.equal(count(), 3, 'the running one and one more');
-  assert.equal(doc.querySelector('.vdd-compare-card'), card, 'same result: not drawn again');
-  // A real change is shown.
-  diff.documents[0].elements.pop();
-  receive({ type: 'update', model });
-  await sleep(20);
-  assert.equal(doc.querySelectorAll('.vdd-compare-card').length, 1);
-  // Closed: nothing more is asked.
-  receive({ type: 'update', model });
-  press('Escape');
-  receive({ type: 'update', model });
-  await sleep(30);
-  const closed = count();
-  receive({ type: 'update', model });
-  await sleep(30);
-  assert.equal(count(), closed);
-  assert.equal(doc.querySelector('.vdd-compare'), null);
+  assert.equal(count(), 1);
+  assert.equal(doc.querySelector('.vdd-compare-card'), card, 'not drawn again');
+  // Changing an outdated element would lose the other change: compared again instead.
+  doc.querySelector('.vdd-compare-restore').click();
+  await sleep(50);
+  assert.equal(sent.filter((s) => s.type === 'execute').length, 0);
+  assert.equal(count(), 2);
+  doc.querySelector('.vdd-compare-reload').click();
+  await sleep(50);
+  assert.equal(count(), 3);
+  // Several requests while one runs: one more, not one each.
+  for (let i = 0; i < 10; i++) doc.querySelector('.vdd-compare-reload').click();
+  await sleep(50);
+  assert.equal(count(), 5);
   w.close();
 });
