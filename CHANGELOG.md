@@ -2,6 +2,13 @@
 
 Alle Komponenten (Rust-Crates, VS-Code-Extension, Web-Editor) tragen dieselbe Version.
 
+## 26.3.1 – 2026-12-26
+
+Behebt die Veröffentlichung für Linux und Alpine in den Stores; das Programm ist unverändert gegenüber 26.3.0.
+
+- Release (NFR-007): Der Signierschritt beschädigte die Store-Pakete für Linux und Alpine, der VS Code Marketplace lehnte sie bei 26.3.0 ab. Pakete ohne Windows-Programm bleiben jetzt unverändert, ohne Zertifikat alle. Vor dem Veröffentlichen wird die ZIP-Struktur jedes Pakets geprüft.
+- Release (NFR-007): Ein manueller Start mit „publish“ auf einem anderen Branch als `main` bricht sofort mit einer Meldung ab, statt unbemerkt nur einen Probelauf zu machen.
+
 ## 26.3.0 – 2026-12-25
 
 Info-Panel und Layout-Modus im visuellen Editor, Vorschau wie im HTML-Export, Kommentare ohne Merge-Konflikte, Umwandeln in eigene Fragmente, DocDir 1.2.0 mit Mermaid und Prüfung der DocDir-Version, alle Pakete mit `nix build`.

@@ -63,6 +63,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
+      # GitHub preselects the default branch (develop) in the dialog; without
+      # this the run would be a dry run and look like a release.
+      - name: Publish only from main
+        if: inputs.publish && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::\"publish\" works only on main, this run was started on $GITHUB_REF_NAME – choose main under \"Use workflow from\""
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -173,6 +180,8 @@ jobs:
           WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
           WINDOWS_TIMESTAMP_URL: ${{ vars.WINDOWS_TIMESTAMP_URL }}
         run: tools/release/sign-packages.ps1 unsigned release
+      - name: Sound archives (the Marketplace refuses damaged ones)
+        run: node tools/release/check-packages.mjs release
       - name: The programs of the packages start
         shell: pwsh
         run: tools/release/smoke.ps1 release
