@@ -12,6 +12,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde_json::{json, Value};
+use vdd_core::proc_log;
 use vdd_core::path_key;
 use vdd_core::structure::{apply, Plan};
 use vdd_lsp::State;
@@ -83,6 +84,20 @@ const READ_ONLY: &[&str] = &["vdd/searchFragments", "vdd/relationTypes", "vdd/li
 const UNDO_DEPTH: usize = 50;
 
 /// State before a plan was executed, sufficient to restore it (EDT-013).
+/// Short note on the programs run so far (PLT-011): CSS class and text. The
+/// most important wins, so that a network access is not covered by later ones.
+pub fn programs_note(s: &proc_log::Summary, de: bool) -> (&'static str, String) {
+    if s.network > 0 {
+        ("net", format!("{}× {}", s.network, if de { "Netz" } else { "network" }))
+    } else if s.possible > 0 {
+        ("net", if de { "Netz möglich" } else { "network possible" }.into())
+    } else if s.refused > 0 {
+        ("local", format!("{}, {}× {}", if de { "nur lokal" } else { "local only" }, s.refused, if de { "abgelehnt" } else { "refused" }))
+    } else {
+        ("local", if de { "nur lokal" } else { "local only" }.into())
+    }
+}
+
 #[derive(Debug, Default)]
 pub struct Undo {
     /// Previous content of files the plan changes or deletes.
@@ -191,11 +206,13 @@ pub struct Session {
     undo: Vec<Undo>,
     /// Last build state (`Job::seq`) the window has been told about.
     seen_build: u64,
+    /// State of the program log the window shows.
+    seen_programs: u64,
 }
 
 impl Session {
     pub fn new(doc: PathBuf, focus: Option<PathBuf>) -> Session {
-        Session { doc, focus, undo: Vec::new(), seen_build: 0 }
+        Session { doc, focus, undo: Vec::new(), seen_build: 0, seen_programs: 0 }
     }
 }
 
@@ -569,7 +586,16 @@ impl Host {
                 }
             }
             // Asked regularly by the page: news of builds (PLT-006).
-            "poll" => out.extend(self.build_news(sid, &doc)),
+            "poll" => {
+                out.extend(self.build_news(sid, &doc));
+                // Programs started since (PLT-011), for the note in the bar.
+                let programs = proc_log::summary();
+                if let Some(s) = self.sessions.get_mut(sid).filter(|s| s.seen_programs != programs.version) {
+                    s.seen_programs = programs.version;
+                    let (class, text) = programs_note(&programs, de);
+                    out.push(json!({ "type": "programs", "last": programs.last, "class": class, "text": text }));
+                }
+            }
             "refresh" => {
                 // The window got the focus: files may have changed outside (Git, other editors).
                 self.state.reload();

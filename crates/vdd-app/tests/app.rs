@@ -185,7 +185,11 @@ fn server_lets_only_the_app_window_in() {
     // The program log names Git, which the editor asked for the state (PLT-011).
     let r = s.respond(&request("GET", "/programs", &ok, ""));
     let page = String::from_utf8(r.body).unwrap();
-    assert!(page.contains("<code>git ") && page.contains("/log.js"), "{page}");
+    assert!(page.contains("<code>git ") && page.contains("/log.js") && page.contains(">lokal</td>"), "{page}");
+    // The bar gets the last program once, not with every poll.
+    let poll = || -> Vec<Value> { serde_json::from_slice(&s.respond(&request("POST", &format!("/msg?s={sid}"), &ok, r#"{"type":"poll"}"#)).body).unwrap() };
+    let note = poll().into_iter().find(|m| m["type"] == "programs").unwrap();
+    assert!(!note["last"].as_str().unwrap().is_empty() && note["text"].is_string(), "{note}");
     assert_eq!(s.respond(&request("GET", "/programs", &[("host", &hostname)], "")).status, 403);
     assert_eq!(s.respond(&request("GET", "/log.js", &ok, "")).status, 200);
 

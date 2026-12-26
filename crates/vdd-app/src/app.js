@@ -7,6 +7,20 @@
   const session = document.querySelector('meta[name="vdd-session"]')?.getAttribute('content') ?? '';
   let listener = () => {};
   const toEditor = (msg) => {
+    if (msg.type === 'programs') {
+      // External programs run since (PLT-011); the page itself asks for none.
+      const [program, ...args] = msg.last.split(' ');
+      // `git ls-files`; the whole command is in the tooltip.
+      const short = [program.split(/[\\/]/).pop(), args.find((a) => /^[a-z][a-z-]*$/.test(a))].filter(Boolean).join(' ');
+      for (const a of document.querySelectorAll('.vdd-app-programs')) {
+        const [code, note] = [a.querySelector('code'), a.querySelector('span')];
+        code.textContent = short;
+        code.title = msg.last;
+        note.className = msg.class;
+        note.textContent = note.textContent.replace(/:.*/, `: ${msg.text}`);
+      }
+      return;
+    }
     if (msg.type === 'navigate') {
       if (msg.newWindow) window.open(msg.url, '_blank');
       else location.assign(msg.url);

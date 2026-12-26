@@ -17,9 +17,9 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
-use vdd_core::proc_log::End;
+use vdd_core::proc_log::{self, Access, End};
 
-use crate::host::{edit_url, Host};
+use crate::host::{edit_url, programs_note, Host};
 
 /// The page script: connects the editor (`window.vddHost`) with the server.
 const APP_JS: &str = include_str!("app.js");
@@ -587,25 +587,34 @@ impl Server {
         let de = lang.starts_with("de");
         let t = |en: &str, german: &str| if de { german.to_string() } else { en.to_string() };
         let mut rows = String::new();
-        for e in vdd_core::proc_log::entries().iter().rev() {
+        for e in proc_log::entries().iter().rev() {
             let ms = e.started.duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or_default();
             let (class, end) = match &e.end {
                 End::Started => ("", t("started", "gestartet")),
                 End::Exited { code: Some(0), took, .. } => ("", format!("{} ms", took.as_millis())),
                 End::Exited { code, took, message } => ("other", format!("{} ms · {} {} {message}", took.as_millis(), t("exit code", "Exit-Code"), code.map_or("–".into(), |c| c.to_string()))),
                 End::Failed(m) => ("failed", m.clone()),
+                End::Refused(m) => ("failed", format!("{}: {m}", t("refused in the offline mode", "im Offline-Modus abgelehnt"))),
+            };
+            let (net, access) = match (&e.end, e.access) {
+                (End::Refused(_), _) => ("", "–".to_string()),
+                (_, Access::Local) => ("", t("local", "lokal")),
+                (_, Access::Possible) => ("net", t("network possible", "Netz möglich")),
+                (_, Access::Network) => ("net", t("network", "Netz")),
             };
             let dir = e.dir.as_ref().map(|d| d.to_string_lossy().into_owned()).unwrap_or_default();
-            rows.push_str(&format!("<tr class=\"{class}\"><td><time data-ms=\"{ms}\"></time></td><td title=\"{}\"><code>{}</code></td><td>{}</td></tr>\n", html_escape(&dir), html_escape(&e.command), html_escape(end.trim())));
+            rows.push_str(&format!("<tr class=\"{class}\"><td><time data-ms=\"{ms}\"></time></td><td title=\"{}\"><code>{}</code></td><td class=\"{net}\">{access}</td><td>{}</td></tr>\n", html_escape(&dir), html_escape(&e.command), html_escape(end.trim())));
         }
         let title = t("Program log", "Programm-Protokoll");
         let body = format!(
-            "<main class=\"vdd-log\">{}<h1>{title}</h1><p class=\"folder\">{}</p><p><label><input type=\"checkbox\" id=\"follow\" checked> {}</label></p><table class=\"programs\"><thead><tr><th>{}</th><th>{}</th><th>{}</th></tr></thead><tbody id=\"log\">\n{rows}</tbody></table></main>\n<script src=\"/log.js\"></script>",
+            "<main class=\"vdd-log\">{}<h1>{title}</h1><p class=\"folder\">{}</p><p class=\"folder\">{}</p><p><label><input type=\"checkbox\" id=\"follow\" checked> {}</label></p><table class=\"programs\"><thead><tr><th>{}</th><th>{}</th><th>{}</th><th>{}</th></tr></thead><tbody id=\"log\">\n{rows}</tbody></table></main>\n<script src=\"/log.js\"></script>",
             crate::theme::corner(&theme, de),
             t("External programs such as Git that VisualDocDir started since its start, newest first, at most 500. Nothing is stored; secrets are masked.", "Externe Programme wie Git, die VisualDocDir seit dem Start ausgeführt hat, neueste zuerst, höchstens 500. Nichts wird gespeichert, Zugangsdaten sind ausgeblendet."),
+            t("“Network” is judged by the command, the traffic is not measured. In the offline mode VisualDocDir refuses commands that need the network; only imports you start are allowed.", "„Netz“ ist anhand des Befehls eingestuft, der Datenverkehr wird nicht gemessen. Im Offline-Modus lehnt VisualDocDir Befehle ab, die das Netz brauchen; erlaubt sind nur selbst gestartete Importe."),
             t("Update automatically", "Automatisch aktualisieren"),
             t("Time", "Zeit"),
             t("Program", "Programm"),
+            t("Network", "Netz"),
             t("Result", "Ergebnis"),
         );
         Self::page(&format!("{title} – VisualDocDir"), &lang, &theme, &format!("<style>{START_CSS}{LOG_CSS}</style>"), &body)
@@ -987,11 +996,18 @@ impl Server {
         let (back, log) = if lang.starts_with("de") { ("Dokumente", "Build-Protokoll") } else { ("Documents", "Build log") };
         let doc_dir = host.state.document(&doc).map(|m| m.dir).unwrap_or_default();
         let head = format!("<meta name=\"vdd-session\" content=\"{sid}\">\n<link rel=\"stylesheet\" href=\"/media/editor.css\">\n<style>{APP_CSS}</style>");
+        let de = lang.starts_with("de");
+        // Twice: views in full screen (comparison, preview) cover the bar.
+        let (class, note) = programs_note(&proc_log::summary(), de);
+        let programs = format!(
+            "<a href=\"/programs\" target=\"_blank\" class=\"vdd-app-programs\" title=\"{}\"><code></code><span class=\"{class}\">{}: {note}</span></a>",
+            if de { "Externe Programme, die VisualDocDir ausführt – öffnet das Programm-Protokoll" } else { "External programs VisualDocDir runs – opens the program log" },
+            if de { "Programme" } else { "Programs" }
+        );
         let body = format!(
-            "<nav class=\"vdd-app-bar\"><a href=\"/\">◂ {back}</a><span class=\"vdd-app-title\">{}</span><span class=\"vdd-app-space\"></span><a href=\"/build-log?doc={}\" target=\"_blank\">{log}</a><a href=\"/programs\" target=\"_blank\">{}</a>{}</nav>\n<div id=\"header\"></div>\n<div id=\"editor\"></div>\n<script src=\"/app.js\"></script>\n<script src=\"/media/editor.js\"></script>",
+            "<nav class=\"vdd-app-bar\"><a href=\"/\">◂ {back}</a><span class=\"vdd-app-title\">{}</span><span class=\"vdd-app-space\"></span><a href=\"/build-log?doc={}\" target=\"_blank\">{log}</a>{programs}{}</nav>\n<div class=\"vdd-app-status\">{programs}</div>\n<div id=\"header\"></div>\n<div id=\"editor\"></div>\n<script src=\"/app.js\"></script>\n<script src=\"/media/editor.js\"></script>",
             html_escape(&name),
             html_escape(&url_encode(&doc_dir.to_string_lossy())),
-            if lang.starts_with("de") { "Programm-Protokoll" } else { "Program log" },
             crate::theme::switch(&theme, lang.starts_with("de"))
         );
         Self::page(&format!("{name} – VisualDocDir"), &lang, &theme, &head, &body)
@@ -1044,6 +1060,8 @@ pre { font: 0.8rem/1.35 ui-monospace, Consolas, monospace; white-space: pre-wrap
 .programs td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .programs td:last-child { width: 25%; }
 .programs code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.programs td:nth-child(3) { white-space: nowrap; }
+.programs .net { color: var(--warn); font-weight: 600; }
 .programs .other td:last-child { color: var(--muted); }
 .programs .failed td:last-child { color: var(--err); }
 ";
@@ -1055,6 +1073,15 @@ const APP_CSS: &str = "
 .vdd-app-bar a:hover { opacity: 1; text-decoration: underline; }
 .vdd-app-title { font-weight: 600; }
 .vdd-app-space { flex: 1; }
+.vdd-app-bar > * { white-space: nowrap; }
+.vdd-app-bar > .vdd-app-title { overflow: hidden; text-overflow: ellipsis; }
+.vdd-app-programs { display: flex; gap: 0.5rem; color: inherit; text-decoration: none; }
+.vdd-app-programs code { max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0.7; }
+.vdd-app-programs .net { color: var(--warn); font-weight: 600; }
+@container (max-width: 34rem) { .vdd-app-programs code { display: none; } }
+.vdd-app-status { display: none; }
+.vdd-preview-open .vdd-app-status { display: flex; justify-content: flex-end; position: fixed; inset: auto 0 0 0; height: 1.5rem; align-items: center; padding: 0 1rem; box-sizing: border-box; z-index: 28; font: 0.8rem system-ui, 'Segoe UI', sans-serif; background: var(--vdd-ui-bg, #f6f8fa); border-top: 1px solid var(--vdd-border, #ccc); }
+.vdd-preview-open .vdd-compare, .vdd-preview-open .vdd-preview { bottom: 1.5rem; }
 ";
 
 /// Answer for requests without the app's token (e.g. an old window after the

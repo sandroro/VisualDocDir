@@ -35,7 +35,7 @@ use std::process::{Child, Command, ExitStatus, Output, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
-use crate::proc_log::{self, End};
+use crate::proc_log::{self, Access, End};
 
 static OFFLINE: AtomicBool = AtomicBool::new(false);
 
@@ -245,11 +245,11 @@ impl Cmd {
 
     pub fn spawn(&mut self) -> io::Result<Child> {
         let seq = self.log();
-        self.build().and_then(|mut c| c.spawn()).inspect_err(|e| proc_log::ended(seq, End::Failed(e.to_string())))
+        self.build().and_then(|mut c| c.spawn()).inspect_err(|e| proc_log::ended(seq, failed(e)))
     }
 
     fn log(&self) -> u64 {
-        proc_log::started(&self.program, &self.args, self.cwd.clone())
+        proc_log::started(&self.program, &self.args, self.cwd.clone(), access(&self.program, &self.args, self.net, offline()))
     }
 
     pub fn output(&mut self) -> io::Result<Output> {
@@ -265,7 +265,7 @@ impl Cmd {
                     let message = if o.status.success() { "" } else { error.lines().find(|l| !l.trim().is_empty()).unwrap_or("") };
                     End::Exited { code: o.status.code(), took: start.elapsed(), message: proc_log::mask(message) }
                 }
-                Err(e) => End::Failed(e.to_string()),
+                Err(e) => failed(e),
             },
         );
         r
@@ -278,7 +278,7 @@ impl Cmd {
             seq,
             match &r {
                 Ok(s) => End::Exited { code: s.code(), took: start.elapsed(), message: String::new() },
-                Err(e) => End::Failed(e.to_string()),
+                Err(e) => failed(e),
             },
         );
         r
@@ -296,8 +296,40 @@ impl Cmd {
     }
 }
 
+const REFUSED: &str = "offline mode: ";
+
 fn refused(reason: String) -> io::Error {
-    io::Error::new(io::ErrorKind::PermissionDenied, format!("offline mode: {reason}"))
+    io::Error::new(io::ErrorKind::PermissionDenied, format!("{REFUSED}{reason}"))
+}
+
+fn failed(e: &io::Error) -> End {
+    match e.to_string().strip_prefix(REFUSED) {
+        Some(reason) => End::Refused(reason.to_string()),
+        None => End::Failed(e.to_string()),
+    }
+}
+
+/// Whether the command can leave the machine (for the program log): by its
+/// marking and the offline rules. If in doubt it is not called local.
+pub fn access(program: &OsStr, args: &[OsString], net: Net, offline: bool) -> Access {
+    let web = |a: &OsString| {
+        let a = text(a);
+        let url = a.strip_prefix("--app=").unwrap_or(&a);
+        is_url(url) && url.contains("://") && !["http://127.0.0.1", "http://localhost", "http://[::1]"].iter().any(|l| url.strip_prefix(l).is_some_and(|r| r.is_empty() || r.starts_with([':', '/'])))
+    };
+    if net != Net::Local || check(program, args, net, true).is_err() || args.iter().any(web) {
+        return Access::Network;
+    }
+    if !offline && ["nix", "docker", "podman", "nerdctl"].contains(&program_name(program).as_str()) && !harmless(args) {
+        return Access::Possible;
+    }
+    Access::Local
+}
+
+/// Questions to Nix and Docker that load nothing.
+fn harmless(args: &[OsString]) -> bool {
+    let a: Vec<String> = args.iter().map(|a| text(a)).collect();
+    a.iter().any(|x| x == "--version") || a.first().is_some_and(|x| ["info", "kill"].contains(&x.as_str())) || (a.len() > 1 && a[0] == "image" && a[1] == "inspect")
 }
 
 /// Name of a program without directory and `.exe`, lower case.
@@ -434,7 +466,10 @@ pub fn is_url(target: &str) -> bool {
 /// only files are opened.
 pub fn open(target: &str) -> io::Result<()> {
     if offline() && is_url(target) {
-        return Err(refused(format!("{target} is not opened")));
+        let seq = proc_log::started(&"open".into(), &[target.into()], None, Access::Network);
+        let e = refused(format!("{target} is not opened"));
+        proc_log::ended(seq, failed(&e));
+        return Err(e);
     }
     let program = if cfg!(windows) {
         // explorer.exe opens files with their application and URLs in the browser.
@@ -855,6 +890,23 @@ mod tests {
         let mut c = local("git");
         c.arg("--version").output().unwrap();
         assert!(c.windowless());
+    }
+
+    #[test]
+    fn access_is_judged_by_the_command() {
+        let of = |p: &str, args: &[&str], net, offline| access(OsStr::new(p), &args.iter().map(OsString::from).collect::<Vec<_>>(), net, offline);
+        for offline in [true, false] {
+            assert_eq!(of("git", &["status"], Net::Local, offline), Access::Local);
+            assert_eq!(of("C:\\Git\\git.exe", &["fetch"], Net::Local, offline), Access::Network);
+            assert_eq!(of("nix", &["build"], Net::Import, offline), Access::Network);
+            assert_eq!(of("explorer.exe", &["https://example.org"], Net::Local, offline), Access::Network);
+            assert_eq!(of("msedge", &["--app=http://127.0.0.1:80/?token=x"], Net::Local, offline), Access::Local);
+            assert_eq!(of("msedge", &["--app=http://127.0.0.1.example.org/"], Net::Local, offline), Access::Network);
+            assert_eq!(of("docker", &["info"], Net::Local, offline), Access::Local);
+        }
+        assert_eq!(of("docker", &["run", "x"], Net::Local, true), Access::Local);
+        assert_eq!(of("docker", &["run", "x"], Net::Local, false), Access::Possible);
+        assert_eq!(of("nix", &["build"], Net::Local, false), Access::Possible);
     }
 
     #[test]
