@@ -2,7 +2,9 @@
 
 Alle Komponenten (Rust-Crates, VS-Code-Extension, Web-Editor) tragen dieselbe Version.
 
-## Unveröffentlicht
+## 26.3.0 – 2026-12-25
+
+Info-Panel und Layout-Modus im visuellen Editor, Vorschau wie im HTML-Export, Kommentare ohne Merge-Konflikte, Umwandeln in eigene Fragmente, DocDir 1.2.0 mit Mermaid und Prüfung der DocDir-Version, alle Pakete mit `nix build`.
 
 - DocDir 1.2.0 (Commit `1be9907`, ENV-004): Submodule, Flake, neue Collections, Schemas und die Action der CI.
 - Mermaid-Diagramme (EDT-008, NFR-010): DocDir 1.2.0 zeichnet `object.mermaid`. Mermaid steht im Menü „Diagramm“, beim Umwandeln von Codeblöcken und beim Einfügen von Dateien (`.mermaid`, `.mmd`) zur Auswahl. Formeln und HTML im Diagramm lehnt DocDir ab. Der Build braucht DocDir 1.2.0; das neue Image ist etwa 1 GB groß (komprimiert).
@@ -14,7 +16,7 @@ Alle Komponenten (Rust-Crates, VS-Code-Extension, Web-Editor) tragen dieselbe Ve
 - Info-Panel (EDT-023, #13): Meta, Relationen und Kommentare des Elements am Cursor stehen in Bereichen neben dem Text, bleiben beim Scrollen stehen und lassen sich dort direkt ändern. Zugeklappte Bereiche zeigen vorhandene Relationen und Kommentare mit einem farbigen Symbol und der Anzahl an. Alt+R blendet sie ein und aus.
 - Layout-Modus (EDT-024, #13): Mit Alt+L lassen sich Navigation, Meta, Relationen und Kommentare links, rechts oder unten andocken, sortieren, in der Größe ändern und ausblenden, auch mit der Tastatur. Das Layout bleibt nach einem Neustart erhalten; das Standardlayout ist wiederherstellbar.
 - Rückgängig (EDT-013): Strg+Z nimmt Text- und Strukturänderungen in der umgekehrten Reihenfolge der Eingabe zurück. Bisher kam immer erst der gesamte Text an die Reihe.
-- Builds mit dem DocDir-Image (ENV-002): Ein lokal vorhandenes `ghcr.io/sandroro/docdir:v1.1.0` wird ohne weitere Einstellung verwendet, auch im Offline-Modus und ohne Netz. Bisher baute VisualDocDir immer mit `nixos/nix` und scheiterte offline am Herunterladen; das DocDir-Image ließ sich auch als `dockerImage` nicht verwenden. Neue Vorgabe `auto`; die Standalone-Anwendung liest ein gespeichertes `nixos/nix` (alte Vorgabe) als `auto`. Fehlt offline etwas, nennt das Protokoll den Befehl.
+- Builds mit dem DocDir-Image (ENV-002): Ein lokal vorhandenes `ghcr.io/sandroro/docdir:v1.2.0` wird ohne weitere Einstellung verwendet, auch im Offline-Modus und ohne Netz. Bisher baute VisualDocDir immer mit `nixos/nix` und scheiterte offline am Herunterladen; das DocDir-Image ließ sich auch als `dockerImage` nicht verwenden. Neue Vorgabe `auto`; die Standalone-Anwendung liest ein gespeichertes `nixos/nix` (alte Vorgabe) als `auto`. Fehlt offline etwas, nennt das Protokoll den Befehl.
 - Standalone-Anwendung (PLT-009): Der Umschalter „Hell / Dunkel / System“ ist jetzt als Schaltfläche mit Symbolen auf jeder Seite sichtbar, auch bei Importen und im Build-Protokoll. Bisher war es eine kleine Auswahlliste mit dem Text „System“.
 - Veröffentlichung in den Stores (NFR-007): Von 26.1.1 war im VS Code Marketplace nur das Paket für Alpine sichtbar und bei Open VSX keines, obwohl der Release-Lauf erfolgreich war. Der Lauf lädt die Plattformen jetzt nacheinander hoch, Windows zuerst, wartet, bis jede öffentlich ist, und schlägt sonst fehl.
 - In eigenes Fragment umwandeln (STR-018, #16): Tabelle, Bild oder Diagramm am Cursor wird mit Alt+O oder „⋯ → Umwandeln“ ein eigenes Element mit Namen und Beschriftung. Der Text davor behält URN und Links, Objekt und Text danach werden seine Unterelemente. Ein Dialog zeigt vorher, was entsteht und welche Formatierung CSV nicht darstellen kann. Links auf den Text bleiben standardmäßig dort und lassen sich vor dem Ausführen einzeln umhängen; Abbrechen ändert nichts.
