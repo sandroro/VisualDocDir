@@ -575,11 +575,11 @@
     "vscode-languageclient": "^9.0.1"
   },
   "devDependencies": {
-    "@types/node": "^20.0.0",
+    "@types/node": "^22.20.8",
     "@types/vscode": "~1.85.0",
     "@vscode/vsce": "^4.1.1",
     "ovsx": "^1.5.0",
-    "typescript": "^5.4.0"
+    "typescript": "^7.1.2"
   },
   "overrides": {
     "@vscode/vsce": {

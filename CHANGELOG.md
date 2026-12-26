@@ -9,6 +9,7 @@ Alle Komponenten (Rust-Crates, VS-Code-Extension, Web-Editor) tragen dieselbe Ve
 - Windows (PLT-011): Git öffnete beim Vergleich zweier Stände, beim Traceability-Diff und beim Umbenennen in der Standalone-Anwendung Konsolenfenster. Externe Programme laufen jetzt ohne Fenster.
 - Standalone-Anwendung (PLT-011): Die Leiste des Editors zeigt, welches externe Programm VisualDocDir zuletzt ausgeführt hat und ob seit dem Start etwas das Netz nutzen konnte. Ein Klick öffnet das „Programm-Protokoll“ in einem eigenen Fenster, mit Netzzugriff, Dauer und Fehlermeldung je Aufruf. Zugangsdaten sind ausgeblendet.
 - VS Code: Anfragen warten, bis gerade getippter Text gespeichert ist. Bisher konnte eine Operation direkt nach dem Tippen noch den alten Text verwenden.
+- Abhängigkeiten (NFR-008): serde 1.0.230, Tauri 2.13.1, prosemirror-history 1.5.3, prosemirror-view 1.44.4 und TypeScript 7. Dependabot schlägt Updates nicht mehr vor, die eine neuere Version von VS Code oder Node.js verlangen oder einen Umbau des Language Servers brauchen (`lsp-types`, `lsp-server`).
 
 ## 26.3.1 – 2026-12-26
 
