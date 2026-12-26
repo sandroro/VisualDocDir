@@ -27,6 +27,13 @@ updates:
       interval: monthly
     cooldown:
       default-days: 7
+    # 0.x: a minor is a breaking change. lsp-types 0.97 has no Url (paths ↔
+    # URIs) any more, lsp-server 0.10 a different Response: port vdd-lsp on its own.
+    ignore:
+      - dependency-name: lsp-types
+        update-types: ['version-update:semver-minor']
+      - dependency-name: lsp-server
+        update-types: ['version-update:semver-minor']
     groups:
       cargo:
         patterns: ['*']
@@ -40,6 +47,16 @@ updates:
       interval: monthly
     cooldown:
       default-days: 7
+    # @types/vscode must not be newer than engines.vscode (vsce refuses the
+    # package), newer language clients need a newer VS Code; @types/node
+    # follows the Node.js version of the project (22).
+    ignore:
+      - dependency-name: '@types/vscode'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      - dependency-name: vscode-languageclient
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     groups:
       npm:
         patterns: ['*']

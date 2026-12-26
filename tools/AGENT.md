@@ -256,6 +256,8 @@ Applies to builds (`editors/vscode/src/build.ts`), imports (`importer.ts`,
   in `.github/rulesets/*.json`.
 - Dependencies: Dependabot (`.github/dependabot.yml`) proposes updates seven
   days after their release; by hand the same: `npm install --before=<date>`.
+  Its `ignore` entries hold back what needs work of its own (newer VS Code or
+  Node.js, port of vdd-lsp); drop an entry together with that work.
   GitHub reads this file and the weekly schedule from the default branch only.
 - `.github/workflows/release.yml` on tag `v*`: `nix build` (Linux) → signing,
   archive check (`check-packages.mjs`), test certificate and start of the programs on Windows
