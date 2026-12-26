@@ -70,8 +70,9 @@ function wordSteps(a: string[], b: string[], text: (k: string) => string): Step[
     let end = at;
     while (end < steps.length && (steps[end].op === ' ') === (steps[at].op === ' ')) end++;
     const run = steps.slice(at, end);
-    const between = at > 0 && end < steps.length && run.every((s) => !isWord(text(a[s.i])));
-    if (run[0].op === ' ' && (replaced || between)) for (const s of run) out.push({ op: '-', i: s.i, j: -1 }, { op: '+', i: -1, j: s.j });
+    // Only kept words have a place in both texts.
+    const between = () => at > 0 && end < steps.length && run.every((s) => !isWord(text(a[s.i])));
+    if (run[0].op === ' ' && (replaced || between())) for (const s of run) out.push({ op: '-', i: s.i, j: -1 }, { op: '+', i: -1, j: s.j });
     else out.push(...run);
     at = end;
   }
@@ -327,6 +328,7 @@ export function sideOf(merged: DocumentFragment, side: 'old' | 'new'): DocumentF
   return out;
 }
 
+/** Whether a reader sees a difference; comments or unfilled placeholders show none. */
 export function hasChanges(merged: DocumentFragment): boolean {
-  return !!merged.querySelector(`.${DEL}, .${INS}`);
+  return Array.from(merged.querySelectorAll(`.${DEL}, .${INS}`)).some((e) => !!e.textContent?.trim() || !!e.querySelector('img, svg, hr, video, input'));
 }

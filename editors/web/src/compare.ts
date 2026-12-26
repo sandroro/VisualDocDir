@@ -675,9 +675,15 @@ class Comparison {
       const old = this.formatted(a);
       const neu = this.formatted(b);
       const merged = mergeDom(old, neu);
-      if (a && b && !hasChanges(merged)) {
-        // Only what the formatted text does not show, such as link definitions.
-        box.append(h('p', { class: 'vdd-hint' }, t('The formatted text is the same; the source differs:', 'Der formatierte Text ist gleich; der Quelltext unterscheidet sich:')), this.lines(a.text ?? '', b.text ?? '', this.split));
+      if (!hasChanges(merged)) {
+        // Only what the formatted text does not show, such as link definitions or placeholders.
+        const hint =
+          a && b
+            ? t('The formatted text is the same; the source differs:', 'Der formatierte Text ist gleich; der Quelltext unterscheidet sich:')
+            : (a ?? b)?.text?.trim()
+              ? t('The formatted text shows nothing; the source:', 'Formatiert ist nichts zu sehen; der Quelltext:')
+              : t('Without content.', 'Ohne Inhalt.');
+        box.append(h('p', { class: 'vdd-hint' }, hint), this.lines(a?.text ?? '', b?.text ?? '', this.split));
       } else if (this.split) {
         const column = (side: 'old' | 'new', body: Body | null) => {
           const c = h('div', { class: 'vdd-compare-text' });
