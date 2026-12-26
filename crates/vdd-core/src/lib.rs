@@ -6,6 +6,8 @@ pub mod b64;
 pub mod check;
 pub mod code_links;
 pub mod config;
+pub mod doc_diff;
+pub mod doc_diff_report;
 pub mod docdir;
 pub mod document;
 pub mod export_md;

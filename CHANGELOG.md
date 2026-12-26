@@ -2,6 +2,10 @@
 
 Alle Komponenten (Rust-Crates, VS-Code-Extension, Web-Editor) tragen dieselbe Version.
 
+## Unveröffentlicht
+
+- Dokumentation zwischen zwei Git-Ständen vergleichen (COL-004, #37), zunächst auf der Kommandozeile: `vdd diff <von>[..<bis>] <Pfad>…` und `vdd diff --since <Datum> [--until <Datum>] <Pfad>…` zeigen je Element, was neu, gelöscht, geändert, umbenannt oder verschoben ist, als Text, Markdown oder JSON. Die Zuordnung über die URN erkennt umbenannte und verschobene Elemente. Die Ansicht im visuellen Editor folgt.
+
 ## 26.3.1 – 2026-12-26
 
 Behebt die Veröffentlichung für Linux und Alpine in den Stores; das Programm ist unverändert gegenüber 26.3.0.

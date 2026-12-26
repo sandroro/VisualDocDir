@@ -1,5 +1,5 @@
 date: 2026-11-24
 type: requirement
-shortText: Fragment-Diff
-req:status: implemented
+shortText: Vergleich zweier Git-Stände
+req:status: approved
 req:priority: should

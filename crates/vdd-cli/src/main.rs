@@ -5,6 +5,7 @@
 //! vdd tree <path>...       fragment tree with speaking names
 //! vdd links <path>...      all links with resolved speaking names
 //! vdd json <path>...       fragment index as JSON
+//! vdd diff <from>[..<to>] <path>...  changes of documents between Git states (COL-004)
 //! vdd schema-doc <dir>     (re)generate the schema documents (SCH-007)
 //! ```
 
@@ -22,6 +23,9 @@ fn usage() -> ExitCode {
     eprintln!("       vdd restyle <document dir> [--style short|words] [--apply]");
     eprintln!("       vdd code-links <dir> [<documents dir>]");
     eprintln!("       vdd trace-diff <git revision> <documents dir>... [--fail-on-check]");
+    eprintln!("       vdd diff <from>[..<to>|...<to>] <documents dir>... [--format text|md|json] [-o <file>]");
+    eprintln!("       vdd diff --since <date> [--until <date>] <documents dir>...");
+    eprintln!("                [--merge-base] [--summary] [--no-comments] [--context <dir>]... [--exit-code]");
     ExitCode::from(2)
 }
 
@@ -38,6 +42,9 @@ fn main() -> ExitCode {
     }
     if cmd == "trace-diff" {
         return trace_diff(args.collect());
+    }
+    if cmd == "diff" {
+        return doc_diff(args.collect());
     }
     if cmd == "restyle" {
         return restyle(args.collect());
@@ -313,4 +320,76 @@ fn trace_diff(args: Vec<String>) -> ExitCode {
     }
     eprintln!("compared with {}: {} new, {} removed, {} to check", d.base, d.added.len(), d.removed.len(), d.check.len());
     if fail && !d.check.is_empty() { ExitCode::FAILURE } else { ExitCode::SUCCESS }
+}
+
+/// `vdd diff <from>[..<to>] <path>...`, `vdd diff --since <date> [--until
+/// <date>] <path>...`: elements new, deleted, changed or moved between two
+/// Git states, or up to the working tree (COL-004). As `git diff`, it ends
+/// with 1 on differences only with `--exit-code`; errors are always 2.
+fn doc_diff(args: Vec<String>) -> ExitCode {
+    use vdd_core::doc_diff::{diff, DiffOptions, Range};
+    use vdd_core::doc_diff_report as report;
+    let (mut since, mut until, mut out, mut format) = (None, None, None, "text".to_string());
+    let (mut fork, mut summary, mut exit_code) = (false, false, false);
+    let mut opts = DiffOptions::default();
+    let mut context: Vec<PathBuf> = Vec::new();
+    let mut rest: Vec<String> = Vec::new();
+    let mut it = args.into_iter();
+    while let Some(a) = it.next() {
+        match a.as_str() {
+            "--since" | "--until" | "--format" | "-o" | "--out" | "--context" => {
+                let Some(v) = it.next() else { return usage() };
+                match a.as_str() {
+                    "--since" => since = Some(v),
+                    "--until" => until = Some(v),
+                    "--format" => format = v,
+                    "--context" => context.push(PathBuf::from(v)),
+                    _ => out = Some(PathBuf::from(v)),
+                }
+            }
+            "--merge-base" => fork = true,
+            "--summary" => summary = true,
+            "--no-comments" => opts.no_comments = true,
+            "--exit-code" => exit_code = true,
+            _ if a.starts_with('-') => return usage(),
+            _ => rest.push(a),
+        }
+    }
+    let range = match since {
+        Some(since) if !fork => Range::Dates { since, until },
+        None if until.is_none() && !rest.is_empty() => match Range::parse(&rest.remove(0)) {
+            Range::Revs { from, to, merge_base } => Range::Revs { from, to, merge_base: merge_base || fork },
+            r => r,
+        },
+        _ => return usage(),
+    };
+    if rest.is_empty() || !["text", "md", "json"].contains(&format.as_str()) {
+        return usage();
+    }
+    let paths: Vec<PathBuf> = rest.into_iter().map(PathBuf::from).collect();
+    let roots: Vec<PathBuf> = context.iter().flat_map(|c| Workspace::discover(c)).collect();
+    let ws = Workspace::load(&roots);
+    let fail = |e: String| {
+        eprintln!("vdd: {e}");
+        ExitCode::from(2)
+    };
+    let d = match diff(&paths, &range, Some(&ws), &opts) {
+        Ok(d) => d,
+        Err(e) => return fail(e),
+    };
+    let lang = std::env::var("VDD_LANG").unwrap_or_else(|_| "en".into());
+    let text = match format.as_str() {
+        "json" => serde_json::to_string_pretty(&d).expect("serializable") + "\n",
+        "md" => report::markdown(&d, &lang, summary),
+        _ => report::text(&d, &lang, summary),
+    };
+    match out {
+        Some(o) => {
+            if let Err(e) = std::fs::write(&o, text) {
+                return fail(format!("{}: {e}", o.display()));
+            }
+        }
+        None => print!("{text}"),
+    }
+    if exit_code && !d.is_empty() { ExitCode::FAILURE } else { ExitCode::SUCCESS }
 }

@@ -194,7 +194,7 @@ pub fn diff(base: &Workspace, current: &Workspace, revs: Option<&Revisions>, fil
 }
 
 /// Runs git in `dir`; stdout on success.
-fn git(dir: &Path, args: &[&str]) -> Result<Vec<u8>, String> {
+pub(crate) fn git(dir: &Path, args: &[&str]) -> Result<Vec<u8>, String> {
     let out = crate::proc::local("git")
         .args(args)
         .current_dir(dir)
@@ -277,7 +277,7 @@ pub fn untar(data: &[u8], dest: &Path) -> Result<usize, String> {
 }
 
 /// A temporary directory, deleted on drop.
-struct TempDir(PathBuf);
+pub(crate) struct TempDir(pub(crate) PathBuf);
 
 impl Drop for TempDir {
     fn drop(&mut self) {
@@ -285,17 +285,17 @@ impl Drop for TempDir {
     }
 }
 
-fn temp_dir() -> Result<TempDir, String> {
+pub(crate) fn temp_dir(name: &str) -> Result<TempDir, String> {
     use std::sync::atomic::{AtomicUsize, Ordering};
     static N: AtomicUsize = AtomicUsize::new(0);
-    let dir = std::env::temp_dir().join(format!("vdd-trace-diff-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
+    let dir = std::env::temp_dir().join(format!("vdd-{name}-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     Ok(TempDir(dir))
 }
 
 /// Validates a revision argument (no options, no whitespace).
-fn valid_rev(rev: &str) -> bool {
+pub(crate) fn valid_rev(rev: &str) -> bool {
     !rev.is_empty() && !rev.starts_with('-') && !rev.contains(char::is_whitespace) && !rev.contains(':')
 }
 
@@ -329,7 +329,7 @@ pub fn diff_rev(current: &Workspace, revs: Option<&Revisions>, filter: &TraceFil
     if !valid_rev(rev) {
         return Err(format!("invalid revision: {rev}"));
     }
-    let tmp = temp_dir()?;
+    let tmp = temp_dir("trace-diff")?;
     let mut roots: Vec<PathBuf> = Vec::new();
     let mut external: Vec<PathBuf> = Vec::new();
     let mut new_roots = Vec::new();
