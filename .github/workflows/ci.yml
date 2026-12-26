@@ -90,7 +90,7 @@ jobs:
         working-directory: editors/vscode
         run: npm test
       - name: DocDir update script (NFR-009)
-        run: node --test tools/docdir-update/update.test.mjs tools/release/stores.test.mjs
+        run: node --test tools/docdir-update/update.test.mjs tools/release/stores.test.mjs tools/release/check-packages.test.mjs
       - name: THIRD_PARTY_LICENSES.txt up to date
         run: node tools/licenses/generate.mjs --check
       - name: Neovim test (PLT-003)
