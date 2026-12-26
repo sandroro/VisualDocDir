@@ -194,6 +194,25 @@ function markdown(src: string, f: DocFragment | null, m: DocumentModel, o: Previ
   return out;
 }
 
+/** The content of one element on its own, e.g. of an older state (COL-004). */
+export function renderBody(file: string, text: string, links: DocLink[], o: Pick<PreviewOptions, 't'>): DocumentFragment {
+  // No document around it: links lead nowhere, placeholders stay unfilled.
+  const m = { fragments: [] } as unknown as DocumentModel;
+  const f = { links, placeholders: [], relPath: '', depth: 0 } as unknown as DocFragment;
+  const out = document.createDocumentFragment();
+  if (file === 'text.md' || file === 'text.item.md') return markdown(text, f, m, { t: o.t, hidden: () => false, imageSrc: () => null, rendered: () => null }, '');
+  if (file === 'text.txt') {
+    const div = el('div');
+    div.append(safeHtml(text));
+    out.append(...Array.from(div.childNodes));
+  } else if (file === 'text.csv') {
+    const table = parseCsv(text);
+    out.append(tableEl(table, table.caption));
+  } else if (file === 'text.row.csv') out.append(tableEl({ header: [], rows: parseCsv(`x\n${text}`).rows, caption: null }, null));
+  else out.append(el('pre', '', text));
+  return out;
+}
+
 /** Name in the margin like DocDir's `shortName`: index and alias, or the ID. */
 function marginName(f: DocFragment | null, alias: string, scope: string): HTMLElement {
   const box = el('div', 'embedded');

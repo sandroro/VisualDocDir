@@ -355,14 +355,12 @@ fn doc_diff(args: Vec<String>) -> ExitCode {
             _ => rest.push(a),
         }
     }
-    let range = match since {
-        Some(since) if !fork => Range::Dates { since, until },
-        None if until.is_none() && !rest.is_empty() => match Range::parse(&rest.remove(0)) {
-            Range::Revs { from, to, merge_base } => Range::Revs { from, to, merge_base: merge_base || fork },
-            r => r,
-        },
+    let mut range = match since {
+        Some(since) => Range::days(&since, until.as_deref()),
+        None if until.is_none() && !rest.is_empty() => Range::parse(&rest.remove(0)),
         _ => return usage(),
     };
+    range.merge_base |= fork;
     if rest.is_empty() || !["text", "md", "json"].contains(&format.as_str()) {
         return usage();
     }

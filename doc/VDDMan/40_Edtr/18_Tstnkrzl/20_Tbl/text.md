@@ -31,6 +31,8 @@
 | Dokument-Menü | Alt+D | `document.menu` |
 | Menü Traceability | Alt+T | `trace.menu` |
 | Vorschau | Alt+P | `preview` |
+| Änderungen vergleichen | Alt+G | `compare` |
+| Vergleich: nächste / vorherige Änderung | F7 / Umschalt+F7 | `compare.next`, `compare.prev` |
 | DocDir-Build | Alt+B | `build.menu` |
 | DocDir-HTML-Ansicht an dieser Stelle | Alt+H | `docdir.view` |
 | Tastenkürzel | Alt+K | `keys.help` |

@@ -4,7 +4,9 @@ Alle Komponenten (Rust-Crates, VS-Code-Extension, Web-Editor) tragen dieselbe Ve
 
 ## Unveröffentlicht
 
-- Dokumentation zwischen zwei Git-Ständen vergleichen (COL-004, #37), zunächst auf der Kommandozeile: `vdd diff <von>[..<bis>] <Pfad>…` und `vdd diff --since <Datum> [--until <Datum>] <Pfad>…` zeigen je Element, was neu, gelöscht, geändert, umbenannt oder verschoben ist, als Text, Markdown oder JSON. Die Zuordnung über die URN erkennt umbenannte und verschobene Elemente. Die Ansicht im visuellen Editor folgt.
+- Dokumentation zwischen zwei Git-Ständen vergleichen (COL-004, #37): „Dokument → Änderungen vergleichen…“ (Alt+G) zeigt je Element, was zwischen zwei Commits, Tags, Branches, Tagen oder dem Arbeitsstand neu, gelöscht, geändert, umbenannt oder verschoben ist. Die Darstellung ist umschaltbar: fortlaufend mit markierten Wörtern oder alt und neu nebeneinander, formatiert oder als Quelltext; die Wahl bleibt gespeichert. Der Arbeitsstand lässt sich im Vergleich bearbeiten, der alte Inhalt eines Elements übernehmen, beides mit Strg+Z rückgängig machen. Der Vergleich lässt sich als HTML-Bericht speichern. „Änderungen seit letztem Commit…“ und „vergleichen“ im Verlauf öffnen dieselbe Ansicht statt der bisherigen Zeilenliste.
+- Vergleich auf der Kommandozeile (COL-004): `vdd diff <von>[..<bis>] <Pfad>…` und `vdd diff --since <Datum> [--until <Datum>] <Pfad>…` geben dasselbe als Text, Markdown oder JSON aus.
+- VS Code: Anfragen warten, bis gerade getippter Text gespeichert ist. Bisher konnte eine Operation direkt nach dem Tippen noch den alten Text verwenden.
 
 ## 26.3.1 – 2026-12-26
 

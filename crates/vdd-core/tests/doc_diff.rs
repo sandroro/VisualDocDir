@@ -1,12 +1,12 @@
 //! Comparison of documents between two Git states (COL-004).
 //!
-//! dd:urn:uuid:0fd2b38d-a540-45a8-8b06-14b3fc233304?rel=verify
+//! dd:urn:uuid:6e55f345-6317-4223-acd1-3498618469a7?rel=verify
 
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use vdd_core::doc_diff::{diff, Change, DiffOptions, DocDiff, Element, Range};
+use vdd_core::doc_diff::{diff, object_at, refs, Change, DiffOptions, DocDiff, Element, Point, Range};
 use vdd_core::doc_diff_report as report;
 
 fn u(n: u32) -> String {
@@ -140,7 +140,7 @@ fn kinds_of_change() {
     assert_eq!(e[3].files, ["default.xml.do"]);
     assert_eq!(d.counts[&Change::New], 1);
 
-    let no = diff(&[r.join("doc")], &Range::parse("base"), None, &DiffOptions { no_comments: true }).unwrap();
+    let no = diff(&[r.join("doc")], &Range::parse("base"), None, &DiffOptions { no_comments: true, ..Default::default() }).unwrap();
     assert!(!no.counts.contains_key(&Change::Comments));
 
     // The same between two commits; back again new and deleted swap.
@@ -229,7 +229,7 @@ fn days_and_branches() {
     commit(&r, "2026-12-05T00:00:00", "five");
     write("Tag 9.\n");
     commit(&r, "2026-12-09T23:30:00", "nine");
-    let days = |since: &str, until: Option<&str>| Range::Dates { since: since.into(), until: until.map(str::to_string) };
+    let days = |since: &str, until: Option<&str>| Range::days(since, until);
     let subjects = |range: Range| {
         let d = diff(&[r.join("doc")], &range, None, &DiffOptions::default()).unwrap();
         (d.from.subject, d.to.subject, d.to.worktree)
@@ -250,9 +250,20 @@ fn days_and_branches() {
     commit(&r, "2026-12-10T10:00:00", "topic");
     assert_eq!(list(&run(&r, "doc", "main..topic")), ["Doc/K1/B: text", "Doc/K1/C: text"]);
     assert_eq!(list(&run(&r, "doc", "main...topic")), ["Doc/K1/C: text"]);
-    let base = Range::Revs { from: "main".into(), to: None, merge_base: true };
+    let base = Range { merge_base: true, ..Range::parse("main") };
     let d = diff(&[r.join("doc")], &base, None, &DiffOptions::default()).unwrap();
     assert_eq!(list(&d), ["Doc/K1/C: text"]);
+    assert!(d.diverged && !run(&r, "doc", "base..topic").diverged);
+    // A revision and a day.
+    let mixed = Range { from: Point::Rev("base".into()), to: Point::Day("2026-12-10".into()), merge_base: false };
+    assert_eq!(list(&diff(&[r.join("doc")], &mixed, None, &DiffOptions::default()).unwrap()), ["Doc/K1/C: text"]);
+    let turned = Range { from: Point::Worktree, to: Point::Rev("base".into()), merge_base: false };
+    assert!(err(&r, "doc", turned).contains("only be the newer state"));
+
+    let refs = refs(&r.join("doc")).unwrap();
+    assert_eq!(refs.commits.iter().map(|c| c.subject.as_str()).collect::<Vec<_>>(), ["topic", "base"]);
+    assert_eq!((refs.branches[0].name.as_str(), refs.branches.len()), ("topic", 2));
+    assert_eq!((refs.tags[0].name.as_str(), refs.tags[0].subject.as_str()), ("base", "base"));
 
     assert!(err(&r, "doc", Range::parse("nope")).contains("unknown revision: nope"));
     assert!(err(&r, "doc", Range::parse("--output=x")).contains("invalid revision"));
@@ -267,7 +278,7 @@ fn shallow_clone_says_so() {
     git_at(&r, "2026-12-05T10:00:00", &["clone", "-q", "--depth", "1", &url, "ignored/clone"]);
     let c = r.join("ignored/clone");
     assert!(err(&c, "doc", Range::parse("base")).contains("--unshallow"));
-    assert!(err(&c, "doc", Range::Dates { since: "2026-12-03".into(), until: None }).contains("--unshallow"));
+    assert!(err(&c, "doc", Range::days("2026-12-03", None)).contains("--unshallow"));
 }
 
 #[test]
@@ -297,4 +308,22 @@ fn nothing_is_left_behind() {
 fn helper_compare() {
     let Ok(r) = std::env::var("VDD_TEST_REPO") else { return };
     assert_eq!(list(&run(Path::new(&r), "doc", "base")), ["Doc: text"]);
+}
+
+#[test]
+fn unsaved_contents_and_old_objects() {
+    let r = fixture("overlay");
+    let file = r.join("doc/Doc/20_K2/text.md");
+    let opts = DiffOptions { overlay: [(file, "# Ungespeichert\n".to_string())].into(), ..Default::default() };
+    let d = diff(&[r.join("doc")], &Range::parse("base"), None, &opts).unwrap();
+    assert_eq!(elements(&d)[0].new_body.as_ref().unwrap().text.as_deref(), Some("# Ungespeichert\n"));
+
+    let path = "doc/Doc/20_K2/10_D/object.plantuml";
+    fs::write(r.join(path), "neu").unwrap();
+    let d = run(&r, "doc", "base");
+    assert!(object_at(&r.join("doc"), d.from.commit.as_deref(), path).unwrap().starts_with(b"@startuml"));
+    assert_eq!(object_at(&r.join("doc"), None, path).unwrap(), b"neu");
+    for bad in ["doc/Doc/20_K2/text.md", "../object.png", "doc/../../object.png", "/object.png", "C:/object.png"] {
+        assert!(object_at(&r.join("doc"), None, bad).unwrap_err().contains("not an object file"), "{bad}");
+    }
 }

@@ -9,12 +9,12 @@
 //!
 //! The output formats are in [`crate::doc_diff_report`].
 //!
-//! dd:urn:uuid:0fd2b38d-a540-45a8-8b06-14b3fc233304?rel=implement
+//! dd:urn:uuid:6e55f345-6317-4223-acd1-3498618469a7?rel=implement
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::links::LinkOcc;
 use crate::model::{Content, Fragment, FragmentId};
@@ -24,30 +24,47 @@ use crate::workspace::{Workspace, SKIP_DIRS};
 
 // ------------------------------------------------------------------ result
 
+/// A state as the user names it.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Point {
+    /// Files on disk, also what is not committed; only as newer state.
+    Worktree,
+    /// Commit, branch or tag.
+    Rev(String),
+    /// Local day (`YYYY-MM-DD` or `DD.MM.YYYY`): the last commit of the
+    /// current branch before it begins (older state) or when it ends (newer).
+    Day(String),
+}
+
 /// What is compared.
-#[derive(Debug, Clone)]
-pub enum Range {
-    /// `<from>[..<to>]`; without `to` the working tree. `merge_base`: only the
-    /// changes since the common base of both (`X...Y`).
-    Revs { from: String, to: Option<String>, merge_base: bool },
-    /// Local days (`YYYY-MM-DD` or `DD.MM.YYYY`): the last commit of the
-    /// current branch before `since` begins, and when `until` ends; without
-    /// `until` the working tree.
-    Dates { since: String, until: Option<String> },
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Range {
+    pub from: Point,
+    pub to: Point,
+    /// Only the changes since the common base of both (`X...Y`).
+    #[serde(default)]
+    pub merge_base: bool,
 }
 
 impl Range {
     /// Parses `X`, `X..Y` and `X...Y`; an empty side is `HEAD`, as in Git.
     pub fn parse(s: &str) -> Range {
-        let side = |x: &str| if x.is_empty() { "HEAD".to_string() } else { x.to_string() };
+        let side = |x: &str| Point::Rev(if x.is_empty() { "HEAD".to_string() } else { x.to_string() });
         let (sides, merge_base) = match s.split_once("...") {
             Some(x) => (Some(x), true),
             None => (s.split_once(".."), false),
         };
         match sides {
-            Some((a, b)) => Range::Revs { from: side(a), to: Some(side(b)), merge_base },
-            None => Range::Revs { from: s.to_string(), to: None, merge_base: false },
+            Some((a, b)) => Range { from: side(a), to: side(b), merge_base },
+            None => Range { from: Point::Rev(s.to_string()), to: Point::Worktree, merge_base: false },
         }
+    }
+
+    /// From the beginning of `since` to the end of `until`, or up to now.
+    pub fn days(since: &str, until: Option<&str>) -> Range {
+        Range { from: Point::Day(since.to_string()), to: until.map_or(Point::Worktree, |u| Point::Day(u.to_string())), merge_base: false }
     }
 }
 
@@ -159,6 +176,8 @@ pub struct Place {
     pub name: String,
     /// Name of the parent element; none for a document.
     pub parent: Option<String>,
+    /// Absolute directory, in the working tree only.
+    pub dir: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -214,6 +233,8 @@ pub struct NotCompared {
 pub struct DocDiff {
     pub from: StateInfo,
     pub to: StateInfo,
+    /// The older state has commits the newer one lacks (branches diverged).
+    pub diverged: bool,
     /// Elements per kind of change; an element can count several times.
     pub counts: BTreeMap<Change, usize>,
     /// Documents with changes.
@@ -231,6 +252,8 @@ impl DocDiff {
 pub struct DiffOptions {
     /// Leaves out comments (annotations).
     pub no_comments: bool,
+    /// Unsaved contents of files in the working tree.
+    pub overlay: HashMap<PathBuf, String>,
 }
 
 // ------------------------------------------------------------------ states
@@ -309,33 +332,35 @@ fn commit_at(top: &Path, day: &str, before: bool) -> Result<Option<StateInfo>, S
     Ok(None)
 }
 
-fn resolve(top: &Path, range: &Range) -> Result<(StateInfo, StateInfo), String> {
-    let worktree = || StateInfo { worktree: true, ..Default::default() };
-    match range {
-        Range::Revs { from, to, merge_base } => {
-            let mut a = resolve_rev(top, from)?;
-            let b = to.as_deref().map(|r| resolve_rev(top, r)).transpose()?;
-            if *merge_base {
-                let other = b.as_ref().and_then(|b| b.commit.as_deref()).unwrap_or("HEAD");
-                let base = line(top, &["merge-base", a.commit.as_deref().unwrap_or("HEAD"), other]).map_err(|_| {
-                    let to = to.as_deref().unwrap_or("HEAD");
-                    let hint = if is_shallow(top) { format!(" – {SHALLOW}") } else { String::new() };
-                    format!("no common base of {from} and {to}{hint}")
-                })?;
-                a = commit_info(top, from, &base)?;
-            }
-            Ok((a, b.unwrap_or_else(worktree)))
-        }
-        Range::Dates { since, until } => {
-            let a = commit_at(top, since, true)?;
-            let b = match until {
-                Some(u) => commit_at(top, u, false)?.ok_or_else(|| format!("no commit up to {u}"))?,
-                None => worktree(),
-            };
+fn resolve_point(top: &Path, point: &Point, older: bool) -> Result<StateInfo, String> {
+    match point {
+        Point::Worktree if older => Err("the working tree can only be the newer state".into()),
+        Point::Worktree => Ok(StateInfo { worktree: true, ..Default::default() }),
+        Point::Rev(r) => resolve_rev(top, r),
+        Point::Day(d) => match commit_at(top, d, older)? {
+            Some(c) => Ok(c),
             // Before the first commit there was nothing: everything is new.
-            Ok((a.unwrap_or_else(|| StateInfo { spec: since.trim().to_string(), ..Default::default() }), b))
-        }
+            None if older => Ok(StateInfo { spec: d.trim().to_string(), ..Default::default() }),
+            None => Err(format!("no commit up to {d}")),
+        },
     }
+}
+
+/// Both states, and whether the older one has commits the newer one lacks.
+fn resolve(top: &Path, range: &Range) -> Result<(StateInfo, StateInfo, bool), String> {
+    let mut a = resolve_point(top, &range.from, true)?;
+    let b = resolve_point(top, &range.to, false)?;
+    let Some(from) = a.commit.clone() else { return Ok((a, b, false)) };
+    let to = b.commit.as_deref().unwrap_or("HEAD");
+    let diverged = git(top, &["merge-base", "--is-ancestor", &from, to]).is_err();
+    if range.merge_base {
+        let base = line(top, &["merge-base", &from, to]).map_err(|_| {
+            let hint = if is_shallow(top) { format!(" – {SHALLOW}") } else { String::new() };
+            format!("no common base of {} and {}{hint}", a.spec, if b.worktree { "HEAD" } else { &b.spec })
+        })?;
+        a = commit_info(top, &a.spec, &base)?;
+    }
+    Ok((a, b, diverged))
 }
 
 /// One of the two states with the files Git knows in it.
@@ -460,7 +485,7 @@ impl State {
     }
 
     /// Loads the documents `roots`; commits are extracted first.
-    fn load(&mut self, top: &Path, roots: &BTreeSet<String>) -> Result<Workspace, String> {
+    fn load(&mut self, top: &Path, roots: &BTreeSet<String>, overlay: &HashMap<PathBuf, String>) -> Result<Workspace, String> {
         if let (Some(c), false) = (&self.info.commit, roots.is_empty()) {
             let tmp = temp_dir("doc-diff")?;
             // In portions: Windows limits the length of a command line.
@@ -473,7 +498,7 @@ impl State {
             self._tmp = Some(tmp);
         }
         let paths: Vec<PathBuf> = roots.iter().map(|r| if r.is_empty() { self.base.clone() } else { self.base.join(r) }).collect();
-        Ok(Workspace::load(&paths))
+        Ok(if self.info.worktree { Workspace::load_with_overlay(&paths, overlay) } else { Workspace::load(&paths) })
     }
 }
 
@@ -488,8 +513,8 @@ struct Side {
 }
 
 impl Side {
-    fn new(mut state: State, top: &Path, roots: &BTreeSet<String>) -> Result<Side, String> {
-        let ws = state.load(top, roots)?;
+    fn new(mut state: State, top: &Path, roots: &BTreeSet<String>, overlay: &HashMap<PathBuf, String>) -> Result<Side, String> {
+        let ws = state.load(top, roots, overlay)?;
         let roots: Vec<&String> = roots.iter().collect();
         let rel: Vec<String> = ws
             .fragments
@@ -525,6 +550,7 @@ impl Side {
             alias_path: self.ws.alias_path(id),
             name: display_name(f),
             parent: f.parent.map(|p| label(self.ws.get(p))),
+            dir: self.state.info.worktree.then(|| f.dir.clone()),
         }
     }
 
@@ -955,7 +981,7 @@ pub fn diff(paths: &[PathBuf], range: &Range, context: Option<&Workspace>, opts:
         targets.push(rel);
     }
     let top = top.ok_or("no documents given")?;
-    let (from, to) = resolve(&top, range)?;
+    let (from, to, diverged) = resolve(&top, range)?;
     let old = State::new(&top, from)?;
     let new = State::new(&top, to)?;
 
@@ -994,7 +1020,7 @@ pub fn diff(paths: &[PathBuf], range: &Range, context: Option<&Workspace>, opts:
     }
     let lineage = new.read(&top, ".vdd/lineage.jsonl").map(|l| Lineage::parse(&l)).unwrap_or_default();
     let [old_roots, new_roots] = &roots;
-    let (old, new) = (Side::new(old, &top, old_roots)?, Side::new(new, &top, new_roots)?);
+    let (old, new) = (Side::new(old, &top, old_roots, &opts.overlay)?, Side::new(new, &top, new_roots, &opts.overlay)?);
 
     let scope = |side: &Side, i: usize| -> Option<HashSet<FragmentId>> {
         if sections[i] == roots[i] {
@@ -1036,7 +1062,70 @@ pub fn diff(paths: &[PathBuf], range: &Range, context: Option<&Workspace>, opts:
     for f in new.ws.fragments.iter().filter(|f| new.known[f.id] && f.content == Content::Generated && cmp.in_scope(None, Some(f.id))) {
         not_compared.generated.push(new.ws.alias_path(f.id));
     }
-    Ok(DocDiff { from: old.state.info.clone(), to: new.state.info.clone(), counts, documents, not_compared })
+    Ok(DocDiff { from: old.state.info.clone(), to: new.state.info.clone(), diverged, counts, documents, not_compared })
+}
+
+// ------------------------------------------------- choices for the editor
+
+/// A tag, branch or commit to choose as state.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Ref {
+    pub name: String,
+    /// Commit date with time zone (ISO 8601).
+    pub date: String,
+    pub subject: String,
+}
+
+#[derive(Debug, Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Refs {
+    /// Newest first.
+    pub tags: Vec<Ref>,
+    /// Local and remote branches, last changed first.
+    pub branches: Vec<Ref>,
+    /// Commits of the current branch, newest first; `name` is the short hash.
+    pub commits: Vec<Ref>,
+}
+
+/// States of the repository `dir` belongs to.
+pub fn refs(dir: &Path) -> Result<Refs, String> {
+    let (top, _) = locate(dir)?;
+    let parse = |out: String| -> Vec<Ref> {
+        let mut list = Vec::new();
+        for l in out.lines() {
+            let mut it = l.split('\x1f').map(str::to_string);
+            if let (Some(name), Some(date), Some(subject)) = (it.next(), it.next(), it.next()) {
+                list.push(Ref { name, date, subject });
+            }
+        }
+        list
+    };
+    // `*` is the commit an annotated tag points to.
+    let tag = "--format=%(refname:short)%1f%(if)%(*committerdate)%(then)%(*committerdate:iso-strict)%(else)%(committerdate:iso-strict)%(end)%1f%(if)%(*subject)%(then)%(*subject)%(else)%(subject)%(end)";
+    let branch = "--format=%(if)%(symref)%(then)%(else)%(refname:short)%1f%(committerdate:iso-strict)%1f%(subject)%(end)";
+    Ok(Refs {
+        tags: parse(line(&top, &["for-each-ref", "--sort=-creatordate", tag, "refs/tags"])?),
+        branches: parse(line(&top, &["for-each-ref", "--sort=-committerdate", branch, "refs/heads", "refs/remotes"])?),
+        // Fails before the first commit: there is nothing to choose then.
+        commits: parse(line(&top, &["log", "-n", "300", "--no-show-signature", "--format=%h%x1f%cI%x1f%s", "HEAD", "--"]).unwrap_or_default()),
+    })
+}
+
+/// Picture or diagram of an element in a compared state (`commit`, or the
+/// working tree); `path` as in [`Place::path`] with the file name.
+pub fn object_at(dir: &Path, commit: Option<&str>, path: &str) -> Result<Vec<u8>, String> {
+    let name = path.rsplit('/').next().unwrap_or(path);
+    let inside = !path.contains('\\') && !path.contains(':') && path.split('/').all(|c| !c.is_empty() && c != "." && c != "..");
+    if !inside || !name.starts_with("object.") {
+        return Err(format!("not an object file: {path}"));
+    }
+    let (top, _) = locate(dir)?;
+    match commit {
+        Some(c) if c.len() >= 7 && c.bytes().all(|b| b.is_ascii_hexdigit()) => git(&top, &["show", &format!("{c}:{path}")]),
+        Some(c) => Err(format!("invalid revision: {c}")),
+        None => std::fs::read(top.join(path)).map_err(|e| format!("{path}: {e}")),
+    }
 }
 
 #[cfg(test)]
@@ -1045,14 +1134,11 @@ mod tests {
 
     #[test]
     fn ranges() {
-        let r = |s: &str| match Range::parse(s) {
-            Range::Revs { from, to, merge_base } => (from, to, merge_base),
-            _ => unreachable!(),
-        };
-        assert_eq!(r("v26.1.1"), ("v26.1.1".into(), None, false));
-        assert_eq!(r("a..b"), ("a".into(), Some("b".into()), false));
-        assert_eq!(r("a.."), ("a".into(), Some("HEAD".into()), false));
-        assert_eq!(r("main...topic"), ("main".into(), Some("topic".into()), true));
+        let rev = |s: &str| Point::Rev(s.into());
+        assert_eq!(Range::parse("v26.1.1"), Range { from: rev("v26.1.1"), to: Point::Worktree, merge_base: false });
+        assert_eq!(Range::parse("a..b"), Range { from: rev("a"), to: rev("b"), merge_base: false });
+        assert_eq!(Range::parse("a.."), Range { from: rev("a"), to: rev("HEAD"), merge_base: false });
+        assert_eq!(Range::parse("main...topic"), Range { from: rev("main"), to: rev("topic"), merge_base: true });
     }
 
     #[test]

@@ -429,6 +429,18 @@
               "type": "string",
               "markdownDescription": "%cfg.keys.preview%"
             },
+            "compare": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.compare%"
+            },
+            "compare.next": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.compare.next%"
+            },
+            "compare.prev": {
+              "type": "string",
+              "markdownDescription": "%cfg.keys.compare.prev%"
+            },
             "build.menu": {
               "type": "string",
               "markdownDescription": "%cfg.keys.build.menu%"

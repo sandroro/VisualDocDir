@@ -3,16 +3,16 @@
 // The host (VS Code, JetBrains, standalone app) sends the document model of
 // the language server; edits are sent back per fragment as Markdown.
 
-import { baseKeymap, chainCommands, toggleMark } from 'prosemirror-commands';
+import { baseKeymap, toggleMark } from 'prosemirror-commands';
 import { closeHistory, history, redo, undo, undoDepth } from 'prosemirror-history';
 import { keymap } from 'prosemirror-keymap';
 import { Fragment as PMFragment, MarkType, Node as PMNode } from 'prosemirror-model';
-import { liftListItem, sinkListItem, splitListItem } from 'prosemirror-schema-list';
 import { Command, EditorState, Plugin, TextSelection, Transaction } from 'prosemirror-state';
 import { EditorView, NodeView } from 'prosemirror-view';
 
 import { blocksToMarkdown, markdownToBlocks, Originals } from './convert';
 import { h, menu, MenuItem, modal, toast } from './dialog';
+import * as compare from './compare';
 import * as features from './features';
 import { editHtmlTable, editTable, findHtmlTable, parseCsv, parseMarkdownTable, serializeMarkdownTable } from './tables';
 import { commentInfo, NavPane, nextComment } from './nav';
@@ -29,6 +29,7 @@ import * as structure from './structure';
 import { jiraToDom } from './jira';
 import * as keyTable from './keys';
 import { inList, listTyping, toggleList } from './lists';
+import { textKeymap } from './textkeys';
 import * as trace from './trace';
 import { Toolbar, ToolList } from './toolbar';
 import type { DocFragment, DocLink, DocumentModel, Host, HostMessage, FragmentNumber } from './types';
@@ -1007,38 +1008,13 @@ function structureKey(fn: (index: number) => void) {
   };
 }
 
-/** Keymap of the text (EDT-019): shortcuts from the action table, fixed editing keys. */
+/** Keymap of the text (EDT-019). */
 function textKeys() {
-  const m: Record<string, Command> = {};
-  const bind = (id: string, cmd: Command) => {
-    const k = keyTable.keyOf(id);
-    if (k) m[k] = cmd;
-  };
-  bind('link.insert', () => {
+  const link: Command = () => {
     void insertLink();
     return true;
-  });
-  bind('undo', undoAny());
-  bind('redo', redo);
-  bind('mark.bold', toggleMark(schema.marks.strong));
-  bind('mark.italic', toggleMark(schema.marks.em));
-  bind('mark.code', toggleMark(schema.marks.code));
-  bind('mark.strike', toggleMark(schema.marks.strike));
-  bind('list.bullet', toggleList(schema.nodes.bullet_list));
-  bind('list.ordered', toggleList(schema.nodes.ordered_list));
-  m['Shift-Mod-z'] ??= redo;
-  m['Shift-Enter'] ??= (state, dispatch) => {
-    dispatch?.(state.tr.replaceSelectionWith(schema.nodes.softbreak.create()).scrollIntoView());
-    return true;
   };
-  m['Enter'] ??= chainCommands(splitListItem(schema.nodes.list_item), baseKeymap['Enter']);
-  m['Tab'] ??= sinkListItem(schema.nodes.list_item);
-  m['Shift-Tab'] ??= liftListItem(schema.nodes.list_item);
-  m['Mod-s'] ??= () => {
-    flush();
-    return true;
-  };
-  return keymap(m);
+  return textKeymap({ 'link.insert': link, undo: undoAny() }, flush);
 }
 
 /**
@@ -1076,6 +1052,10 @@ function runAction(id: string, index?: number): boolean {
   if (!model) return false;
   // The text is locked while the layout is arranged (EDT-024).
   if (layout?.editing && id !== 'layout.mode') return false;
+  if (compare.isOpen()) {
+    compare.compareAction(id);
+    return true;
+  }
   const i = index ?? cursorIndex();
   const f = model.fragments[i];
   if (!f) return false;
@@ -1154,6 +1134,9 @@ function runAction(id: string, index?: number): boolean {
       return true;
     case 'preview':
       features.showPreview(ctx);
+      return true;
+    case 'compare':
+      compare.openCompare(ctx);
       return true;
     case 'build.menu':
       menu(toolButton('build'), buildItems());
@@ -1742,6 +1725,7 @@ host.onMessage((msg) => {
       keyTable.setOverrides(msg.keybindings);
       lang = msg.lang;
       storedLayout = msg.layout;
+      compare.setDisplay(msg.compare);
       document.documentElement.lang = lang.startsWith('de') ? 'de' : 'en';
       render(msg.model);
       features.refreshPreview();
@@ -1752,6 +1736,7 @@ host.onMessage((msg) => {
     case 'update':
       update(msg.model);
       features.refreshPreview();
+      compare.refreshCompare();
       if (msg.focus) focusFragment(msg.focus);
       break;
     case 'focus': {

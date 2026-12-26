@@ -8,6 +8,7 @@
 
 mod actions;
 pub mod commands;
+pub mod diff_req;
 mod meta;
 pub mod ops_req;
 pub mod structure_ops;
@@ -419,6 +420,9 @@ pub fn dispatch(state: &State, method: &str, raw: serde_json::Value) -> Option<s
             "vdd/planAddRelation" => ok(state.plan_add_relation(&p(raw)?))?,
             "vdd/planEditRelation" => ok(state.plan_edit_relation(&p(raw)?))?,
             "vdd/traceDiff" => ok(state.trace_diff(&p(raw)?))?,
+            "vdd/docDiff" => ok(state.doc_diff(&p(raw)?))?,
+            "vdd/gitRefs" => ok(state.git_refs(&p(raw)?))?,
+            "vdd/diffObject" => ok(state.diff_object(&p(raw)?))?,
             "vdd/imports" => serde_json::json!(state.imports()),
             // Checks a plan against the disk before the client executes it (NFR-002).
             "vdd/planWidened" => ok(vdd_core::structure::plan_widened(&p(raw)?))?,

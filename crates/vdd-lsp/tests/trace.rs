@@ -91,3 +91,33 @@ fn edit_export_and_diff_requests() {
     let err = state.trace_diff(&DiffParams { rev: "keine-solche-rev".into(), filter: TraceFilter::default() }).unwrap_err();
     assert!(err.contains("Unbekannter Git-Stand"), "{err}");
 }
+
+/// COL-004: comparison of Git states with unsaved contents, states to choose
+/// from and German errors.
+#[test]
+fn compare_git_states() {
+    use serde_json::json;
+    let doc = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../doc").canonicalize().unwrap();
+    let mut state = State::new(vec![doc.clone()], "de");
+    let imp = state.ws.fragments.iter().find(|f| f.alias == "IMP-001").unwrap().dir.clone();
+    state.open_document(imp.join("text.md"), "Nicht gespeichert\n".into());
+    let call = |method: &str, p: serde_json::Value| vdd_lsp::dispatch(&state, method, p).expect("known method");
+    let compare = |from: serde_json::Value, to: serde_json::Value| call("vdd/docDiff", json!({ "dir": imp, "scope": "dir", "range": { "from": from, "to": to } }));
+
+    let d = compare(json!({ "rev": "HEAD" }), json!("worktree")).unwrap();
+    let e = &d["documents"][0]["elements"][0];
+    assert_eq!(e["newBody"]["text"], "Nicht gespeichert\n", "{d}");
+    assert_eq!(e["new"]["dir"], json!(imp));
+    assert_eq!(d["to"]["worktree"], true);
+
+    let error = |r: Result<serde_json::Value, (i32, String)>| r.unwrap_err().1;
+    assert!(error(compare(json!({ "rev": "keiner" }), json!("worktree"))).starts_with("Unbekannter Git-Stand: keiner"));
+    let e = error(compare(json!({ "day": "1.13.2026" }), json!("worktree")));
+    assert!(e.starts_with("Ungültiges Datum") && !e.contains(" or "), "{e}");
+    assert!(error(compare(json!("worktree"), json!({ "rev": "HEAD" }))).contains("nur der neuere Stand"));
+
+    let refs = call("vdd/gitRefs", json!({ "dir": imp })).unwrap();
+    assert!(!refs["commits"].as_array().unwrap().is_empty());
+    let e = error(call("vdd/diffObject", json!({ "dir": imp, "commit": null, "path": "Cargo.toml" })));
+    assert!(e.contains("Cargo.toml"), "{e}");
+}

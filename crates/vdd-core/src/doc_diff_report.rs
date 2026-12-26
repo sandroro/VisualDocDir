@@ -1,7 +1,7 @@
 //! Text and Markdown output of a document comparison (COL-004); the JSON
 //! output is [`crate::doc_diff::DocDiff`] itself.
 //!
-//! dd:urn:uuid:0fd2b38d-a540-45a8-8b06-14b3fc233304?rel=implement
+//! dd:urn:uuid:6e55f345-6317-4223-acd1-3498618469a7?rel=implement
 
 use std::fmt::Write;
 

@@ -6,7 +6,7 @@ import * as vscode from 'vscode';
 import { LanguageClient } from 'vscode-languageclient/node';
 
 import { DocDirView, htmlBuild } from './docdirView';
-import { fileAt, fragmentStatus, history } from './git';
+import { fragmentStatus, history } from './git';
 import { executePlan, Plan, snapshot, undo, Undo } from './plan';
 import * as proc from './proc';
 
@@ -26,6 +26,9 @@ const RPC_METHODS = new Set([
   'vdd/planAddRelation',
   'vdd/planEditRelation',
   'vdd/traceDiff',
+  'vdd/docDiff',
+  'vdd/gitRefs',
+  'vdd/diffObject',
   'vdd/planInsert',
   'vdd/planMove',
   'vdd/planWidenIds',
@@ -58,7 +61,7 @@ const RPC_METHODS = new Set([
 ]);
 
 /** Requests that only read the index; no reload needed before them. */
-const READ_ONLY = new Set(['vdd/searchFragments', 'vdd/relationTypes', 'vdd/lineageOf', 'vdd/traceFacets', 'vdd/planWidened', 'vdd/metaForm']);
+const READ_ONLY = new Set(['vdd/searchFragments', 'vdd/relationTypes', 'vdd/lineageOf', 'vdd/traceFacets', 'vdd/planWidened', 'vdd/metaForm', 'vdd/gitRefs', 'vdd/diffObject']);
 
 interface DocFragment {
   urn: string | null;
@@ -86,16 +89,19 @@ type EditorMessage =
   | { type: 'pickImage'; id: number; extensions: string[] }
   | { type: 'undo'; id: number }
   | { type: 'history'; id: number; dir: string }
-  | { type: 'diff'; id: number; path: string; ref: string }
   | { type: 'saveHtml'; id: number; name: string; html: string }
   | { type: 'build'; stage: string }
   | { type: 'showDocDir'; urn: string | null }
   | { type: 'openOrigin'; url: string }
   | { type: 'customizeKeys' }
-  | { type: 'layout'; layout: unknown };
+  | { type: 'layout'; layout: unknown }
+  | { type: 'compareView'; view: unknown };
 
 /** Layout of the areas around the text, per user for all documents (EDT-024). */
 const LAYOUT_KEY = 'visualdocdir.editor.layout';
+
+/** Display of the comparison between Git states, per user (COL-004). */
+const COMPARE_KEY = 'visualdocdir.editor.compare';
 
 /** Own shortcuts of the visual editor: action id → key (EDT-019). */
 function keybindings(): Record<string, string> {
@@ -110,6 +116,8 @@ export class EditorPanel {
   /** Files written by the editor itself, with time, to ignore their watcher events. */
   private readonly ownWrites = new Map<string, number>();
   private refreshTimer: NodeJS.Timeout | undefined;
+  /** Text edits still being written; requests wait for them. */
+  private saving: Promise<unknown> = Promise.resolve();
   /** Until this time, file events are caused by an executed plan. */
   private quietUntil = 0;
   /** Executed structure operations, most recent last (EDT-013). */
@@ -271,7 +279,7 @@ export class EditorPanel {
   private async onMessage(m: EditorMessage): Promise<void> {
     switch (m.type) {
       case 'ready':
-        await this.panel.webview.postMessage({ type: 'load', model: this.withUris(this.model), lang: vscode.env.language, keybindings: keybindings(), layout: this.context.globalState.get(LAYOUT_KEY) });
+        await this.panel.webview.postMessage({ type: 'load', model: this.withUris(this.model), lang: vscode.env.language, keybindings: keybindings(), layout: this.context.globalState.get(LAYOUT_KEY), compare: this.context.globalState.get(COMPARE_KEY) });
         if (this.pendingFocus) await this.panel.webview.postMessage({ type: 'focus', dir: this.pendingFocus });
         this.pendingFocus = undefined;
         this.scheduleGitStatus(0);
@@ -281,7 +289,9 @@ export class EditorPanel {
         const file = path.join(m.dir, m.file);
         this.ownWrites.set(normalize(file), Date.now());
         // DocDir runs on Linux: always UTF-8 with LF line endings (NFR-004).
-        await vscode.workspace.fs.writeFile(vscode.Uri.file(file), Buffer.from(m.text.replace(/\r\n/g, '\n'), 'utf8'));
+        const written = vscode.workspace.fs.writeFile(vscode.Uri.file(file), Buffer.from(m.text.replace(/\r\n/g, '\n'), 'utf8'));
+        this.saving = Promise.allSettled([this.saving, written]);
+        await written;
         this.scheduleGitStatus();
         break;
       }
@@ -297,6 +307,7 @@ export class EditorPanel {
         await this.rpc(m.id, async () => {
           if (!RPC_METHODS.has(m.method)) throw new Error(`unknown method ${m.method}`);
           // Plans must be computed on the current files.
+          await this.saving;
           if (!READ_ONLY.has(m.method)) await this.client.sendNotification('vdd/reload');
           return this.client.sendRequest(m.method, m.params);
         });
@@ -342,9 +353,6 @@ export class EditorPanel {
       case 'history':
         await this.rpc(m.id, () => history(m.dir));
         break;
-      case 'diff':
-        await this.rpc(m.id, () => fileAt(m.path, m.ref || 'HEAD'));
-        break;
       case 'saveHtml':
         await this.rpc(m.id, async () => {
           const target = await vscode.window.showSaveDialog({
@@ -382,6 +390,9 @@ export class EditorPanel {
         break;
       case 'layout':
         await this.context.globalState.update(LAYOUT_KEY, m.layout);
+        break;
+      case 'compareView':
+        await this.context.globalState.update(COMPARE_KEY, m.view);
         break;
       case 'customizeKeys':
         await vscode.commands.executeCommand('workbench.action.openSettings', 'visualdocdir.editor.keybindings');

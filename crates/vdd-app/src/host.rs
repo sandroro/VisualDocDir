@@ -39,6 +39,9 @@ pub const RPC_METHODS: &[&str] = &[
     "vdd/planAddRelation",
     "vdd/planEditRelation",
     "vdd/traceDiff",
+    "vdd/docDiff",
+    "vdd/gitRefs",
+    "vdd/diffObject",
     "vdd/planInsert",
     "vdd/planMove",
     "vdd/planWidenIds",
@@ -74,7 +77,7 @@ pub const RPC_METHODS: &[&str] = &[
 ];
 
 /// Requests that do not need the files re-read first.
-const READ_ONLY: &[&str] = &["vdd/searchFragments", "vdd/relationTypes", "vdd/lineageOf", "vdd/traceFacets", "vdd/planWidened", "vdd/metaForm"];
+const READ_ONLY: &[&str] = &["vdd/searchFragments", "vdd/relationTypes", "vdd/lineageOf", "vdd/traceFacets", "vdd/planWidened", "vdd/metaForm", "vdd/gitRefs", "vdd/diffObject"];
 
 /// Structure operations kept for undo (EDT-013).
 const UNDO_DEPTH: usize = 50;
@@ -549,7 +552,7 @@ impl Host {
                 let Some(model) = self.model(&doc) else {
                     return vec![json!({ "type": "navigate", "url": "/" })];
                 };
-                out.push(json!({ "type": "load", "model": model, "lang": self.settings.lang(), "keybindings": self.settings.keybindings(), "layout": self.settings.layout }));
+                out.push(json!({ "type": "load", "model": model, "lang": self.settings.lang(), "keybindings": self.settings.keybindings(), "layout": self.settings.layout, "compare": self.settings.compare }));
                 if let Some(f) = self.sessions.get_mut(sid).and_then(|s| s.focus.take()) {
                     out.push(json!({ "type": "focus", "dir": f }));
                 }
@@ -642,15 +645,17 @@ impl Host {
                     }
                 }
             }
+            "compareView" => {
+                if msg["view"].is_object() {
+                    self.settings.compare = msg["view"].clone();
+                    if let Err(e) = self.settings.save() {
+                        eprintln!("settings.json: {e}");
+                    }
+                }
+            }
             "history" => {
                 let dir = PathBuf::from(msg["dir"].as_str().unwrap_or(""));
                 let r = if self.inside(&dir) { Ok(json!(git::history(&dir))) } else { Ok(json!([])) };
-                out.push(response(&id, r));
-            }
-            "diff" => {
-                let path = PathBuf::from(msg["path"].as_str().unwrap_or(""));
-                let rev = msg["ref"].as_str().filter(|r| !r.is_empty()).unwrap_or("HEAD");
-                let r = if self.inside(&path) { Ok(json!(git::file_at(&path, rev))) } else { Ok(Value::Null) };
                 out.push(response(&id, r));
             }
             // Handled by the page itself (file input, download); answered here only as fallback.
