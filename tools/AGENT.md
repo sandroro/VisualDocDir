@@ -189,6 +189,10 @@ Applies to builds (`editors/vscode/src/build.ts`), imports (`importer.ts`,
   <new folder>` replaces the programs in zip and VSIX by signed ones
   (`sign.ps1`, on Windows). Never bring a secret into a Nix build: the store
   is readable for everyone.
+- **Never open a package for update without changing it**: PowerShell 7.6
+  (.NET 10) then overwrites the last 16 bytes before the directory
+  (dotnet/runtime#126344). .NET itself still reads it, `unzip` and the
+  Marketplace do not (26.3.0, Linux). `tools/release/check-packages.mjs <folder>` finds it.
 - Windows: `nix.cmd` → Git's bash → `tools/nix/nix.sh` → Docker `nixos/nix`
   with `vdd-nix`. `build` copies the result into `result*/` as real files.
   Test with a stand-in for docker: `tools/nix/nix.test.ps1` (CI, Windows).
@@ -254,7 +258,7 @@ Applies to builds (`editors/vscode/src/build.ts`), imports (`importer.ts`,
   days after their release; by hand the same: `npm install --before=<date>`.
   GitHub reads this file and the weekly schedule from the default branch only.
 - `.github/workflows/release.yml` on tag `v*`: `nix build` (Linux) → signing,
-  test certificate and start of the programs on Windows
+  archive check (`check-packages.mjs`), test certificate and start of the programs on Windows
   (`tools/release/{sign-packages,sign-packages.test,smoke}.ps1`), Linux app
   tar.gz (`package-linux.sh` on ubuntu-22.04, smoke test of the unpacked archive) → `gh release create`
   with `SHA256SUMS.txt`, notes from the CHANGELOG, `--prerelease` for odd minor
