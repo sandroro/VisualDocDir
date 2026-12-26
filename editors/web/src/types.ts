@@ -161,7 +161,7 @@ export interface ObjectType {
 
 /** Messages from the host to the editor. */
 export type HostMessage =
-  | { type: 'load'; model: DocumentModel; lang: string; keybindings?: Record<string, string>; /** Stored layout of the areas (EDT-024). */ layout?: unknown }
+  | { type: 'load'; model: DocumentModel; lang: string; keybindings?: Record<string, string>; /** Stored layout of the areas (EDT-024). */ layout?: unknown; /** Stored display of the comparison (COL-004). */ compare?: unknown }
   /** Own shortcuts changed (EDT-019, setting visualdocdir.editor.keybindings). */
   | { type: 'keybindings'; map: Record<string, string> }
   | { type: 'update'; model: DocumentModel; focus?: string }
@@ -194,8 +194,6 @@ export type EditorMessage =
   | { type: 'undo'; id: number }
   /** Git history of a fragment (LIN-005). */
   | { type: 'history'; id: number; dir: string }
-  /** Content of a file at HEAD (COL-004). */
-  | { type: 'diff'; id: number; path: string; ref: string }
   /** Saves an exported HTML preview (PRV-001). */
   | { type: 'saveHtml'; id: number; name: string; html: string }
   /** Runs the DocDir build of the document (PRV-002). */
@@ -205,7 +203,9 @@ export type EditorMessage =
   /** Opens the setting of the shortcuts (EDT-019). */
   | { type: 'customizeKeys' }
   /** Stores the layout of the areas per user (EDT-024). */
-  | { type: 'layout'; layout: unknown };
+  | { type: 'layout'; layout: unknown }
+  /** Stores the display of the comparison per user (COL-004). */
+  | { type: 'compareView'; view: unknown };
 
 export interface Host {
   post(msg: EditorMessage): void;

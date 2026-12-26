@@ -1,5 +1,5 @@
 // Git queries for the visual editor: state of fragments (COL-002), history
-// (LIN-005) and file versions (COL-004). Git is optional: without it the
+// (LIN-005). Git is optional: without it the
 // functions return empty results.
 
 import * as path from 'path';
@@ -74,12 +74,4 @@ export async function history(dir: string): Promise<Commit[]> {
       const [hash, author, date, subject] = l.split('\x1f');
       return { hash, author, date, subject };
     });
-}
-
-/** Content of `file` in commit `ref`; null if it does not exist there. */
-export async function fileAt(file: string, ref: string): Promise<string | null> {
-  const root = await repoRoot(path.dirname(file));
-  if (!root || !/^[\w^~./-]+$/.test(ref)) return null;
-  const rel = path.relative(root, file).replace(/\\/g, '/');
-  return git(root, ['show', `${ref}:${rel}`]);
 }

@@ -1325,3 +1325,121 @@ button.vdd-info-target:hover { text-decoration: underline; }
 .vdd-info-comment-head { display: flex; align-items: center; color: var(--vdd-muted); }
 .vdd-info-comment-head span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vdd-info-comment-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Comparison of two Git states (COL-004) */
+.vdd-compare {
+  position: fixed;
+  inset: 0;
+  z-index: 28; /* as the preview */
+  display: flex;
+  flex-direction: column;
+  background: var(--vdd-bg);
+  outline: none;
+  font-family: var(--vscode-font-family, sans-serif);
+  font-size: 0.85rem;
+}
+.vdd-compare button, .vdd-compare select {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 1px solid var(--vdd-border);
+  border-radius: 4px;
+  padding: 0.15rem 0.55rem;
+  cursor: pointer;
+}
+.vdd-compare select { background: var(--vdd-bg); max-width: 14rem; }
+.vdd-compare button:disabled { opacity: 0.5; cursor: default; }
+.vdd-compare button.vdd-on { border-color: var(--vdd-accent); color: var(--vdd-accent); }
+.vdd-compare button.vdd-primary { background: var(--vscode-button-background, #0969da); color: var(--vscode-button-foreground, #fff); }
+.vdd-compare button.vdd-linkbutton { border: none; padding: 0; color: var(--vdd-accent); }
+.vdd-compare button.vdd-linkbutton:hover { text-decoration: underline; }
+.vdd-compare-bar, .vdd-compare-info, .vdd-compare-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+  padding: 0.35rem 1rem;
+}
+.vdd-compare-bar { border-bottom: 1px solid var(--vdd-border); }
+.vdd-compare-bar label { display: flex; align-items: center; gap: 0.35rem; }
+.vdd-compare-point { max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vdd-compare-space { flex: 1; }
+.vdd-compare-toggle { display: flex; }
+.vdd-compare-toggle button { border-radius: 0; }
+.vdd-compare-toggle button:first-child { border-radius: 4px 0 0 4px; }
+.vdd-compare-toggle button:last-child { border-radius: 0 4px 4px 0; margin-left: -1px; }
+.vdd-compare-toggle button.vdd-on { position: relative; }
+.vdd-compare-info:empty, .vdd-compare-chips:empty { display: none; }
+.vdd-compare-info { padding-bottom: 0; }
+.vdd-compare-base { display: flex; align-items: center; gap: 0.3rem; }
+.vdd-compare-chip { border-radius: 1rem !important; }
+.vdd-compare-chip:not(.vdd-on) { color: var(--vdd-muted); text-decoration: line-through; }
+.vdd-compare-body { flex: 1; min-height: 0; display: flex; border-top: 1px solid var(--vdd-border); }
+.vdd-compare-list { flex: 0 0 17rem; overflow: auto; padding: 0.5rem; border-right: 1px solid var(--vdd-border); }
+.vdd-compare button.vdd-compare-entry { display: flex; gap: 0.4rem; width: 100%; border: none; text-align: left; }
+.vdd-compare-entry:hover { background: var(--vscode-list-hoverBackground, #f3f4f6) !important; }
+.vdd-compare-entry.vdd-current { box-shadow: inset 2px 0 0 var(--vdd-accent); font-weight: 600; }
+.vdd-compare-sign { flex: none; width: 1em; text-align: center; font-weight: bold; }
+.vdd-compare-sign-new { color: var(--vscode-gitDecoration-addedResourceForeground, #2e7d32); }
+.vdd-compare-sign-deleted { color: var(--vscode-gitDecoration-deletedResourceForeground, #c0392b); }
+.vdd-compare-sign-changed { color: var(--vscode-gitDecoration-modifiedResourceForeground, #bf8700); }
+.vdd-compare-sign-moved { color: var(--vdd-muted); }
+.vdd-compare-main { flex: 1; min-width: 0; overflow: auto; padding: 0 1rem 40vh; outline: none; }
+.vdd-compare-main[aria-busy='true'] { opacity: 0.6; }
+.vdd-compare-heads { position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; padding: 0.35rem 0.8rem; background: var(--vdd-bg); border-bottom: 1px solid var(--vdd-border); font-weight: 600; }
+.vdd-compare-doc { font-size: 1.1rem; margin: 1.2rem 0 0; }
+.vdd-compare-card { margin: 0.8rem 0; border: 1px solid var(--vdd-border); border-radius: 6px; scroll-margin-top: 2.2rem; }
+.vdd-compare-card > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; padding: 0.35rem 0.8rem; background: var(--vdd-raw-bg); border-radius: 6px 6px 0 0; }
+.vdd-compare-card > :not(header) { margin-left: 0.8rem; margin-right: 0.8rem; }
+.vdd-compare-actions { display: flex; flex-wrap: wrap; gap: 0.9rem; margin-left: auto; }
+.vdd-compare-notes { padding-left: 1.2rem; }
+.vdd-compare-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; }
+.vdd-compare-columns > :first-child { border-right: 1px solid var(--vdd-border); padding-right: 1rem; }
+.vdd-compare-text { font-family: arial, sans-serif; font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; min-width: 0; min-height: 1.5em; }
+.vdd-compare:not(:has(.vdd-compare-two)) .vdd-compare-content > .vdd-compare-text { max-width: 48rem; }
+.vdd-compare-text h1 { font-size: 1.35em; margin: 0.6em 0; }
+.vdd-compare-text table { border-collapse: collapse; }
+.vdd-compare-text th, .vdd-compare-text td { border: 1px solid var(--vdd-border); padding: 0.2rem 0.5rem; vertical-align: top; }
+.vdd-compare-text pre { white-space: pre-wrap; font-size: 0.85em; }
+.vdd-compare-text a { color: var(--vdd-accent); }
+.vdd-compare-editable { cursor: text; }
+.vdd-compare-columns > .vdd-compare-editable:hover { outline: 1px dashed var(--vdd-border); outline-offset: 4px; }
+.vdd-compare .vdd-del, .vdd-compare .vdd-diff-del { background: var(--vscode-diffEditor-removedLineBackground, #ffebe9); }
+.vdd-compare .vdd-ins, .vdd-compare .vdd-diff-add { background: var(--vscode-diffEditor-insertedLineBackground, #e6ffec); }
+.vdd-compare del.vdd-del { text-decoration: line-through; }
+.vdd-compare ins.vdd-ins { text-decoration: underline; text-decoration-thickness: 1px; }
+/* Whole blocks: not by colour alone. */
+.vdd-compare-text :not(del).vdd-del { box-shadow: -3px 0 0 var(--vscode-gitDecoration-deletedResourceForeground, #c0392b); text-decoration: line-through; }
+.vdd-compare-text :not(ins).vdd-ins { box-shadow: -3px 0 0 var(--vscode-gitDecoration-addedResourceForeground, #2e7d32); }
+/* Side by side the column says it. */
+.vdd-compare-two .vdd-compare-columns .vdd-del { text-decoration: none; }
+.vdd-compare-two .vdd-compare-columns .vdd-ins { text-decoration: none; }
+.vdd-compare-lines { width: 100%; border-collapse: collapse; margin: 0.5rem 0; font-family: var(--vscode-editor-font-family, monospace); font-size: 0.8rem; table-layout: fixed; }
+.vdd-compare-lines td { padding: 0 0.4rem; vertical-align: top; white-space: pre-wrap; overflow-wrap: anywhere; }
+.vdd-compare-lines td.vdd-compare-no { width: 2.2rem; text-align: right; color: var(--vdd-muted); user-select: none; }
+.vdd-compare-lines del.vdd-del, .vdd-compare-lines ins.vdd-ins { font-weight: 600; text-decoration: none; border-bottom: 2px solid; }
+.vdd-compare-lines del.vdd-del { border-color: var(--vscode-gitDecoration-deletedResourceForeground, #c0392b); }
+.vdd-compare-lines ins.vdd-ins { border-color: var(--vscode-gitDecoration-addedResourceForeground, #2e7d32); }
+.vdd-compare-lines td.vdd-compare-left { cursor: default; }
+.vdd-compare-object { margin: 0.5rem 0; min-width: 0; }
+.vdd-compare-object img { max-width: 100%; }
+.vdd-compare-object pre { white-space: pre-wrap; }
+.vdd-compare-meta { margin: 0.5rem 0; border-collapse: collapse; }
+.vdd-compare-meta th { text-align: left; font-weight: normal; color: var(--vdd-muted); }
+.vdd-compare-meta th, .vdd-compare-meta td { padding: 0.1rem 0.8rem 0.1rem 0; white-space: pre-wrap; vertical-align: top; }
+.vdd-compare-relations { list-style: none; padding: 0; margin: 0.5rem 0; }
+.vdd-compare-comment { margin: 0.5rem 0; }
+.vdd-compare-editor { margin: 0.5rem 0; min-width: 0; }
+/* No margin column here as beside the document. */
+.vdd-compare-edit .vdd-fragment { display: block; border: none; }
+.vdd-compare-edit .ProseMirror { outline: 1px solid var(--vdd-accent); outline-offset: 4px; white-space: pre-wrap; }
+.vdd-compare-edit .ProseMirror:focus { outline-width: 2px; }
+.vdd-compare-defs { height: 0; }
+.vdd-compare-editor textarea { width: 100%; box-sizing: border-box; font-family: var(--vscode-editor-font-family, monospace); font-size: 0.8rem; resize: vertical; }
+.vdd-compare-editor .vdd-buttons { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.6rem; }
+.vdd-compare-pick .vdd-row { display: flex; gap: 0.5rem; }
+.vdd-compare-pick .vdd-compare-search { flex: 1; }
+.vdd-compare-refs { max-height: 50vh; overflow: auto; margin-top: 0.5rem; }
+@media (max-width: 899px) {
+  .vdd-compare-list { flex-basis: 11rem; }
+}

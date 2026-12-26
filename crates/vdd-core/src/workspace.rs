@@ -19,7 +19,7 @@ struct Node {
 }
 
 /// Directories never searched for WorkingDirs.
-const SKIP_DIRS: &[&str] = &[".git", "node_modules", "target", "result", ".direnv"];
+pub(crate) const SKIP_DIRS: &[&str] = &[".git", "node_modules", "target", "result", ".direnv"];
 
 /// Where a link occurs in its source fragment.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]

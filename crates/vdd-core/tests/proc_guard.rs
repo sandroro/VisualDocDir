@@ -76,6 +76,10 @@ fn offline_mode_refuses_network_commands() {
     assert!(refused.to_string().contains("offline mode"), "{refused}");
     assert_eq!(proc::local("git").args(["ls-remote", "https://example.org/r.git"]).output().unwrap_err().kind(), ErrorKind::PermissionDenied);
     assert!(proc::open("https://example.org").is_err());
+    // Refused programs are logged as such and do not count as network access (PLT-011).
+    let s = vdd_core::proc_log::summary();
+    assert_eq!((s.refused, s.network), (3, 0));
+    assert!(vdd_core::proc_log::entries().iter().all(|e| matches!(e.end, vdd_core::proc_log::End::Refused(_))));
     // Local Git works, and Git itself refuses other transports.
     let out = proc::local("git").arg("--version").output().unwrap();
     assert!(out.status.success());

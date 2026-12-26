@@ -36,6 +36,8 @@ pub struct Settings {
     /// Areas around the text in the visual editor (EDT-024), as the web editor
     /// stores it; null: default layout.
     pub layout: serde_json::Value,
+    /// Display of the comparison (COL-004), as the web editor stores it.
+    pub compare: serde_json::Value,
     #[serde(skip)]
     path: PathBuf,
 }
@@ -53,6 +55,7 @@ impl Default for Settings {
             offline: true,
             config_dirs: Vec::new(),
             layout: serde_json::Value::Null,
+            compare: serde_json::Value::Null,
             path: PathBuf::new(),
         }
     }

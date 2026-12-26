@@ -27,6 +27,12 @@ editors), `vdd-app` (standalone app, PLT-004). See the root [AGENT.md](../AGENT.
   subdirectory git restricts the archive again → empty tar) and extracted
   by the own tar reader `trace_diff::untar` into a temp dir that is always
   removed. Never check out or touch the working tree for this.
+- Document comparison (COL-004): `doc_diff.rs` compares two states (commit,
+  day or working tree), matched by URN; `doc_diff_report.rs` writes text and
+  Markdown. A state's file list comes from Git (`ls-tree`, `ls-files`), so
+  ignored build output and empty directories of the working tree never count
+  as new. A new kind of fragment file belongs into `OWN_FILES` or it shows up
+  as "further file".
 - Fragments sorted by name (`REQ-001!` …, no number prefix) cannot be
   reordered: `plan_move` refuses a move that would not rename.
 - Compare paths with `path_key` (normalized, case-insensitive on Windows).
@@ -145,6 +151,11 @@ editors), `vdd-app` (standalone app, PLT-004). See the root [AGENT.md](../AGENT.
   options), `Cmd` strips proxy variables. `set_offline` is global – unit
   tests in the lib must not toggle it (tests run in parallel); use the
   separate binary `tests/proc_guard.rs`.
+- `proc` hides the console window on Windows for every program whose output
+  is redirected or read (PLT-011) and logs each start in `proc_log.rs` (page
+  `/programs` of the app). The app has no console: a visible one takes the
+  focus, and getting it back makes the page send `refresh`. So nothing that
+  answers `refresh` or `update` may pile up requests.
 - `proc::isolate_network` (Linux: `unshare` user + net namespace, `lo` up)
   must run while the process is single-threaded – before Tauri, the HTTP
   server or the LSP connection start threads. `vdd-lsp --isolated <prog>`

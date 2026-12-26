@@ -7,6 +7,20 @@
   const session = document.querySelector('meta[name="vdd-session"]')?.getAttribute('content') ?? '';
   let listener = () => {};
   const toEditor = (msg) => {
+    if (msg.type === 'programs') {
+      // External programs run since (PLT-011); the page itself asks for none.
+      const [program, ...args] = msg.last.split(' ');
+      // `git ls-files`; the whole command is in the tooltip.
+      const short = [program.split(/[\\/]/).pop(), args.find((a) => /^[a-z][a-z-]*$/.test(a))].filter(Boolean).join(' ');
+      for (const a of document.querySelectorAll('.vdd-app-programs')) {
+        const [code, note] = [a.querySelector('code'), a.querySelector('span')];
+        code.textContent = short;
+        code.title = msg.last;
+        note.className = msg.class;
+        note.textContent = note.textContent.replace(/:.*/, `: ${msg.text}`);
+      }
+      return;
+    }
     if (msg.type === 'navigate') {
       if (msg.newWindow) window.open(msg.url, '_blank');
       else location.assign(msg.url);
@@ -82,6 +96,7 @@
   // Changes outside the app (Git, other editors) when the window gets the focus.
   // Pending text edits are saved when the window loses the focus (as in VS Code).
   let blurred = false;
+  let refreshing = false;
   window.addEventListener('blur', () => {
     blurred = true;
     listener({ type: 'flush' });
@@ -89,6 +104,12 @@
   window.addEventListener('focus', () => {
     if (!blurred) return;
     blurred = false;
+    // One is enough however often the window gets the focus meanwhile.
+    if (refreshing) return;
+    refreshing = true;
+    queue = queue.then(() => {
+      refreshing = false;
+    });
     send({ type: 'refresh' });
   });
   // The app ends a while after its last window is closed.

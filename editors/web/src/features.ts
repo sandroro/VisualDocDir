@@ -4,6 +4,7 @@
 // copy and move across documents (EDT-012, DEL-003), history and changes
 // (LIN-005, COL-002, COL-004), preview (PRV-001) and templates (SCH-006).
 
+import { openCompare } from './compare';
 import { confirm, h, MenuItem, modal, prompt, toast } from './dialog';
 import { exportHtml, renderPreview, previewPage } from './preview';
 import { diagramTypes } from './objects';
@@ -531,51 +532,6 @@ export function duplicate(ctx: Ctx, f: DocFragment): Promise<void> {
 
 // -------------------------------------------- history and changes
 
-/** Line diff (longest common subsequence), for short texts. */
-export function lineDiff(a: string, b: string): { op: ' ' | '-' | '+'; line: string }[] {
-  const x = a.replace(/\n$/, '').split('\n');
-  const y = b.replace(/\n$/, '').split('\n');
-  const n = x.length;
-  const m = y.length;
-  const lcs: number[][] = Array.from({ length: n + 1 }, () => Array(m + 1).fill(0));
-  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) lcs[i][j] = x[i] === y[j] ? lcs[i + 1][j + 1] + 1 : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
-  const out: { op: ' ' | '-' | '+'; line: string }[] = [];
-  let i = 0;
-  let j = 0;
-  while (i < n || j < m) {
-    if (i < n && j < m && x[i] === y[j]) {
-      out.push({ op: ' ', line: x[i++] });
-      j++;
-    } else if (j < m && (i >= n || lcs[i][j + 1] >= lcs[i + 1][j])) out.push({ op: '+', line: y[j++] });
-    else out.push({ op: '-', line: x[i++] });
-  }
-  return out;
-}
-
-/** Changes of a fragment against a commit (COL-004). */
-export async function showChanges(ctx: Ctx, f: DocFragment, ref = 'HEAD'): Promise<void> {
-  const { t } = ctx;
-  ctx.flush();
-  const file = f.contentFile ?? 'text.md';
-  let old: string | null;
-  try {
-    old = await rpc.headVersion(join(f.dir, file), ref);
-  } catch (e) {
-    toast((e as Error).message, true);
-    return;
-  }
-  const current = f.content.kind === 'object' ? f.objectSource ?? '' : f.source ?? '';
-  modal((close) => {
-    const pre = h('div', { class: 'vdd-diff' });
-    if (old === null) pre.append(h('div', { class: 'vdd-hint' }, t(`${file} is new (not in ${ref}).`, `${file} ist neu (nicht in ${ref}).`)));
-    else if (old === current) pre.append(h('div', { class: 'vdd-hint' }, t('No changes.', 'Keine Änderungen.')));
-    else for (const d of lineDiff(old, current)) pre.append(h('div', { class: `vdd-diff-line vdd-diff-${d.op === '+' ? 'add' : d.op === '-' ? 'del' : 'same'}` }, `${d.op} ${d.line}`));
-    const cancel = h('button', {}, t('Close', 'Schließen'));
-    cancel.addEventListener('click', close);
-    return h('div', { class: 'vdd-changes' }, h('h2', {}, `${t('Changes', 'Änderungen')}: ${f.name}`), h('p', { class: 'vdd-hint' }, `${ref} → ${t('working copy', 'Arbeitsstand')} · ${file}`), pre, h('div', { class: 'vdd-buttons' }, cancel));
-  });
-}
-
 /** Git history and lineage of a fragment (LIN-005). */
 export async function showHistory(ctx: Ctx, f: DocFragment): Promise<void> {
   const { t } = ctx;
@@ -605,7 +561,7 @@ export async function showHistory(ctx: Ctx, f: DocFragment): Promise<void> {
       const cmp = h('button', { class: 'vdd-linkbutton' }, t('compare', 'vergleichen'));
       cmp.addEventListener('click', () => {
         close();
-        void showChanges(ctx, f, c.hash);
+        openCompare(ctx, { from: { rev: c.hash }, to: 'worktree', element: f });
       });
       list.append(h('div', { class: 'vdd-history-row' }, h('span', { class: 'vdd-hint' }, `${c.date} `), h('code', {}, c.hash), ` ${c.subject} `, h('span', { class: 'vdd-hint' }, c.author), cmp));
     }
@@ -903,7 +859,7 @@ export function fragmentMenuItems(ctx: Ctx, index: number): (MenuItem | null)[] 
       run: () => {},
       submenu: () => [
         { label: t('History…', 'Verlauf…'), run: () => void showHistory(ctx, f) },
-        { label: t('Changes since last commit…', 'Änderungen seit letztem Commit…'), run: () => void showChanges(ctx, f) },
+        { label: t('Changes since last commit…', 'Änderungen seit letztem Commit…'), run: () => openCompare(ctx, { from: { rev: 'HEAD' }, to: 'worktree', element: f }) },
       ],
     },
     null,
@@ -925,6 +881,7 @@ export function documentMenuItems(ctx: Ctx, extras: { views: MenuItem[]; build: 
     null,
     { label: t('Preview', 'Vorschau'), hint: key(ctx, 'preview'), run: () => showPreview(ctx) },
     { label: t('DocDir HTML view', 'DocDir-HTML-Ansicht'), hint: key(ctx, 'docdir.view'), run: () => ctx.showDocDir(null) },
+    { label: t('Compare changes…', 'Änderungen vergleichen…'), hint: key(ctx, 'compare'), tip: t('between two Git states', 'zwischen zwei Git-Ständen'), run: () => openCompare(ctx) },
     { label: t('DocDir build', 'DocDir-Build'), hint: key(ctx, 'build.menu'), run: () => {}, submenu: () => extras.build },
     null,
     ...extras.layout,
