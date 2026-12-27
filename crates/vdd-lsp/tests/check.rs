@@ -26,12 +26,11 @@ fn markdown_problems_have_quick_fixes_and_an_overview() {
     add("DocA", "# A\n", true);
     add("DocA/10_One", "# Eins\n\nÄ:\n- a\n\nB:\n- <name>\n", false);
     add("DocB", "# B\n\nC:\n- c\n", true);
-    let base = fs::canonicalize(&base).unwrap();
     let file = base.join("DocA/10_One/text.md");
     let mut state = State::new(vec![base.clone()], "de");
 
     let published = state.diagnostics();
-    let diags = &published.iter().find(|p| p.uri.to_file_path().unwrap() == file).unwrap().diagnostics;
+    let diags = &published.iter().find(|p| p.uri.path().ends_with("/DocA/10_One/text.md")).unwrap().diagnostics;
     let find = |code: &str, line: u32| diags.iter().find(|d| d.code == Some(lsp_types::NumberOrString::String(code.into())) && d.range.start.line == line).cloned().unwrap();
 
     // One place, or all of the same kind.
