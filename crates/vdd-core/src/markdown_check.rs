@@ -110,6 +110,13 @@ pub(crate) fn plain(text: &str) -> String {
     String::from_utf8(out).unwrap_or_default()
 }
 
+/// Words of the text, without code and definitions.
+pub(crate) fn words(text: &str) -> usize {
+    let (_, prose) = blocks(text, false);
+    let prose = String::from_utf8(prose).unwrap_or_default();
+    prose.lines().filter(|l| !is_refdef(l)).flat_map(str::split_whitespace).filter(|w| w.contains(char::is_alphanumeric)).count()
+}
+
 /// Length of `[text]` with its `(target)` or `[label]`; 1 without an end.
 fn link(r: &str) -> usize {
     let close = |r: &str, open: char, shut: char| {

@@ -4,7 +4,7 @@
 //! fragment in `.vdd/config.json`:
 //!
 //! ```json
-//! {"checks": {"off": ["caption-missing"], "ignore": {"id-unlinked": ["urn:uuid:…"]}}}
+//! {"checks": {"off": ["caption-missing"], "ignore": {"id-unlinked": ["urn:uuid:…"]}, "maxWords": 600}}
 //! ```
 //!
 //! dd:urn:uuid:e3d14d19-01c0-4bda-8252-8c56e573eb3b?rel=implement
@@ -20,11 +20,12 @@ use serde::{Deserialize, Serialize};
 use crate::config::{repo_root, CONFIG_DIR, CONFIG_FILE};
 use crate::model::{Content, Fragment, FragmentId};
 use crate::naming::{self, element_kind, ElementKind};
+use crate::promote::ObjectKind;
 use crate::structure::{edit, text_file, Plan, PlanResult};
 use crate::workspace::Workspace;
 
 /// Rules that can be switched off. Errors and warnings cannot.
-pub const RULES: &[&str] = &["caption-missing", "id-unlinked", "requirement-incomplete", "list-continues", "list-number"];
+pub const RULES: &[&str] = &["caption-missing", "id-unlinked", "requirement-incomplete", "object-inline", "text-long", "list-continues", "list-number"];
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -33,18 +34,30 @@ pub struct Suggestion {
     pub message: String,
     /// Bytes in the content file, if the hint has a place there.
     pub range: Option<(usize, usize)>,
-    /// Whether [`plan_link_ids`] solves it.
+    /// Whether the editor offers a solution: [`plan_link_ids`], converting
+    /// the object (STR-018) or splitting the text (STR-007).
     pub fix: bool,
 }
 
 // ---------------------------------------------------------------- switches
 
-/// Rules switched off in `.vdd/config.json`.
-#[derive(Debug, Clone, Default, Deserialize)]
-#[serde(default)]
+/// More words than this are suggested to be split: well over a page. In the
+/// documents of DocDir and VisualDocDir about one text in a hundred has more.
+const MAX_WORDS: usize = 600;
+
+/// The rules in `.vdd/config.json`.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
 struct Checks {
     off: BTreeSet<String>,
     ignore: BTreeMap<String, BTreeSet<String>>,
+    max_words: usize,
+}
+
+impl Default for Checks {
+    fn default() -> Self {
+        Checks { off: BTreeSet::new(), ignore: BTreeMap::new(), max_words: MAX_WORDS }
+    }
 }
 
 /// The switches of the repositories in question, read once each.
@@ -56,19 +69,23 @@ pub struct Switches {
 
 impl Switches {
     pub fn allows(&mut self, ws: &Workspace, id: FragmentId, code: &str) -> bool {
+        let checks = self.checks(ws, id);
+        let ignored = |urn: &String| checks.ignore.get(code).is_some_and(|i| i.contains(urn));
+        !checks.off.contains(code) && !ws.get(id).urn.as_ref().is_some_and(ignored)
+    }
+
+    fn checks(&mut self, ws: &Workspace, id: FragmentId) -> &Checks {
         let mut top = id;
         while let Some(p) = ws.get(top).parent {
             top = p;
         }
-        let checks = self.roots.entry(ws.get(top).dir.clone()).or_insert_with_key(|dir| {
+        self.roots.entry(ws.get(top).dir.clone()).or_insert_with_key(|dir| {
             repo_root(dir)
                 .and_then(|r| fs::read_to_string(r.join(CONFIG_DIR).join(CONFIG_FILE)).ok())
                 .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
                 .and_then(|v| serde_json::from_value(v.get("checks")?.clone()).ok())
                 .unwrap_or_default()
-        });
-        let ignored = |urn: &String| checks.ignore.get(code).is_some_and(|i| i.contains(urn));
-        !checks.off.contains(code) && !ws.get(id).urn.as_ref().is_some_and(ignored)
+        })
     }
 }
 
@@ -154,6 +171,9 @@ impl<'a> Inspector<'a> {
                 fix: f.yaml_source.is_none(),
             }
         }));
+        out.extend(self.inline(f));
+        let max = self.switches.checks(self.ws, id).max_words;
+        out.extend(self.long(f, max));
         out.retain(|s| self.switches.allows(self.ws, id, s.code));
         out
     }
@@ -196,6 +216,40 @@ impl<'a> Inspector<'a> {
             },
             range: None,
             fix: false,
+        })
+    }
+
+    /// First table, image or diagram within a text.
+    fn inline(&self, f: &Fragment) -> Option<Suggestion> {
+        let (start, end, kind) = crate::promote::first_inline(self.ws, f.id)?;
+        let (en, de) = match kind {
+            ObjectKind::Table => ("table", "Tabelle"),
+            ObjectKind::Image => ("image", "Bild"),
+            ObjectKind::Diagram => ("diagram", "Diagramm"),
+        };
+        Some(Suggestion {
+            code: "object-inline",
+            message: self.tr(
+                format!("{en} within the text: as an element of its own it can have a caption, a number and links"),
+                format!("{de} im Fließtext: Als eigenes Element sind Beschriftung, Nummer und Links darauf möglich"),
+            ),
+            range: Some((start, end)),
+            fix: f.yaml_source.is_none(),
+        })
+    }
+
+    fn long(&self, f: &Fragment, max: usize) -> Option<Suggestion> {
+        let (Content::Markdown, Some(text)) = (&f.content, &f.text) else { return None };
+        // Every word has at least one byte and a space.
+        let words = if text.len() / 2 > max { crate::markdown_check::words(text) } else { 0 };
+        (words > max).then(|| Suggestion {
+            code: "text-long",
+            message: self.tr(
+                format!("long text ({words} words, more than {max}): in parts it can be linked and reviewed more precisely"),
+                format!("Langer Text ({words} Wörter, mehr als {max}): In Teilen lässt er sich genauer verlinken und prüfen"),
+            ),
+            range: None,
+            fix: f.yaml_source.is_none(),
         })
     }
 

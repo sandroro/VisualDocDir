@@ -39,7 +39,7 @@ impl Repo {
     /// Alias and code of every suggestion.
     fn found(&self) -> Vec<(String, &'static str)> {
         let ws = self.ws();
-        let rules = ["caption-missing", "id-unlinked", "requirement-incomplete", "list-number"];
+        let rules = ["caption-missing", "id-unlinked", "requirement-incomplete", "object-inline", "text-long", "list-number"];
         let diags = check(&ws, &CheckOptions { lang: "de".into(), ..Default::default() });
         diags.iter().filter(|d| rules.contains(&d.code)).map(|d| (ws.get(d.fragment.unwrap()).alias.clone(), d.code)).collect()
     }
@@ -148,4 +148,52 @@ fn hints_can_be_switched_off() {
     assert!(plan_switch_off(&ws, id(&ws, "A"), "html-unknown", true).is_err());
     fs::write(r.0.join(".vdd/config.json"), "{ kaputt").unwrap();
     assert!(plan_switch_off(&ws, id(&ws, "A"), "caption-missing", true).is_err());
+}
+
+#[test]
+fn objects_within_the_text() {
+    let table = "| a | b |\n|---|---|\n| 1 | 2 |\n";
+    let diagram = "```plantuml\nA -> B\n\nB -> A\n```\n";
+    for (text, found) in [
+        (format!("Text\n\n{table}"), Some("| a | b |")),
+        (format!("{table}\n: Titel\n\nText\n"), Some("| a | b |")),
+        (format!("Text\n\n{diagram}\nText\n"), Some("```plantuml")),
+        (diagram.to_string(), Some("```plantuml")),
+        ("Text\n\n![Bild](b%20c.svg)\n".into(), Some("![Bild](b%20c.svg)")),
+        // A table alone is an element of its own already.
+        (format!("{table}\nTable: Titel\n"), None),
+        // Neither code nor lists, inline or remote pictures.
+        (format!("Text\n\n```\n{table}\n```\n"), None),
+        ("Text\n\n```rust\nlet a = 1;\n```\n".into(), None),
+        ("- Text\n\n  | a |\n  |---|\n".into(), None),
+        ("Text ![Bild](b%20c.svg) Text\n\n![x](fehlt.svg)\n\n![y](https://x/y.png)\n".into(), None),
+        (format!("Text\n\n{table}\n<div data-dd-placeholder=\"subfragments\"></div>\n"), None),
+    ] {
+        let mut r = Repo::new("inline");
+        r.add("D/10_T", &[("text.md", &text), ("b c.svg", "<svg/>")]);
+        let ws = r.ws();
+        let m = document_model(&ws, id(&ws, "D"), "de");
+        let s: Vec<_> = m.fragments[1].suggestions.iter().filter(|s| s.code == "object-inline").collect();
+        assert_eq!(s.len(), found.iter().len(), "{text}");
+        if let Some(start) = found {
+            let (a, b) = s[0].range.unwrap();
+            assert!(text[a..].starts_with(start) && s[0].fix, "{text}");
+            // The editor can really convert it.
+            let parts = vdd_core::promote::Parts { before: text[..a].into(), object: text[a..b].into(), after: text[b..].into() };
+            vdd_core::promote::promotion(&ws, id(&ws, "T"), &parts).unwrap();
+        }
+    }
+}
+
+#[test]
+fn long_texts() {
+    let mut r = Repo::new("long");
+    let words = |n: usize| "Wort ".repeat(n);
+    r.add("D/10_Long", &[("text.md", &words(601))]);
+    r.add("D/20_Ok", &[("text.md", &format!("{}\n\n```\n{}\n```\n\n[a]: http://x\n", words(600), words(600)))]);
+    let long = |r: &Repo| r.found().into_iter().filter(|f| f.1 == "text-long").map(|f| f.0).collect::<Vec<_>>();
+    assert_eq!(long(&r), ["Long"]);
+    fs::create_dir_all(r.0.join(".vdd")).unwrap();
+    fs::write(r.0.join(".vdd/config.json"), r#"{"checks": {"maxWords": 599}}"#).unwrap();
+    assert_eq!(long(&r), ["Long", "Ok"]);
 }
