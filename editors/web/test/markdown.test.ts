@@ -121,7 +121,16 @@ test('code fences, includes, tables, definition lists and placeholders', () => {
 
 test('text typed in the editor is escaped', () => {
   const content: Inline[] = [{ type: 'text', text: '2 * 3 = [x] <b> ~~ a_b _c', marks: [] }];
-  assert.equal(serializeInline(content, '', true), '2 \\* 3 = \\[x\\] \\<b> \\~\\~ a_b \\_c');
+  assert.equal(serializeInline(content, '', true), '2 \\* 3 = \\[x\\] &lt;b> \\~\\~ a_b \\_c');
   const heading: Inline[] = [{ type: 'text', text: '# not a heading', marks: [] }];
   assert.equal(serializeInline(heading, '', true), '\\# not a heading');
+});
+
+test('typed `<name>` is text for DocDir, too (CHK-006)', () => {
+  assert.equal(serializeInline([{ type: 'text', text: 'a <Größe> b < c', marks: [] }]), 'a &lt;Größe> b < c');
+  const b = only('a &lt;name> b\n') as any;
+  assert.equal(b.type, 'paragraph');
+  assert.equal(b.content[0].text, 'a <name> b');
+  // Other entities and the old form stay as they are in the source.
+  for (const src of ['a &gt; &lt; b\n', 'a \\<name> b\n', '`&lt;a`\n']) assert.equal(serialize(parse(src)), src);
 });

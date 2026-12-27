@@ -463,7 +463,7 @@ function applyMarkers(dom: HTMLElement, index: number) {
   else dom.removeAttribute('data-git');
   dom.classList.toggle('vdd-view-hidden', features.hiddenByView(model!, index));
   // Messages of the last DocDir build (CHK-002).
-  dom.querySelector(':scope > .vdd-build-banner:not(.vdd-table-banner, .vdd-docdir-banner)')?.remove();
+  dom.querySelector(':scope > .vdd-build-banner:not(.vdd-text-banner, .vdd-docdir-banner)')?.remove();
   const msgs = f.urn ? buildMessages[f.urn] : undefined;
   if (msgs?.length) {
     const severe = msgs.some((m) => /^(err|error|crit|alert|emerg)$/.test(m.severity));
@@ -472,13 +472,14 @@ function applyMarkers(dom: HTMLElement, index: number) {
     msgs.forEach((m) => banner.append(el('div', '', `${m.severity}: ${m.message}`)));
     dom.querySelector(':scope > .vdd-content')?.before(banner);
   }
-  // Tables DocDir refuses or reads differently (CHK-004).
-  dom.querySelector(':scope > .vdd-table-banner')?.remove();
-  if (f.tableProblems?.length) {
-    const banner = el('div', `vdd-build-banner vdd-table-banner${f.tableProblems.some((p) => p.severity === 'error') ? ' vdd-build-error' : ''}`);
+  // Tables and Markdown DocDir refuses or reads differently (CHK-004, CHK-006).
+  dom.querySelector(':scope > .vdd-text-banner')?.remove();
+  if (f.textProblems?.length) {
+    const banner = el('div', `vdd-build-banner vdd-text-banner${f.textProblems.some((p) => p.severity === 'error') ? ' vdd-build-error' : ''}`);
     banner.contentEditable = 'false';
-    for (const m of new Set(f.tableProblems.map((p) => p.message))) banner.append(el('div', '', `${t('Table', 'Tabelle')}: ${m}`));
-    if (f.tableRepair && !f.imported) banner.append(actionButton(t('Repair', 'Reparieren'), () => void features.repairTables(ctx, f)));
+    const prefix = (code: string) => (/^(csv-|table-(pipe|columns))/.test(code) ? `${t('Table', 'Tabelle')}: ` : '');
+    for (const m of new Set(f.textProblems.map((p) => prefix(p.code) + p.message))) banner.append(el('div', '', m));
+    if (f.textRepair && !f.imported) banner.append(actionButton(t('Repair', 'Reparieren'), () => void features.repairText(ctx, f)));
     dom.querySelector(':scope > .vdd-content')?.before(banner);
   }
   // Diagrams the DocDir of the document does not draw (CHK-005).

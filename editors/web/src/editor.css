@@ -858,6 +858,11 @@ textarea.vdd-diagram-source {
 .vdd-list-table { border-collapse: collapse; font-size: 0.85rem; }
 .vdd-list-table th { cursor: pointer; text-align: left; border-bottom: 1px solid var(--vdd-border); padding: 0.2rem 0.5rem; }
 .vdd-list-table td { padding: 0.15rem 0.5rem; border-bottom: 1px solid var(--vdd-border); }
+.vdd-check-filters label { margin-right: 1rem; }
+.vdd-check-element { font-weight: 600; margin: 0.6rem 0 0.1rem; }
+.vdd-check .vdd-check-entry { border-left: 3px solid var(--vdd-border); }
+.vdd-check .vdd-check-error { border-left-color: var(--vdd-error); }
+.vdd-check .vdd-check-warning { border-left-color: var(--vscode-editorWarning-foreground, #c80); }
 .vdd-list-row { cursor: pointer; }
 .vdd-list-row:hover { background: var(--vscode-list-hoverBackground, #eaeef2); }
 

@@ -102,8 +102,10 @@ fn main() -> ExitCode {
                 };
                 println!("{}:{line}:{col}: {sev}[{}]: {}", d.path.display(), d.code, d.message);
             }
-            let errors = diags.iter().filter(|d| d.severity == Severity::Error).count();
-            eprintln!("{} fragments, {errors} errors, {} warnings", ws.fragments.len(), diags.len() - errors);
+            let count = |s: Severity| diags.iter().filter(|d| d.severity == s).count();
+            let (errors, hints) = (count(Severity::Error), count(Severity::Info));
+            let hints = if hints > 0 { format!(", {hints} hints") } else { String::new() };
+            eprintln!("{} fragments, {errors} errors, {} warnings{hints}", ws.fragments.len(), count(Severity::Warning));
             if errors > 0 { ExitCode::FAILURE } else { ExitCode::SUCCESS }
         }
         "tree" => {

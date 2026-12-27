@@ -4,6 +4,7 @@
 // copy and move across documents (EDT-012, DEL-003), history and changes
 // (LIN-005, COL-002, COL-004), preview (PRV-001) and templates (SCH-006).
 
+import { openCheck } from './checkview';
 import { openCompare } from './compare';
 import { confirm, h, MenuItem, modal, prompt, toast } from './dialog';
 import { exportHtml, renderPreview, previewPage } from './preview';
@@ -428,10 +429,10 @@ export async function editTableOf(ctx: Ctx, f: DocFragment): Promise<void> {
   }
 }
 
-/** Repairs the known problems of the tables of a fragment (CHK-004). */
-export async function repairTables(ctx: Ctx, f: DocFragment): Promise<void> {
+/** Repairs the known problems in the content of a fragment (CHK-004, CHK-006). */
+export async function repairText(ctx: Ctx, f: DocFragment): Promise<void> {
   ctx.flush();
-  await run(ctx, rpc.call<Plan>('vdd/planRepairTables', { dir: f.dir }));
+  await run(ctx, rpc.call<Plan>('vdd/planRepairText', { dir: f.dir }));
 }
 
 /** HTML table of an HTML fragment (`text.txt`), with merged cells (EDT-006). */
@@ -882,6 +883,7 @@ export function documentMenuItems(ctx: Ctx, extras: { views: MenuItem[]; build: 
     { label: t('Preview', 'Vorschau'), hint: key(ctx, 'preview'), run: () => showPreview(ctx) },
     { label: t('DocDir HTML view', 'DocDir-HTML-Ansicht'), hint: key(ctx, 'docdir.view'), run: () => ctx.showDocDir(null) },
     { label: t('Compare changes…', 'Änderungen vergleichen…'), hint: key(ctx, 'compare'), tip: t('between two Git states', 'zwischen zwei Git-Ständen'), run: () => openCompare(ctx) },
+    { label: t('Check document…', 'Dokument prüfen…'), tip: t('problems of this or all documents', 'Probleme in diesem oder allen Dokumenten'), run: () => openCheck(ctx) },
     { label: t('DocDir build', 'DocDir-Build'), hint: key(ctx, 'build.menu'), run: () => {}, submenu: () => extras.build },
     null,
     ...extras.layout,

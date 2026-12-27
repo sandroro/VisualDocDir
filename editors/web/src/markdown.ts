@@ -268,6 +268,11 @@ export function parseInline(s: string, marks: Mark[] = []): Inline[] {
       i += 2;
       continue;
     }
+    if (c === '&' && /^&lt;[\p{L}/]/u.test(s.slice(i, i + 6))) {
+      text += '<';
+      i += 4;
+      continue;
+    }
     if (c === '\n') {
       const hard = /( {2,})$/.exec(text);
       if (hard) {
@@ -495,7 +500,8 @@ function closeMark(m: Mark): string {
 /** Escapes characters that would otherwise start Markdown syntax. */
 function escapeText(t: string, atLineStart: boolean): string {
   let s = t.replace(/[\\`*[\]]/g, (c) => '\\' + c);
-  s = s.replace(/<(?=[A-Za-z/])/g, '\\<');
+  // `\\<` is no escape for DocDir; an unknown tag would stop its build (CHK-006).
+  s = s.replace(/<(?=[\p{L}/])/gu, '&lt;');
   s = s.replace(/~~/g, '\\~\\~');
   s = s.replace(/(^|[^\p{L}\p{N}])_|_(?=$|[^\p{L}\p{N}])/gu, (m) => m.replace('_', '\\_'));
   if (atLineStart) s = s.replace(/^(#{1,6} |[-+] |\d+[.)] |> )/, '\\$1');
