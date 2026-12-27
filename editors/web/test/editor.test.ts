@@ -2180,6 +2180,22 @@ test('comparison: an element changed meanwhile is not overwritten (COL-004)', as
   w.close();
 });
 
+test('comparison: formatted text with insertions and without visible content (COL-004)', async () => {
+  const { doc, press, diff } = compareEditor();
+  const [one, gone] = diff.documents[0].elements;
+  // Only inserted words: they have no place in the old text.
+  one.oldBody.text = 'Der Text bleibt.\n';
+  one.newBody.text = 'Der neue Text bleibt hier.\n';
+  gone.oldBody = { file: 'text.txt', text: '<div data-dd-placeholder="glossary"></div>\n' };
+  press('g', { altKey: true });
+  await sleep(20);
+  const [first, second] = Array.from(doc.querySelectorAll('.vdd-compare-card')) as any[];
+  assert.deepEqual(Array.from(first.querySelectorAll('.vdd-compare-text ins')).map((e: any) => e.textContent.trim()), ['neue', 'hier']);
+  assert.equal(first.querySelector('.vdd-compare-text del'), null);
+  // Nothing to see formatted: the source is shown.
+  assert.ok(second.querySelector('.vdd-compare-lines').textContent.includes('data-dd-placeholder="glossary"'));
+});
+
 test('comparison: a snapshot, compared again only on request (COL-004)', async () => {
   const { w, doc, sent, press, receive, model, rpcs } = compareEditor();
   press('g', { altKey: true });
