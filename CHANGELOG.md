@@ -2,7 +2,9 @@
 
 Alle Komponenten (Rust-Crates, VS-Code-Extension, Web-Editor) tragen dieselbe Version.
 
-## Unveröffentlicht
+## 26.3.2 – 2026-12-27
+
+Vergleich zwischen Git-Ständen, Prüfung von Markdown mit Vorschlägen und Reparatur, übersichtlichere Dialoge.
 
 - Dokumentation zwischen zwei Git-Ständen vergleichen (COL-004, #37): „Dokument → Änderungen vergleichen…“ (Alt+G) zeigt je Element, was zwischen zwei Commits, Tags, Branches, Tagen oder dem Arbeitsstand neu, gelöscht, geändert, umbenannt oder verschoben ist. Die Darstellung ist umschaltbar: fortlaufend mit markierten Wörtern oder alt und neu nebeneinander, formatiert oder als Quelltext; die Wahl bleibt gespeichert. Der Arbeitsstand lässt sich im Vergleich bearbeiten, der alte Inhalt eines Elements übernehmen, beides mit Strg+Z rückgängig machen. Der Vergleich ist eine Momentaufnahme, die sich nur auf Wunsch erneuert, und lässt sich als HTML-Bericht speichern. „Änderungen seit letztem Commit…“ und „vergleichen“ im Verlauf öffnen dieselbe Ansicht statt der bisherigen Zeilenliste. Was formatiert nicht zu sehen ist (Link-Definitionen, Platzhalter), erscheint als Quelltext.
 - Vergleich auf der Kommandozeile (COL-004): `vdd diff <von>[..<bis>] <Pfad>…` und `vdd diff --since <Datum> [--until <Datum>] <Pfad>…` geben dasselbe als Text, Markdown oder JSON aus.

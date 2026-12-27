@@ -3369,7 +3369,7 @@ dependencies = [
 
 [[package]]
 name = "vdd-app"
-version = "26.3.1"
+version = "26.3.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -3381,7 +3381,7 @@ dependencies = [
 
 [[package]]
 name = "vdd-cli"
-version = "26.3.1"
+version = "26.3.2"
 dependencies = [
  "serde_json",
  "vdd-core",
@@ -3389,7 +3389,7 @@ dependencies = [
 
 [[package]]
 name = "vdd-core"
-version = "26.3.1"
+version = "26.3.2"
 dependencies = [
  "libc",
  "rayon",
@@ -3401,7 +3401,7 @@ dependencies = [
 
 [[package]]
 name = "vdd-lsp"
-version = "26.3.1"
+version = "26.3.2"
 dependencies = [
  "lsp-server",
  "lsp-types",
