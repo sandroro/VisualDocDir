@@ -1400,6 +1400,7 @@ button.vdd-info-target:hover { text-decoration: underline; }
 .vdd-compare-text h1 { font-size: 1.35em; margin: 0.6em 0; }
 .vdd-compare-text table { border-collapse: collapse; }
 .vdd-compare-text th, .vdd-compare-text td { border: 1px solid var(--vdd-border); padding: 0.2rem 0.5rem; vertical-align: top; }
+.vdd-compare-text :is(li, dd) > p.vdd-tight { margin: 0; }
 .vdd-compare-text pre { white-space: pre-wrap; font-size: 0.85em; }
 .vdd-compare-text a { color: var(--vdd-accent); }
 .vdd-compare-editable { cursor: text; }

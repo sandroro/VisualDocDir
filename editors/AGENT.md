@@ -24,7 +24,9 @@ call Nix/Docker – read [tools/AGENT.md](../tools/AGENT.md) before touching
   `rpc.execute` like all others; while it is open, shortcuts reach only it.
 - `editors/web/src/preview.ts` (PRV-001): structure and classes follow DocDir's
   HTML export, styled by its stylesheet (`editors/web/docdir/style.css`, a copy –
-  never edit) in a shadow root; own rules only in `PREVIEW_CSS`.
+  never edit) in a shadow root; own rules only in `PREVIEW_CSS`. Its Markdown
+  (also of the comparison) is read by `viewblocks.ts` like Pandoc does, not by
+  the editor's `markdown.ts`; cases in `test/pandoc.json` (`UPDATE_PANDOC=1 npm test`).
 - Colours only as `var(--vscode-…, <light>)`; a new one needs a dark value in
   `crates/vdd-app/src/theme.rs` (PLT-009, a test checks).
 - `editors/web/src/layout.ts` (EDT-024) places the areas beside the text

@@ -8,10 +8,12 @@ import docdirCss from '../docdir/style.css';
 import { isPicture, objectType } from './objects';
 import { DOMSerializer } from 'prosemirror-model';
 
-import { markdownToBlocks } from './convert';
+import { blockToPM, inlineToPM } from './convert';
+import { Inline, parseInline } from './markdown';
 import { parseCsv, parseMarkdownTable, Table } from './tables';
 import { schema } from './schema';
 import type { DocFragment, DocLink, DocumentModel } from './types';
+import { readBlocks, ViewBlock } from './viewblocks';
 
 export interface PreviewOptions {
   t(en: string, de: string): string;
@@ -132,39 +134,9 @@ function markdown(src: string, f: DocFragment | null, m: DocumentModel, o: Previ
   const out = document.createDocumentFragment();
   const findLink = (ref: string | null, href: string | null): DocLink | undefined =>
     ref ? f?.links.find((l) => l.label?.toLowerCase() === ref.toLowerCase()) : href ? f?.links.find((l) => l.raw === href) : undefined;
-  let first = true;
-  for (const block of markdownToBlocks(src, new Map())) {
-    if (block.type.name === 'refdefs') continue;
-    if (block.type.name === 'raw') {
-      const reason = block.attrs.reason as string;
-      const table = reason === 'table' ? parseMarkdownTable(block.textContent) : null;
-      if (table) {
-        // Cells are inline Markdown: links, code, emphasis.
-        out.append(
-          tableEl(table, null, (src) => {
-            const cell = markdown(src, f, m, o, '');
-            const p = cell.children.length === 1 && cell.firstElementChild!.tagName === 'P' ? cell.firstElementChild! : null;
-            if (!p) return src;
-            const inner = document.createDocumentFragment();
-            inner.append(...Array.from(p.childNodes));
-            return inner;
-          }),
-        );
-      } else if (reason === 'quote') {
-        const quote = el('blockquote');
-        quote.append(markdown(block.textContent.replace(/^ {0,3}> ?/gm, ''), f, m, o, ''));
-        out.append(quote);
-      } else if (reason === 'html' || reason === 'placeholder') {
-        const div = el('div');
-        div.append(safeHtml(block.textContent));
-        if (f) fillPlaceholders(div, f, m, o.t);
-        out.append(div);
-      } else if (reason !== 'blank') out.append(el('pre', '', block.textContent));
-      continue;
-    }
-    const dom = serializer.serializeNode(block) as HTMLElement;
-    if (first && /^H\d$/.test(dom.tagName) && number) dom.prepend(`${number} `);
-    first = false;
+  /** Text with its formatting and links. */
+  const inline = <T extends HTMLElement>(dom: T, content: Inline[] | null): T => {
+    if (content) dom.append(serializer.serializeFragment(schema.nodes.paragraph.create(null, inlineToPM(content)).content));
     dom.querySelectorAll<HTMLElement>('.vdd-autoref, .vdd-link').forEach((a) => {
       const l = findLink(a.getAttribute('data-ref') || null, a.getAttribute('data-href') || null);
       if (a.classList.contains('vdd-autoref')) a.textContent = l?.targetLabel ?? l?.targetName ?? a.getAttribute('data-ref') ?? '';
@@ -189,8 +161,70 @@ function markdown(src: string, f: DocFragment | null, m: DocumentModel, o: Previ
       link.href = url;
       c.replaceWith(link);
     });
-    out.append(dom);
-  }
+    return dom;
+  };
+  const block = (b: ViewBlock): Node | null => {
+    switch (b.type) {
+      case 'paragraph':
+        return inline(el('p', b.tight ? 'vdd-tight' : ''), b.content);
+      case 'heading':
+        return inline(el(`h${b.level as 1 | 2 | 3 | 4 | 5 | 6}`), b.content);
+      case 'rule':
+        return el('hr');
+      case 'list': {
+        const list = el(b.style ? 'ol' : 'ul');
+        if (b.style && b.style !== '1') list.setAttribute('type', b.style);
+        for (const it of b.items) {
+          const li = el('li');
+          li.append(...blocks(it.blocks));
+          list.append(li);
+        }
+        return list;
+      }
+      case 'deflist': {
+        const dl = el('dl');
+        for (const e of b.entries) dl.append(inline(el('dt'), e.term), ...e.defs.map((d) => {
+          const dd = el('dd');
+          dd.append(...blocks(d));
+          return dd;
+        }));
+        return dl;
+      }
+      case 'table': {
+        const table = parseMarkdownTable(b.text);
+        if (!table) return el('pre', '', b.text);
+        // Cells are inline Markdown: links, code, emphasis.
+        const dom = tableEl(table, null, (cell) => (cell ? inlineOf(cell) : ''));
+        if (b.caption) dom.prepend(inline(el('caption'), b.caption));
+        return dom;
+      }
+    }
+    const body = b.block;
+    if (body.type === 'refdefs') return null;
+    if (body.type !== 'raw') return serializer.serializeNode(blockToPM(body));
+    if (body.reason === 'quote') {
+      const quote = el('blockquote');
+      quote.append(markdown(body.text.replace(/^ {0,3}> ?/gm, ''), f, m, o, ''));
+      return quote;
+    }
+    if (body.reason === 'html' || body.reason === 'placeholder') {
+      const div = el('div');
+      div.append(safeHtml(body.text));
+      if (f) fillPlaceholders(div, f, m, o.t);
+      return div;
+    }
+    return el('pre', '', body.text);
+  };
+  const inlineOf = (src: string): DocumentFragment => {
+    const inner = document.createDocumentFragment();
+    inner.append(...Array.from(inline(el('p'), parseInline(src)).childNodes));
+    return inner;
+  };
+  const blocks = (list: ViewBlock[]) => list.map(block).filter((n): n is Node => !!n);
+  const all = blocks(readBlocks(src));
+  const first = all[0] as HTMLElement | undefined;
+  if (number && first && /^H\d$/.test(first.tagName)) first.prepend(`${number} `);
+  out.append(...all);
   return out;
 }
 
@@ -393,6 +427,7 @@ const PREVIEW_CSS = `
 article { overflow-wrap: anywhere; }
 .shortName { cursor: default; }
 blockquote { border-left: 3px solid var(--color-muted); margin: 0.6em 0; padding-left: 0.8em; }
+li > p.vdd-tight, dd > p.vdd-tight { margin: 0; }
 .vdd-preview-toc { margin-bottom: 2em; }
 .vdd-preview-fragment { scroll-margin-top: 3.2rem; }
 .vdd-preview-note { color: DimGrey; font-style: italic; font-size: smaller; }

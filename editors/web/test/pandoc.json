@@ -1,0 +1,114 @@
+[
+  {
+    "md": "- **Text**: weiter\n",
+    "html": "<ul>\n<li><strong>Text</strong>: weiter</li>\n</ul>\n"
+  },
+  {
+    "md": "- **Text**: weiter\nzweite Zeile\n",
+    "html": "<ul>\n<li><strong>Text</strong>: weiter zweite Zeile</li>\n</ul>\n"
+  },
+  {
+    "md": "- **A**: b * c [x]\n",
+    "html": "<ul>\n<li><strong>A</strong>: b * c [x]</li>\n</ul>\n"
+  },
+  {
+    "md": "- **A**: a\n    - b\n    - c\n- **B**: b\n",
+    "html": "<ul>\n<li><strong>A</strong>: a\n<ul>\n<li>b</li>\n<li>c</li>\n</ul></li>\n<li><strong>B</strong>: b</li>\n</ul>\n"
+  },
+  {
+    "md": "- a\n  - b\n    - c\n\n  Danach\n- d\n",
+    "html": "<ul>\n<li>a\n<ul>\n<li>b\n<ul>\n<li>c</li>\n</ul></li>\n</ul>\nDanach</li>\n<li>d</li>\n</ul>\n"
+  },
+  {
+    "md": "- a\n\n- b\n",
+    "html": "<ul>\n<li><p>a</p></li>\n<li><p>b</p></li>\n</ul>\n"
+  },
+  {
+    "md": "1. a\n\n2. b\n",
+    "html": "<ol type=\"1\">\n<li><p>a</p></li>\n<li><p>b</p></li>\n</ol>\n"
+  },
+  {
+    "md": "- a\n\n    Absatz\n",
+    "html": "<ul>\n<li><p>a</p>\n<p>Absatz</p></li>\n</ul>\n"
+  },
+  {
+    "md": "- a\n- b\n\n",
+    "html": "<ul>\n<li>a</li>\n<li>b</li>\n</ul>\n"
+  },
+  {
+    "md": "- a\n- b\n\n- c\n",
+    "html": "<ul>\n<li><p>a</p></li>\n<li><p>b</p></li>\n<li><p>c</p></li>\n</ul>\n"
+  },
+  {
+    "md": "# H\n- a\n- b\n",
+    "html": "<h1>H</h1>\n<ul>\n<li>a</li>\n<li>b</li>\n</ul>\n"
+  },
+  {
+    "md": "# H\n1. a\n2. b\n",
+    "html": "<h1>H</h1>\n<ol type=\"1\">\n<li>a</li>\n<li>b</li>\n</ol>\n"
+  },
+  {
+    "md": "# H\nText\n",
+    "html": "<h1>H</h1>\n<p>Text</p>\n"
+  },
+  {
+    "md": "Text\n# H\n",
+    "html": "<p>Text</p>\n<h1>H</h1>\n"
+  },
+  {
+    "md": "Text:\n- a\n- b\n",
+    "html": "<p>Text: - a - b</p>\n"
+  },
+  {
+    "md": "Text:\n1. a\n",
+    "html": "<p>Text: 1. a</p>\n"
+  },
+  {
+    "md": "1. a\n   - b\n",
+    "html": "<ol type=\"1\">\n<li>a\n<ul>\n<li>b</li>\n</ul></li>\n</ol>\n"
+  },
+  {
+    "md": "1. a\n  - b\n",
+    "html": "<ol type=\"1\">\n<li>a</li>\n</ol>\n<ul>\n<li>b</li>\n</ul>\n"
+  },
+  {
+    "md": "a. x\nb. y\n",
+    "html": "<ol type=\"a\">\n<li>x</li>\n<li>y</li>\n</ol>\n"
+  },
+  {
+    "md": "A. Miller\n",
+    "html": "<p>A. Miller</p>\n"
+  },
+  {
+    "md": "- a\n* b\n",
+    "html": "<ul>\n<li>a</li>\n<li>b</li>\n</ul>\n"
+  },
+  {
+    "md": "- a\n1. b\n",
+    "html": "<ul>\n<li>a</li>\n</ul>\n<ol type=\"1\">\n<li>b</li>\n</ol>\n"
+  },
+  {
+    "md": "- Text:\n  1. a\n  2. b\n",
+    "html": "<ul>\n<li>Text:\n<ol type=\"1\">\n<li>a</li>\n<li>b</li>\n</ol></li>\n</ul>\n"
+  },
+  {
+    "md": "- a\n\n  ```\n  x\n\n  - y\n  ```\n- b\n",
+    "html": "<ul>\n<li><p>a</p>\n<pre><code>x\n\n- y</code></pre></li>\n<li><p>b</p></li>\n</ul>\n"
+  },
+  {
+    "md": "a\n\n---\n\nb\n",
+    "html": "<p>a</p>\n<hr />\n<p>b</p>\n"
+  },
+  {
+    "md": "T\n~ d\n~ e\n\nU\n\n:   f\n\n    g\n",
+    "html": "<dl>\n<dt>T</dt>\n<dd>\nd\n</dd>\n<dd>\ne\n</dd>\n<dt>U</dt>\n<dd>\n<p>f</p>\n<p>g</p>\n</dd>\n</dl>\n"
+  },
+  {
+    "md": "| a | b |\n|---|:-:|\n| 1 | 2 |\n\nTable: Titel\n",
+    "html": "<table>\n<caption>Titel</caption>\n<thead>\n<tr class=\"header\">\n<th>a</th>\n<th style=\"text-align: center;\">b</th>\n</tr>\n</thead>\n<tbody>\n<tr class=\"odd\">\n<td>1</td>\n<td style=\"text-align: center;\">2</td>\n</tr>\n</tbody>\n</table>\n"
+  },
+  {
+    "md": "Text\n| a | b |\n|---|---|\n| 1 | 2 |\n",
+    "html": "<p>Text | a | b | |---|---| | 1 | 2 |</p>\n"
+  }
+]

@@ -2223,3 +2223,18 @@ test('comparison: a snapshot, compared again only on request (COL-004)', async (
   assert.equal(count(), 5);
   w.close();
 });
+
+test('comparison: lists as DocDir reads them, not as source (PRV-001)', async () => {
+  const { doc, press, diff } = compareEditor();
+  const [one] = diff.documents[0].elements;
+  one.oldBody.text = '# Titel\n- **Art**: alt\n    - tief\n';
+  one.newBody.text = '# Titel\n- **Art**: neu\n    - tief\n';
+  press('g', { altKey: true });
+  await sleep(20);
+  const text = doc.querySelector('.vdd-compare-text');
+  assert.equal(text.querySelector('pre'), null);
+  assert.equal(text.querySelector('ul > li > ul > li').textContent, 'tief');
+  assert.equal(text.querySelector('li strong').textContent, 'Art');
+  assert.equal(text.querySelector('del').textContent, 'alt');
+  assert.equal(text.querySelector('ins').textContent, 'neu');
+});

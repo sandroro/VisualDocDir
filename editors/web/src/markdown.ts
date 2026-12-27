@@ -121,7 +121,7 @@ export function parse(src: string): Block[] {
 }
 
 /** Index after the last line of the block starting at line `i`. */
-function blockEnd(ls: string[], i: number): number {
+export function blockEnd(ls: string[], i: number): number {
   const first = ls[i];
   const fence = FENCE.exec(first);
   if (fence) {
@@ -159,7 +159,8 @@ function raw(text: string, reason: RawReason): BlockBody {
   return { type: 'raw', text, reason };
 }
 
-function classify(content: string): BlockBody {
+/** What a block is, also if it does not round-trip. */
+export function classify(content: string): BlockBody {
   const ls = content.split('\n');
   const first = ls[0];
 
