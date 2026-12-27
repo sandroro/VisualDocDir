@@ -53,6 +53,11 @@ editors), `vdd-app` (standalone app, PLT-004). See the root [AGENT.md](../AGENT.
   (`objects.rs`); `docdir-releases.txt` maps commits to versions
   (`tools/docdir-update` adds the line).
 
+- **Text traps**: `text_check.rs` is the one entry for problems and repair of a
+  content file; `table_check.rs` (CHK-004) and `markdown_check.rs` (CHK-006)
+  hold the rules. Check a Markdown rule with the Pandoc **and** HTML Tidy of
+  DocDir (`tidy.conf`; an unknown tag ends the build): `nix build
+  --inputs-from ./external/DocDir nixpkgs#html-tidy nixpkgs#pandoc`.
 - **Table traps (CHK-004)**: `table_check.rs` finds what DocDir refuses or
   reads differently, with the repair. Add a new trap only after checking it
   with DocDir's own `csv2json` or Pandoc (options in

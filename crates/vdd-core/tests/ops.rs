@@ -415,10 +415,10 @@ fn table_problems_are_reported_and_repaired() {
     assert_eq!(found.len(), 1, "{found:?}");
     let (start, end) = found[0].range.unwrap();
     assert_eq!((start.line, start.col_utf16, end.line, end.col_utf16), (2, 0, 2, 1));
-    apply(&ops::plan_repair_tables(&ws, by_alias(&ws, "Tbl")).unwrap()).unwrap();
+    apply(&ops::plan_repair_text(&ws, by_alias(&ws, "Tbl")).unwrap()).unwrap();
     assert_eq!(fs::read_to_string(tbl.join("text.csv")).unwrap(), "Größe,B\n1,2\nü,\n");
     let ws = Workspace::open(&base);
     assert!(vdd_core::check(&ws, &opts).iter().all(|d| !d.code.starts_with("csv-")));
-    assert!(ops::plan_repair_tables(&ws, by_alias(&ws, "Tbl")).is_err());
+    assert!(ops::plan_repair_text(&ws, by_alias(&ws, "Tbl")).is_err());
     let _ = fs::remove_dir_all(&base);
 }

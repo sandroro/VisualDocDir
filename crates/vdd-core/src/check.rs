@@ -173,7 +173,7 @@ pub fn check(ws: &Workspace, opts: &CheckOptions) -> Vec<Diagnostic> {
     }
     check_merge(ws, de, &mut out);
     check_refdefs(ws, de, &mut out);
-    check_tables(ws, de, &mut out);
+    check_texts(ws, de, &mut out);
     check_alias_style(ws, de, &mut out);
     check_registration(ws, de, &mut out);
     check_docdir(ws, &opts.docdir, de, &mut out);
@@ -326,11 +326,11 @@ fn check_refdefs(ws: &Workspace, de: bool, out: &mut Vec<Diagnostic>) {
     }
 }
 
-/// Tables DocDir refuses or reads differently (CHK-004).
-fn check_tables(ws: &Workspace, de: bool, out: &mut Vec<Diagnostic>) {
+/// Tables and Markdown DocDir refuses or reads differently (CHK-004, CHK-006).
+fn check_texts(ws: &Workspace, de: bool, out: &mut Vec<Diagnostic>) {
     for f in &ws.fragments {
         let (Some(text), Some(file)) = (&f.text, &f.content_file) else { continue };
-        for p in crate::table_check::problems(&f.content, text, de) {
+        for p in crate::text_check::problems(&f.content, text, de) {
             // Positions inside of `fragment.yaml` are not known.
             let (path, range) = match &f.yaml_source {
                 Some(y) => (y.clone(), None),

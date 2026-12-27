@@ -206,18 +206,21 @@ impl State {
             .or_else(|| fs::read_to_string(path).ok())
     }
 
-    /// Diagnostics for all files, plus empty lists for files whose
-    /// diagnostics were published before and are now gone.
-    pub fn diagnostics(&mut self) -> Vec<lsp::PublishDiagnosticsParams> {
-        let opts = CheckOptions {
+    pub(crate) fn check_options(&self) -> CheckOptions {
+        CheckOptions {
             external_urns: self.external_urns.clone(),
             lang: self.lang.clone(),
             schema: Some(self.schema.clone()),
             revisions: (!self.revisions.is_empty()).then(|| self.revisions.clone()),
             docdir: self.docdir.clone(),
-        };
+        }
+    }
+
+    /// Diagnostics for all files, plus empty lists for files whose
+    /// diagnostics were published before and are now gone.
+    pub fn diagnostics(&mut self) -> Vec<lsp::PublishDiagnosticsParams> {
         let mut by_file: HashMap<Url, Vec<lsp::Diagnostic>> = HashMap::new();
-        for d in check(&self.ws, &opts) {
+        for d in check(&self.ws, &self.check_options()) {
             let Some((path, range)) = self.diagnostic_location(&d) else { continue };
             let Ok(uri) = Url::from_file_path(&path) else { continue };
             by_file.entry(uri).or_default().push(lsp::Diagnostic {

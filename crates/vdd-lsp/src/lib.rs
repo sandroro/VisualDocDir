@@ -7,6 +7,7 @@
 //! visual editor (Vim/Neovim, PLT-003): see [`commands`].
 
 mod actions;
+pub mod check_req;
 pub mod commands;
 pub mod diff_req;
 mod meta;
@@ -390,7 +391,7 @@ pub fn dispatch(state: &State, method: &str, raw: serde_json::Value) -> Option<s
             "vdd/planMeta" => ok(state.plan_meta(&p(raw)?))?,
             "vdd/planRelations" => ok(state.plan_relations(&p(raw)?))?,
             "vdd/planAnnotation" => ok(state.plan_annotation(&p(raw)?))?,
-            "vdd/planRepairTables" => ok(state.plan_table_list(&p(raw)?, ops_req::Convert::RepairTables))?,
+            "vdd/planRepairText" => ok(state.plan_table_list(&p(raw)?, ops_req::Convert::RepairText))?,
             "vdd/planSplitTable" => ok(state.plan_table_list(&p(raw)?, ops_req::Convert::SplitTable))?,
             "vdd/planJoinTable" => ok(state.plan_table_list(&p(raw)?, ops_req::Convert::JoinTable))?,
             "vdd/planSplitList" => ok(state.plan_table_list(&p(raw)?, ops_req::Convert::SplitList))?,
@@ -420,6 +421,7 @@ pub fn dispatch(state: &State, method: &str, raw: serde_json::Value) -> Option<s
             "vdd/planAddRelation" => ok(state.plan_add_relation(&p(raw)?))?,
             "vdd/planEditRelation" => ok(state.plan_edit_relation(&p(raw)?))?,
             "vdd/traceDiff" => ok(state.trace_diff(&p(raw)?))?,
+            "vdd/problems" => ok(state.problems(&p(raw)?))?,
             "vdd/docDiff" => ok(state.doc_diff(&p(raw)?))?,
             "vdd/gitRefs" => ok(state.git_refs(&p(raw)?))?,
             "vdd/diffObject" => ok(state.diff_object(&p(raw)?))?,

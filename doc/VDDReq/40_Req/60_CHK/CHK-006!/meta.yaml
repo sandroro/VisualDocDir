@@ -1,0 +1,5 @@
+date: 2026-12-27
+type: requirement
+shortText: Markdown, das DocDir anders liest
+req:status: implemented
+req:priority: should

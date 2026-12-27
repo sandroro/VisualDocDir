@@ -90,9 +90,9 @@ export interface DocFragment {
   /** Source of imported content (Jira issue, IMP-004). */
   origin: string | null;
   /** Tables DocDir refuses or reads differently (CHK-004). */
-  tableProblems?: { code: string; severity: 'error' | 'warning' | 'info'; message: string }[];
-  /** Whether `vdd/planRepairTables` can repair some of them. */
-  tableRepair?: boolean;
+  textProblems?: { code: string; severity: 'error' | 'warning' | 'info'; message: string }[];
+  /** Whether `vdd/planRepairText` can repair some of them. */
+  textRepair?: boolean;
   /** The DocDir of the document may not draw this diagram (CHK-005). */
   docdirProblem?: { severity: 'error' | 'warning' | 'info'; message: string } | null;
   /** Part of an imported WorkingDir: read only (IMP-004). */

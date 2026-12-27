@@ -9,6 +9,10 @@ Alle Komponenten (Rust-Crates, VS-Code-Extension, Web-Editor) tragen dieselbe Ve
 - Windows (PLT-011): Git öffnete beim Vergleich zweier Stände, beim Traceability-Diff und beim Umbenennen in der Standalone-Anwendung Konsolenfenster. Externe Programme laufen jetzt ohne Fenster.
 - Standalone-Anwendung (PLT-011): Die Leiste des Editors zeigt, welches externe Programm VisualDocDir zuletzt ausgeführt hat und ob seit dem Start etwas das Netz nutzen konnte. Ein Klick öffnet das „Programm-Protokoll“ in einem eigenen Fenster, mit Netzzugriff, Dauer und Fehlermeldung je Aufruf. Zugangsdaten sind ausgeblendet.
 - Vorschau und Änderungsvergleich (PRV-001): Verschachtelte Listen, Listen oder Text direkt nach einer Überschrift, Definitionslisten, Tabellen mit Beschriftung und Trennlinien erscheinen wie in DocDir statt als Rohtext; Leerzeilen zwischen Listenpunkten teilen die Liste nicht mehr.
+- Prüfung von Markdown (CHK-006, #17): VisualDocDir meldet, was DocDir ablehnt oder anders liest als gedacht: `<name>` im Text (der Build bricht ab), Aufzählungen und Tabellen direkt unter Text, zu wenig eingerückte Unterpunkte, Text direkt unter einer Liste und Listen, die nicht mit 1 beginnen. Der Hinweis erscheint am Element, als Diagnose und in `vdd check`; „Reparieren“ und die Schnellkorrektur beheben, was eindeutig ist.
+- „Dokument → Dokument prüfen…“ (CHK-006): alle Probleme des Dokuments oder aller Dokumente in einer Liste mit Sprung zum Element.
+- Visueller Editor: Eingetipptes `<name>` wurde als `\<name>` gespeichert und ließ den DocDir-Build abbrechen; jetzt steht dort `&lt;name>`.
+- `vdd check` zählt Hinweise getrennt von Warnungen.
 - VS Code: Anfragen warten, bis gerade getippter Text gespeichert ist. Bisher konnte eine Operation direkt nach dem Tippen noch den alten Text verwenden.
 - Abhängigkeiten (NFR-008): serde 1.0.230, Tauri 2.13.1, prosemirror-history 1.5.3, prosemirror-view 1.44.4 und TypeScript 7. Dependabot schlägt Updates nicht mehr vor, die eine neuere Version von VS Code oder Node.js verlangen oder einen Umbau des Language Servers brauchen (`lsp-types`, `lsp-server`).
 

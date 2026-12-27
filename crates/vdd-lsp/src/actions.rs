@@ -28,7 +28,7 @@ impl State {
                 "alias-sibling-duplicate" | "alias-article-duplicate" => out.extend(self.fix_alias(id, d)),
                 "alias-style" => out.extend(self.fix_alias_style(id, d)),
                 "alias-scope-container" => out.extend(self.fix_drop_alias_scope(id, d)),
-                "csv-columns" | "csv-caption" | "csv-separator" | "table-pipe" => out.extend(self.fix_tables(id, d)),
+                "csv-columns" | "csv-caption" | "csv-separator" | "table-pipe" | "list-joined" | "table-joined" | "list-indent" | "html-unknown" => out.extend(self.fix_text(id, d, code)),
                 "document-unregistered" => out.extend(self.fix_register_document(id, d)),
                 _ => {}
             }
@@ -36,16 +36,38 @@ impl State {
         out
     }
 
-    /// Repairs the known problems of all tables of the file (CHK-004).
-    fn fix_tables(&self, id: FragmentId, d: &lsp::Diagnostic) -> Option<lsp::CodeAction> {
+    /// Repairs the known problem at the diagnostic, and all of the same kind
+    /// in the file (CHK-004, CHK-006).
+    fn fix_text(&self, id: FragmentId, d: &lsp::Diagnostic, code: &str) -> Vec<lsp::CodeAction> {
         let f = self.ws.get(id);
+        let Some(file) = f.content_file.as_ref().map(|n| f.dir.join(n)) else { return Vec::new() };
         if f.generated || f.yaml_source.is_some() {
-            return None;
+            return Vec::new();
         }
-        let file = f.dir.join(f.content_file.as_ref()?);
-        let old = self.file_text(&file)?;
-        let new = vdd_core::table_check::repair(&f.content, &old)?;
-        Some(quick_fix(self.t("Repair the tables of this file", "Tabellen in dieser Datei reparieren"), d, replace_all(&file, &old, &new)?))
+        let Some(old) = self.file_text(&file) else { return Vec::new() };
+        let action = |title: String, new: Option<String>| Some(quick_fix(title, d, replace_all(&file, &old, &new?)?));
+        if code.starts_with("csv-") || code == "table-pipe" {
+            let new = vdd_core::text_check::repair_where(&f.content, &old, |p| p.code.starts_with("csv-") || p.code.starts_with("table-"));
+            return action(self.t("Repair the tables of this file", "Tabellen in dieser Datei reparieren"), new).into_iter().collect();
+        }
+        let title = match code {
+            "list-indent" => self.t("Indent the sub-items", "Unterpunkte einrücken"),
+            "html-unknown" => self.t("Write it as text (&lt;)", "Als Text schreiben (&lt;)"),
+            _ => self.t("Insert a blank line before it", "Leerzeile davor einfügen"),
+        };
+        let here = |byte: usize| {
+            let line = old[..byte].rfind('\n').map_or(0, |i| i + 1);
+            pos(old[..line].matches('\n').count() as u32, utf16_len(&old[line..byte]))
+        };
+        let same = |p: &vdd_core::text_check::TextProblem| p.code == code;
+        let one = vdd_core::text_check::repair_where(&f.content, &old, |p| same(p) && here(p.start) == d.range.start);
+        let all = vdd_core::text_check::repair_where(&f.content, &old, same);
+        let more = one != all;
+        let mut out: Vec<_> = action(title.clone(), one).into_iter().collect();
+        if more {
+            out.extend(action(format!("{title} – {}", self.t("everywhere in this file", "überall in dieser Datei")), all));
+        }
+        out
     }
 
     /// Registers a document copied into a collection in its `flake.nix` (STR-017).

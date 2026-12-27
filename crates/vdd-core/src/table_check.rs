@@ -1,29 +1,13 @@
 //! Known traps of tables: things that look right in the source but that
-//! DocDir reads differently or refuses (CHK-004). The one place for them:
-//! `check`, quick fixes and the visual editor take problems and repair here.
+//! DocDir reads differently or refuses (CHK-004). Used through [`crate::text_check`].
 //!
 //! dd:urn:uuid:8000bc4e-87a1-4255-8862-a7871eb6b65e?rel=implement
-
-use serde::Serialize;
 
 use crate::check::Severity;
 use crate::md_table;
 use crate::model::Content;
 use crate::ops::csv_line;
-
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct TableProblem {
-    pub code: &'static str,
-    pub severity: Severity,
-    pub message: String,
-    /// Bytes of the affected record or row.
-    pub start: usize,
-    pub end: usize,
-    /// Replacements that solve it without changing what the author meant.
-    #[serde(skip)]
-    fix: Vec<(usize, usize, String)>,
-}
+use crate::text_check::TextProblem;
 
 /// One record of a CSV text; quoted cells may span lines.
 struct Record {
@@ -109,7 +93,7 @@ pub(crate) fn parse_csv(text: &str) -> crate::ops::Table {
 }
 
 /// Known problems of the tables in `text`, a content file of kind `content`.
-pub fn problems(content: &Content, text: &str, de: bool) -> Vec<TableProblem> {
+pub fn problems(content: &Content, text: &str, de: bool) -> Vec<TextProblem> {
     match content {
         Content::Csv => csv(text, de),
         Content::CsvRow => csv_row(text, de),
@@ -118,29 +102,15 @@ pub fn problems(content: &Content, text: &str, de: bool) -> Vec<TableProblem> {
     }
 }
 
-/// `text` with everything repaired that has one obvious solution.
-pub fn repair(content: &Content, text: &str) -> Option<String> {
-    let mut fixes: Vec<_> = problems(content, text, false).into_iter().flat_map(|p| p.fix).collect();
-    if fixes.is_empty() {
-        return None;
-    }
-    fixes.sort();
-    let mut out = text.to_string();
-    for (start, end, new) in fixes.into_iter().rev() {
-        out.replace_range(start..end, &new);
-    }
-    Some(out)
-}
-
-fn problem(code: &'static str, severity: Severity, r: &Record, message: String) -> TableProblem {
-    TableProblem { code, severity, message, start: r.start, end: r.end, fix: Vec::new() }
+fn problem(code: &'static str, severity: Severity, r: &Record, message: String) -> TextProblem {
+    TextProblem { code, severity, message, start: r.start, end: r.end, fix: Vec::new() }
 }
 
 fn tr(de: bool, en: &str, de_text: &str) -> String {
     if de { de_text } else { en }.to_string()
 }
 
-fn open_quote(all: &[Record], de: bool) -> Option<TableProblem> {
+fn open_quote(all: &[Record], de: bool) -> Option<TextProblem> {
     let r = all.last().filter(|r| r.open)?;
     Some(problem(
         "csv-quote",
@@ -150,7 +120,7 @@ fn open_quote(all: &[Record], de: bool) -> Option<TableProblem> {
     ))
 }
 
-fn csv(text: &str, de: bool) -> Vec<TableProblem> {
+fn csv(text: &str, de: bool) -> Vec<TextProblem> {
     let all = records(text, ',', false);
     let Some(first) = all.first() else { return Vec::new() };
     if let Some(p) = open_quote(&all, de) {
@@ -249,7 +219,7 @@ fn csv(text: &str, de: bool) -> Vec<TableProblem> {
     out
 }
 
-fn csv_row(text: &str, de: bool) -> Vec<TableProblem> {
+fn csv_row(text: &str, de: bool) -> Vec<TextProblem> {
     let all = records(text, ',', false);
     if let Some(p) = open_quote(&all, de) {
         return vec![p];
@@ -263,7 +233,7 @@ fn csv_row(text: &str, de: bool) -> Vec<TableProblem> {
         .collect()
 }
 
-fn markdown(text: &str, de: bool) -> Vec<TableProblem> {
+fn markdown(text: &str, de: bool) -> Vec<TextProblem> {
     let mut out = Vec::new();
     let mut fence: Option<&str> = None;
     // Columns of the table the line is in.
@@ -332,6 +302,7 @@ fn markdown(text: &str, de: bool) -> Vec<TableProblem> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::text_check::repair;
 
     fn codes(content: Content, text: &str) -> Vec<&'static str> {
         problems(&content, text, true).iter().map(|p| p.code).collect()

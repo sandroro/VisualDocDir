@@ -95,7 +95,7 @@ pub struct UrnParams {
 /// Conversions between tables/lists and split tables/lists.
 #[derive(Debug, Clone, Copy)]
 pub enum Convert {
-    RepairTables,
+    RepairText,
     SplitTable,
     JoinTable,
     SplitList,
@@ -206,7 +206,7 @@ impl State {
         let id = self.fragment_at(&p.dir)?;
         let lineage = Some(self.lineage_file(&p.dir));
         match c {
-            Convert::RepairTables => ops::plan_repair_tables(&self.ws, id),
+            Convert::RepairText => ops::plan_repair_text(&self.ws, id),
             Convert::SplitTable => ops::plan_split_table(&self.ws, id),
             Convert::JoinTable => ops::plan_join_table(&self.ws, id, lineage),
             Convert::SplitList => ops::plan_split_list(&self.ws, id),

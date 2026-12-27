@@ -2238,3 +2238,51 @@ test('comparison: lists as DocDir reads them, not as source (PRV-001)', async ()
   assert.equal(text.querySelector('del').textContent, 'alt');
   assert.equal(text.querySelector('ins').textContent, 'neu');
 });
+
+// CHK-006: overview of the problems, hint and repair at the element.
+test('check: problems of the document and of all documents', async () => {
+  const { w, doc, sent, receive, model } = compareEditor();
+  const problem = (o: any) => ({ severity: 'warning', code: 'list-joined', message: 'Aufzählung direkt unter Text', urn: 'urn:uuid:1', name: 'Eins', aliasPath: 'D/1', document: 'Doku', dir: '/d/1', file: 'text.md', line: 3, ...o });
+  const post = w.vddHost.post;
+  w.vddHost.post = (msg: any) => {
+    if (msg.method !== 'vdd/problems') return post(msg);
+    sent.push(msg);
+    const own = [problem({ severity: 'error', code: 'html-unknown', message: '<name> gilt als HTML' }), problem({})];
+    setTimeout(() => receive({ type: 'response', id: msg.id, result: msg.params.scope === 'all' ? [...own, problem({ dir: '/x/2', urn: 'urn:uuid:9', name: 'Fern', document: 'Andere' })] : own }), 0);
+  };
+  const click = (e: any) => e.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  const open = async () => {
+    doc.body.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'd', altKey: true, bubbles: true, cancelable: true }));
+    const item = Array.from(doc.querySelectorAll('button, [role="menuitem"]') as any[]).find((e) => e.textContent.startsWith('Dokument prüfen…'));
+    click(item);
+    await sleep(20);
+  };
+  await open();
+  const entries = () => Array.from(doc.querySelectorAll('.vdd-check-entry')) as any[];
+  assert.deepEqual(entries().map((e) => e.className.match(/vdd-check-(error|warning)/)[1]), ['error', 'warning']);
+  assert.ok(entries()[1].textContent.includes('text.md:3'));
+  assert.equal(doc.querySelectorAll('.vdd-check-element').length, 1, 'one element');
+  const box = doc.querySelector('[data-severity="error"]');
+  box.checked = false;
+  box.dispatchEvent(new w.Event('change'));
+  assert.equal(entries().length, 1);
+  const all = doc.querySelector('.vdd-check-all');
+  all.checked = true;
+  all.dispatchEvent(new w.Event('change'));
+  await sleep(20);
+  assert.deepEqual(Array.from(doc.querySelectorAll('.vdd-check h3')).map((e: any) => e.textContent), ['Doku', 'Andere']);
+  click(entries()[1]);
+  assert.equal(doc.querySelector('.vdd-check'), null);
+  assert.equal(sent.find((s) => s.type === 'openFragment').dir, '/x/2');
+
+  // The hint at the element: only tables are called so.
+  const m = JSON.parse(JSON.stringify(model));
+  m.fragments[1].textProblems = [{ code: 'list-joined', severity: 'warning', message: 'Aufzählung' }, { code: 'table-pipe', severity: 'warning', message: 'Zeile' }];
+  m.fragments[1].textRepair = true;
+  receive({ type: 'update', model: m });
+  const banner = doc.querySelector('.vdd-text-banner');
+  assert.deepEqual(Array.from(banner.querySelectorAll('div')).map((e: any) => e.textContent), ['Aufzählung', 'Tabelle: Zeile']);
+  click(banner.querySelector('button'));
+  await sleep(20);
+  assert.equal(sent.filter((s) => s.method === 'vdd/planRepairText').length, 1);
+});

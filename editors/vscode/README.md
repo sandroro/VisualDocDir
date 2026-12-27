@@ -468,6 +468,16 @@ VisualDocDir führt die Prüfungen von DocDir beim Tippen aus und zeigt sie im F
 
 Bei Tabellen weist VisualDocDir auf bekannte Probleme hin: CSV-Zeilen mit falscher Zellenzahl oder offenem Anführungszeichen (der DocDir-Build bricht ab), Semikolon statt Komma, wie es das deutsche Excel schreibt, eine Beschriftung, die DocDir nicht als solche erkennt, sowie in Markdown `\|` außerhalb von Code und überzählige Zellen. Der visuelle Editor zeigt den Hinweis direkt am Element; wo die Lösung eindeutig ist, behebt ihn „Reparieren“ (im Quelltext die Schnellkorrektur „Tabellen in dieser Datei reparieren“). Von selbst wird nichts geändert.
 
+Auch bei Markdown sagt VisualDocDir, was DocDir anders liest als gedacht:
+
+- **Fehler:** `<name>` im Text. DocDir hält es für ein HTML-Element, das es nicht gibt, und der Build bricht ab. Für Text schreibt man `&lt;name>` oder setzt es als Code.
+- **Warnung:** eine Aufzählung oder Tabelle direkt unter einer Textzeile; ohne Leerzeile davor wird sie Teil des Absatzes. Ebenso Unterpunkte, die nicht weit genug eingerückt sind: unter `1.` braucht es drei Leerzeichen, unter `-` zwei.
+- **Hinweis:** Text direkt unter einer Liste gehört für DocDir zum letzten Punkt, und jede nummerierte Liste beginnt mit 1.
+
+„Reparieren“ im visuellen Editor behebt alles Eindeutige im Element, die Schnellkorrektur im Quelltext eine Stelle oder alle gleichen der Datei.
+
+**Dokument prüfen.** *Dokument → Dokument prüfen…* listet alle Probleme des Dokuments oder aller Dokumente auf, nach Schweregrad filterbar; ein Klick springt zum Element. Auf der Kommandozeile macht das `vdd check <Pfad>`.
+
 **DocDir-Version.** Manche Diagrammformate zeichnet erst ein neueres DocDir, Mermaid zum Beispiel ab 1.2.0. VisualDocDir ermittelt, mit welchem DocDir das Dokument gebaut würde, und meldet vor dem Build, was damit nicht geht:
 
 - **Warnung am Diagramm:** Das verwendete DocDir zeichnet das Format nicht. Im Einfügemenü ist es gesperrt, der Tooltip nennt den Grund.
