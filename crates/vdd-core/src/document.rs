@@ -103,10 +103,12 @@ pub struct DocFragment {
     /// Source of imported content (`@origin`/`@@origin` with `origin:url`,
     /// e.g. the Jira issue, IMP-004).
     pub origin: Option<String>,
-    /// Tables DocDir refuses or reads differently (CHK-004).
-    pub table_problems: Vec<crate::table_check::TableProblem>,
-    /// Whether `ops::plan_repair_tables` can repair some of them.
-    pub table_repair: bool,
+    /// Tables and Markdown DocDir refuses or reads differently (CHK-004, CHK-006).
+    pub text_problems: Vec<crate::text_check::TextProblem>,
+    /// Whether `ops::plan_repair_text` can repair some of them.
+    pub text_repair: bool,
+    /// Hints of these and further rules, without those switched off (CHK-007).
+    pub suggestions: Vec<crate::inspect::Suggestion>,
     /// The DocDir of the document may not draw this diagram (CHK-005);
     /// filled by the language server.
     pub docdir_problem: Option<DocdirProblem>,
@@ -337,6 +339,7 @@ pub fn document_model(ws: &Workspace, article: FragmentId, lang: &str) -> Docume
         .collect::<Vec<_>>()
         .join("\n");
 
+    let mut inspector = crate::inspect::Inspector::new(ws, lang.starts_with("de"));
     let mut fragments = Vec::new();
     let mut stack = vec![(article, 0u32)];
     while let Some((id, depth)) = stack.pop() {
@@ -388,6 +391,12 @@ pub fn document_model(ws: &Workspace, article: FragmentId, lang: &str) -> Docume
             }
             _ => None,
         };
+        let mut text_problems = f.text.as_deref().map(|t| crate::text_check::problems(&f.content, t, lang.starts_with("de"))).unwrap_or_default();
+        let mut suggestions = inspector.suggestions(id);
+        for p in text_problems.iter().filter(|p| p.severity == crate::check::Severity::Info && inspector.allows(id, p.code)) {
+            suggestions.push(crate::inspect::Suggestion { code: p.code, message: p.message.clone(), range: Some((p.start, p.end)), fix: false });
+        }
+        text_problems.retain(|p| p.severity != crate::check::Severity::Info);
         fragments.push(DocFragment {
             urn: f.urn.clone(),
             dir: f.dir.clone(),
@@ -434,9 +443,10 @@ pub fn document_model(ws: &Workspace, article: FragmentId, lang: &str) -> Docume
                     }
                 })
                 .collect(),
-            table_problems: f.text.as_deref().map(|t| crate::table_check::problems(&f.content, t, lang.starts_with("de"))).unwrap_or_default(),
+            text_problems,
+            suggestions,
             docdir_problem: None,
-            table_repair: !f.generated && f.yaml_source.is_none() && f.text.as_deref().is_some_and(|t| crate::table_check::repair(&f.content, t).is_some()),
+            text_repair: !f.generated && f.yaml_source.is_none() && f.text.as_deref().is_some_and(|t| crate::text_check::repair(&f.content, t).is_some()),
             generated: f.generated,
             views: f.meta_list("view"),
             annotations: f.annotations.iter().filter(|a| !is_origin(a)).map(annotation).collect(),

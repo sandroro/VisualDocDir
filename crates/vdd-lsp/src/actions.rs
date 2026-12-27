@@ -8,7 +8,7 @@ use lsp_types::Url;
 use vdd_core::{new_urn, FragmentId};
 
 use crate::meta::meta_key_of_line;
-use crate::state::{pos, utf16_len, State};
+use crate::state::{pos, utf16_len, utf16_to_byte, State};
 
 impl State {
     /// Code actions for the diagnostics the client sends along.
@@ -28,24 +28,65 @@ impl State {
                 "alias-sibling-duplicate" | "alias-article-duplicate" => out.extend(self.fix_alias(id, d)),
                 "alias-style" => out.extend(self.fix_alias_style(id, d)),
                 "alias-scope-container" => out.extend(self.fix_drop_alias_scope(id, d)),
-                "csv-columns" | "csv-caption" | "csv-separator" | "table-pipe" => out.extend(self.fix_tables(id, d)),
+                "csv-columns" | "csv-caption" | "csv-separator" | "table-pipe" | "list-joined" | "table-joined" | "list-indent" | "html-unknown" => out.extend(self.fix_text(id, d, code)),
                 "document-unregistered" => out.extend(self.fix_register_document(id, d)),
+                c if vdd_core::inspect::RULES.contains(&c) => out.extend(self.fix_suggestion(id, d, c)),
                 _ => {}
             }
         }
         out
     }
 
-    /// Repairs the known problems of all tables of the file (CHK-004).
-    fn fix_tables(&self, id: FragmentId, d: &lsp::Diagnostic) -> Option<lsp::CodeAction> {
-        let f = self.ws.get(id);
-        if f.generated || f.yaml_source.is_some() {
-            return None;
+    /// Links a plain ID; hides the hint here or in the project (CHK-007).
+    fn fix_suggestion(&self, id: FragmentId, d: &lsp::Diagnostic, code: &str) -> Vec<lsp::CodeAction> {
+        use vdd_core::inspect::{plan_link_ids, plan_switch_off};
+        let mut out = Vec::new();
+        let mut add = |title: String, preferred: bool, plan: Result<vdd_core::structure::Plan, String>| {
+            let Some(edit) = plan.ok().and_then(|p| self.plan_to_edit(&p).ok()) else { return };
+            out.push(lsp::CodeAction { is_preferred: Some(preferred), ..quick_fix(title, d, edit) });
+        };
+        if let (true, Some(text)) = (code == "id-unlinked", self.ws.get(id).text.as_deref()) {
+            let line = text.split('\n').take(d.range.start.line as usize).map(|l| l.len() + 1).sum::<usize>();
+            let at = line + text.get(line..).map_or(0, |l| utf16_to_byte(l, d.range.start.character));
+            add(self.t("Turn the ID into a link", "ID verlinken"), true, plan_link_ids(&self.ws, id, Some(at)));
         }
-        let file = f.dir.join(f.content_file.as_ref()?);
-        let old = self.file_text(&file)?;
-        let new = vdd_core::table_check::repair(&f.content, &old)?;
-        Some(quick_fix(self.t("Repair the tables of this file", "Tabellen in dieser Datei reparieren"), d, replace_all(&file, &old, &new)?))
+        add(self.t("Hide this hint here", "Hinweis hier ausblenden"), false, plan_switch_off(&self.ws, id, code, false));
+        add(self.t("Switch the rule off for the project", "Regel im Projekt abschalten"), false, plan_switch_off(&self.ws, id, code, true));
+        out
+    }
+
+    /// Repairs the known problem at the diagnostic, and all of the same kind
+    /// in the file (CHK-004, CHK-006).
+    fn fix_text(&self, id: FragmentId, d: &lsp::Diagnostic, code: &str) -> Vec<lsp::CodeAction> {
+        let f = self.ws.get(id);
+        let Some(file) = f.content_file.as_ref().map(|n| f.dir.join(n)) else { return Vec::new() };
+        if f.generated || f.yaml_source.is_some() {
+            return Vec::new();
+        }
+        let Some(old) = self.file_text(&file) else { return Vec::new() };
+        let action = |title: String, new: Option<String>| Some(quick_fix(title, d, replace_all(&file, &old, &new?)?));
+        if code.starts_with("csv-") || code == "table-pipe" {
+            let new = vdd_core::text_check::repair_where(&f.content, &old, |p| p.code.starts_with("csv-") || p.code.starts_with("table-"));
+            return action(self.t("Repair the tables of this file", "Tabellen in dieser Datei reparieren"), new).into_iter().collect();
+        }
+        let title = match code {
+            "list-indent" => self.t("Indent the sub-items", "Unterpunkte einrücken"),
+            "html-unknown" => self.t("Write it as text (&lt;)", "Als Text schreiben (&lt;)"),
+            _ => self.t("Insert a blank line before it", "Leerzeile davor einfügen"),
+        };
+        let here = |byte: usize| {
+            let line = old[..byte].rfind('\n').map_or(0, |i| i + 1);
+            pos(old[..line].matches('\n').count() as u32, utf16_len(&old[line..byte]))
+        };
+        let same = |p: &vdd_core::text_check::TextProblem| p.code == code;
+        let one = vdd_core::text_check::repair_where(&f.content, &old, |p| same(p) && here(p.start) == d.range.start);
+        let all = vdd_core::text_check::repair_where(&f.content, &old, same);
+        let more = one != all;
+        let mut out: Vec<_> = action(title.clone(), one).into_iter().collect();
+        if more {
+            out.extend(action(format!("{title} – {}", self.t("everywhere in this file", "überall in dieser Datei")), all));
+        }
+        out
     }
 
     /// Registers a document copied into a collection in its `flake.nix` (STR-017).

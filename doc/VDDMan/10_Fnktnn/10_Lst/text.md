@@ -6,8 +6,11 @@
 - **Anlege-Dialog und Fragmenttypen**: Name, ID und Metadaten beim Anlegen eingeben; Standard wie das Nachbarelement, wahlweise ein frei konfigurierbarer Fragmenttyp aus `.vdd/types`, eingebundenen oder persönlichen Konfigurationsordnern.
 - **IDs tauschen mit Vorschau**: fortlaufende IDs zweier Nachbarn tauschen; vorher Links und Erwähnungen im Klartext zeigen, Erwähnungen einzeln mitändern.
 - **Objekte in eigene Fragmente umwandeln**: aus Tabellen, Bildern und Diagrammen im Text werden Elemente mit Namen und Beschriftung; Links bleiben oder werden vorher umgehängt.
+- **Änderungen vergleichen**: was zwischen zwei Commits, Tags, Branches oder Tagen neu, gelöscht, geändert oder verschoben ist – je Element, fortlaufend oder nebeneinander, als Bericht speicherbar; auch auf der Kommandozeile (`vdd diff`).
 - **Löschen mit Linkbehandlung**: verweisende Links werden aktualisiert, entfernt oder bewusst gebrochen.
 - **DocDir-Prüfungen beim Tippen**: eindeutige Namen und Aliase, Inhalte, Links, Revisionen, Metadaten gegen die Schemata.
+- **Dokument prüfen und reparieren**: findet Markdown, das DocDir ablehnt oder anders liest als gedacht, und behebt mit „Reparieren“, was eindeutig ist; alle Probleme eines Dokuments oder aller Dokumente in einer Liste.
+- **Vorschläge**: Hinweise auf fehlende Beschriftungen, IDs ohne Link, unvollständige Anforderungen, Tabellen im Fließtext und sehr lange Texte, meist mit passender Aktion; jede Regel lässt sich abschalten.
 - **Metadaten-Unterstützung**: Vervollständigung und Prüfung in `meta.yaml`, mitgelieferte Schemata für Anforderungen und Testfälle.
 - **Jira- und DOORS-Import**: Vorgänge selbst betriebener Jira-Instanzen und DOORS-Module über DocDir in die Collection holen; Zugangsdaten im Secret-Store, Ablage im Daten-Branch oder lokal, schreibgeschützte Anzeige mit Link zur Quelle.
 - **Offline-fähig**: keine Netzwerkzugriffe, Installation als VSIX-Datei.

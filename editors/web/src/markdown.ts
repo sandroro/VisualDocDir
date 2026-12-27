@@ -121,7 +121,7 @@ export function parse(src: string): Block[] {
 }
 
 /** Index after the last line of the block starting at line `i`. */
-function blockEnd(ls: string[], i: number): number {
+export function blockEnd(ls: string[], i: number): number {
   const first = ls[i];
   const fence = FENCE.exec(first);
   if (fence) {
@@ -159,7 +159,8 @@ function raw(text: string, reason: RawReason): BlockBody {
   return { type: 'raw', text, reason };
 }
 
-function classify(content: string): BlockBody {
+/** What a block is, also if it does not round-trip. */
+export function classify(content: string): BlockBody {
   const ls = content.split('\n');
   const first = ls[0];
 
@@ -265,6 +266,11 @@ export function parseInline(s: string, marks: Mark[] = []): Inline[] {
     if (c === '\\' && i + 1 < s.length && PUNCT.includes(s[i + 1])) {
       text += s[i + 1];
       i += 2;
+      continue;
+    }
+    if (c === '&' && /^&lt;[\p{L}/]/u.test(s.slice(i, i + 6))) {
+      text += '<';
+      i += 4;
       continue;
     }
     if (c === '\n') {
@@ -494,7 +500,8 @@ function closeMark(m: Mark): string {
 /** Escapes characters that would otherwise start Markdown syntax. */
 function escapeText(t: string, atLineStart: boolean): string {
   let s = t.replace(/[\\`*[\]]/g, (c) => '\\' + c);
-  s = s.replace(/<(?=[A-Za-z/])/g, '\\<');
+  // `\\<` is no escape for DocDir; an unknown tag would stop its build (CHK-006).
+  s = s.replace(/<(?=[\p{L}/])/gu, '&lt;');
   s = s.replace(/~~/g, '\\~\\~');
   s = s.replace(/(^|[^\p{L}\p{N}])_|_(?=$|[^\p{L}\p{N}])/gu, (m) => m.replace('_', '\\_'));
   if (atLineStart) s = s.replace(/^(#{1,6} |[-+] |\d+[.)] |> )/, '\\$1');

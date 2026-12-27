@@ -37,8 +37,15 @@ checks, imports); VisualDocDir connects it and never reimplements it.
 - **Traceability**: relation graph, trace matrix, coverage and impact
   analysis across all documents of a collection; source code links (`dd:`
   in comments).
+- **Change comparison**: what is new, deleted, changed or moved between two
+  commits, tags, branches or days, element by element, inline or side by
+  side; also as `vdd diff`.
 - **DocDir checks while typing**: names, aliases, contents, links,
-  revisions, metadata against the schemas.
+  revisions, metadata against the schemas, and Markdown that DocDir rejects
+  or reads differently, with a repair button.
+- **Suggestions**: missing captions, IDs that are no links, incomplete
+  requirements, tables within the text, very long texts; each rule can be
+  switched off.
 - **Safe structure operations**: every change is a plan that the editor
   executes with undo and `git mv`; deleting asks what to do with links,
   swapping IDs shows every mention first.

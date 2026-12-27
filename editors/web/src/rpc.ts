@@ -68,9 +68,9 @@ export function history(dir: string): Promise<{ hash: string; author: string; da
   return send({ type: 'history', dir });
 }
 
-/** Content of a file in a commit (default: HEAD); null if it is not there. */
-export function headVersion(path: string, ref = 'HEAD'): Promise<string | null> {
-  return send({ type: 'diff', path, ref });
+/** Lets the host keep the display of the comparison per user (COL-004). */
+export function storeCompareView(view: unknown): void {
+  host!.post({ type: 'compareView', view });
 }
 
 /** Lets the host save an HTML export; false if cancelled. */

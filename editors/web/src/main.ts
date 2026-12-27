@@ -3,16 +3,16 @@
 // The host (VS Code, JetBrains, standalone app) sends the document model of
 // the language server; edits are sent back per fragment as Markdown.
 
-import { baseKeymap, chainCommands, toggleMark } from 'prosemirror-commands';
+import { baseKeymap, toggleMark } from 'prosemirror-commands';
 import { closeHistory, history, redo, undo, undoDepth } from 'prosemirror-history';
 import { keymap } from 'prosemirror-keymap';
 import { Fragment as PMFragment, MarkType, Node as PMNode } from 'prosemirror-model';
-import { liftListItem, sinkListItem, splitListItem } from 'prosemirror-schema-list';
 import { Command, EditorState, Plugin, TextSelection, Transaction } from 'prosemirror-state';
 import { EditorView, NodeView } from 'prosemirror-view';
 
 import { blocksToMarkdown, markdownToBlocks, Originals } from './convert';
 import { h, menu, MenuItem, modal, toast } from './dialog';
+import * as compare from './compare';
 import * as features from './features';
 import { editHtmlTable, editTable, findHtmlTable, parseCsv, parseMarkdownTable, serializeMarkdownTable } from './tables';
 import { commentInfo, NavPane, nextComment } from './nav';
@@ -29,6 +29,7 @@ import * as structure from './structure';
 import { jiraToDom } from './jira';
 import * as keyTable from './keys';
 import { inList, listTyping, toggleList } from './lists';
+import { textKeymap } from './textkeys';
 import * as trace from './trace';
 import { Toolbar, ToolList } from './toolbar';
 import type { DocFragment, DocLink, DocumentModel, Host, HostMessage, FragmentNumber } from './types';
@@ -462,7 +463,7 @@ function applyMarkers(dom: HTMLElement, index: number) {
   else dom.removeAttribute('data-git');
   dom.classList.toggle('vdd-view-hidden', features.hiddenByView(model!, index));
   // Messages of the last DocDir build (CHK-002).
-  dom.querySelector(':scope > .vdd-build-banner:not(.vdd-table-banner, .vdd-docdir-banner)')?.remove();
+  dom.querySelector(':scope > .vdd-build-banner:not(.vdd-text-banner, .vdd-docdir-banner, .vdd-suggestion)')?.remove();
   const msgs = f.urn ? buildMessages[f.urn] : undefined;
   if (msgs?.length) {
     const severe = msgs.some((m) => /^(err|error|crit|alert|emerg)$/.test(m.severity));
@@ -471,13 +472,35 @@ function applyMarkers(dom: HTMLElement, index: number) {
     msgs.forEach((m) => banner.append(el('div', '', `${m.severity}: ${m.message}`)));
     dom.querySelector(':scope > .vdd-content')?.before(banner);
   }
-  // Tables DocDir refuses or reads differently (CHK-004).
-  dom.querySelector(':scope > .vdd-table-banner')?.remove();
-  if (f.tableProblems?.length) {
-    const banner = el('div', `vdd-build-banner vdd-table-banner${f.tableProblems.some((p) => p.severity === 'error') ? ' vdd-build-error' : ''}`);
+  // Tables and Markdown DocDir refuses or reads differently (CHK-004, CHK-006).
+  dom.querySelector(':scope > .vdd-text-banner')?.remove();
+  if (f.textProblems?.length) {
+    const banner = el('div', `vdd-build-banner vdd-text-banner${f.textProblems.some((p) => p.severity === 'error') ? ' vdd-build-error' : ''}`);
     banner.contentEditable = 'false';
-    for (const m of new Set(f.tableProblems.map((p) => p.message))) banner.append(el('div', '', `${t('Table', 'Tabelle')}: ${m}`));
-    if (f.tableRepair && !f.imported) banner.append(actionButton(t('Repair', 'Reparieren'), () => void features.repairTables(ctx, f)));
+    const prefix = (code: string) => (/^(csv-|table-(pipe|columns))/.test(code) ? `${t('Table', 'Tabelle')}: ` : '');
+    for (const m of new Set(f.textProblems.map((p) => prefix(p.code) + p.message))) banner.append(el('div', '', m));
+    if (f.textRepair && !f.imported) banner.append(actionButton(t('Repair', 'Reparieren'), () => void features.repairText(ctx, f)));
+    dom.querySelector(':scope > .vdd-content')?.before(banner);
+  }
+  // Suggestions, one box per rule (CHK-007).
+  dom.querySelectorAll(':scope > .vdd-suggestion').forEach((e) => e.remove());
+  for (const code of f.imported ? [] : new Set(f.suggestions?.map((s) => s.code))) {
+    const list = f.suggestions!.filter((s) => s.code === code);
+    const banner = el('div', 'vdd-build-banner vdd-suggestion');
+    banner.contentEditable = 'false';
+    for (const m of new Set(list.map((s) => s.message))) banner.append(el('div', '', m));
+    // The index may have changed since the box was drawn.
+    const at = () => model!.fragments.findIndex((x) => x.dir === f.dir);
+    const solve: Record<string, [string, () => void]> = {
+      'id-unlinked': [t('Link', 'Verlinken'), () => void features.suggestion(ctx, f, code, 'link')],
+      'object-inline': [t('Into its own fragment…', 'In eigenes Fragment…'), () => void features.promoteFirst(ctx, at())],
+      'text-long': [t('Split…', 'Teilen…'), () => features.splitLong(ctx, at())],
+    };
+    if (solve[code] && list.some((s) => s.fix)) banner.append(actionButton(...solve[code]));
+    banner.append(
+      actionButton(t('Hide here', 'Hier ausblenden'), () => void features.suggestion(ctx, f, code, 'ignore')),
+      actionButton(t('Switch rule off', 'Regel abschalten'), () => void features.suggestion(ctx, f, code, 'off')),
+    );
     dom.querySelector(':scope > .vdd-content')?.before(banner);
   }
   // Diagrams the DocDir of the document does not draw (CHK-005).
@@ -849,12 +872,13 @@ async function insertLink() {
 }
 
 /** Markdown of fragment `index` before and from the block with the cursor (STR-007). */
-function splitParts(index: number): [string, string] | null {
+function splitParts(index: number, block?: number): [string, string] | null {
   if (!view) return null;
   const node = view.state.doc.child(index);
   const $from = view.state.selection.$from;
-  if (!node.attrs.md || isSource(index) || $from.index(0) !== index || $from.depth < 1) return null;
-  const at = $from.index(1);
+  if (!node.attrs.md || isSource(index)) return null;
+  if (block === undefined && ($from.index(0) !== index || $from.depth < 1)) return null;
+  const at = block ?? $from.index(1);
   if (at <= 0 || at >= node.childCount) return null;
   const blocks: PMNode[] = [];
   node.forEach((b) => blocks.push(b));
@@ -863,6 +887,13 @@ function splitParts(index: number): [string, string] | null {
   const a = blocksToMarkdown(first, originals).trim();
   const b = blocksToMarkdown(second, originals).trim();
   return a && b ? [a, b] : null;
+}
+
+function blockTexts(index: number): string[] {
+  const node = view?.state.doc.child(index);
+  const out: string[] = [];
+  if (node?.attrs.md && !isSource(index)) node.forEach((b) => out.push(blocksToMarkdown(node.copy(PMFragment.from(b)), originals).trim()));
+  return out;
 }
 
 /**
@@ -911,6 +942,7 @@ const ctx: features.Ctx = {
   toggleSource,
   insertLink: () => void insertLink(),
   splitParts,
+  blockTexts,
   objectParts,
   jump: (index) => jump(index),
   openFragment: (dir) => host.post({ type: 'openFragment', dir }),
@@ -1007,38 +1039,13 @@ function structureKey(fn: (index: number) => void) {
   };
 }
 
-/** Keymap of the text (EDT-019): shortcuts from the action table, fixed editing keys. */
+/** Keymap of the text (EDT-019). */
 function textKeys() {
-  const m: Record<string, Command> = {};
-  const bind = (id: string, cmd: Command) => {
-    const k = keyTable.keyOf(id);
-    if (k) m[k] = cmd;
-  };
-  bind('link.insert', () => {
+  const link: Command = () => {
     void insertLink();
     return true;
-  });
-  bind('undo', undoAny());
-  bind('redo', redo);
-  bind('mark.bold', toggleMark(schema.marks.strong));
-  bind('mark.italic', toggleMark(schema.marks.em));
-  bind('mark.code', toggleMark(schema.marks.code));
-  bind('mark.strike', toggleMark(schema.marks.strike));
-  bind('list.bullet', toggleList(schema.nodes.bullet_list));
-  bind('list.ordered', toggleList(schema.nodes.ordered_list));
-  m['Shift-Mod-z'] ??= redo;
-  m['Shift-Enter'] ??= (state, dispatch) => {
-    dispatch?.(state.tr.replaceSelectionWith(schema.nodes.softbreak.create()).scrollIntoView());
-    return true;
   };
-  m['Enter'] ??= chainCommands(splitListItem(schema.nodes.list_item), baseKeymap['Enter']);
-  m['Tab'] ??= sinkListItem(schema.nodes.list_item);
-  m['Shift-Tab'] ??= liftListItem(schema.nodes.list_item);
-  m['Mod-s'] ??= () => {
-    flush();
-    return true;
-  };
-  return keymap(m);
+  return textKeymap({ 'link.insert': link, undo: undoAny() }, flush);
 }
 
 /**
@@ -1076,6 +1083,10 @@ function runAction(id: string, index?: number): boolean {
   if (!model) return false;
   // The text is locked while the layout is arranged (EDT-024).
   if (layout?.editing && id !== 'layout.mode') return false;
+  if (compare.isOpen()) {
+    compare.compareAction(id);
+    return true;
+  }
   const i = index ?? cursorIndex();
   const f = model.fragments[i];
   if (!f) return false;
@@ -1154,6 +1165,9 @@ function runAction(id: string, index?: number): boolean {
       return true;
     case 'preview':
       features.showPreview(ctx);
+      return true;
+    case 'compare':
+      compare.openCompare(ctx);
       return true;
     case 'build.menu':
       menu(toolButton('build'), buildItems());
@@ -1742,6 +1756,7 @@ host.onMessage((msg) => {
       keyTable.setOverrides(msg.keybindings);
       lang = msg.lang;
       storedLayout = msg.layout;
+      compare.setDisplay(msg.compare);
       document.documentElement.lang = lang.startsWith('de') ? 'de' : 'en';
       render(msg.model);
       features.refreshPreview();

@@ -22,8 +22,11 @@ Die Dateien bleiben DocDir-konform und Git-freundlich: Unveränderte Inhalte wer
 - **Anlege-Dialog und Fragmenttypen**: Name, ID und Metadaten beim Anlegen eingeben; Standard wie das Nachbarelement, wahlweise ein frei konfigurierbarer Fragmenttyp aus `.vdd/types`, eingebundenen oder persönlichen Konfigurationsordnern.
 - **IDs tauschen mit Vorschau**: fortlaufende IDs zweier Nachbarn tauschen; vorher Links und Erwähnungen im Klartext zeigen, Erwähnungen einzeln mitändern.
 - **Objekte in eigene Fragmente umwandeln**: aus Tabellen, Bildern und Diagrammen im Text werden Elemente mit Namen und Beschriftung; Links bleiben oder werden vorher umgehängt.
+- **Änderungen vergleichen**: was zwischen zwei Commits, Tags, Branches oder Tagen neu, gelöscht, geändert oder verschoben ist – je Element, fortlaufend oder nebeneinander, als Bericht speicherbar; auch auf der Kommandozeile (`vdd diff`).
 - **Löschen mit Linkbehandlung**: verweisende Links werden aktualisiert, entfernt oder bewusst gebrochen.
 - **DocDir-Prüfungen beim Tippen**: eindeutige Namen und Aliase, Inhalte, Links, Revisionen, Metadaten gegen die Schemata.
+- **Dokument prüfen und reparieren**: findet Markdown, das DocDir ablehnt oder anders liest als gedacht, und behebt mit „Reparieren“, was eindeutig ist; alle Probleme eines Dokuments oder aller Dokumente in einer Liste.
+- **Vorschläge**: Hinweise auf fehlende Beschriftungen, IDs ohne Link, unvollständige Anforderungen, Tabellen im Fließtext und sehr lange Texte, meist mit passender Aktion; jede Regel lässt sich abschalten.
 - **Metadaten-Unterstützung**: Vervollständigung und Prüfung in `meta.yaml`, mitgelieferte Schemata für Anforderungen und Testfälle.
 - **Jira- und DOORS-Import**: Vorgänge selbst betriebener Jira-Instanzen und DOORS-Module über DocDir in die Collection holen; Zugangsdaten im Secret-Store, Ablage im Daten-Branch oder lokal, schreibgeschützte Anzeige mit Link zur Quelle.
 - **Offline-fähig**: keine Netzwerkzugriffe, Installation als VSIX-Datei.
@@ -40,21 +43,33 @@ Die folgenden Animationen zeigen die wichtigsten Funktionen an einem kleinen Bei
 
 *Abbildung 2: Struktur bearbeiten: Fragment einfügen (Strg+Eingabe) und verschieben (Alt+↑)*
 
+![Eine Tabelle aus dem Text in ein eigenes Element umwandeln](images/features/promote.gif)
+
+*Abbildung 3: Eine Tabelle aus dem Text in ein eigenes Element umwandeln*
+
 ![Link auf ein Element einfügen (Strg+K) – angezeigt mit sprechendem Namen](images/features/link.gif)
 
-*Abbildung 3: Link auf ein Element einfügen (Strg+K) – angezeigt mit sprechendem Namen*
+*Abbildung 4: Link auf ein Element einfügen (Strg+K) – angezeigt mit sprechendem Namen*
+
+![Dokument prüfen, reparieren und Vorschläge übernehmen](images/features/check.gif)
+
+*Abbildung 5: Dokument prüfen, reparieren und Vorschläge übernehmen*
+
+![Änderungen zwischen zwei Git-Ständen vergleichen (Alt+G)](images/features/compare.gif)
+
+*Abbildung 6: Änderungen zwischen zwei Git-Ständen vergleichen (Alt+G)*
 
 ![Relationsgraph: eine Relation durch Ziehen anlegen](images/features/graph.gif)
 
-*Abbildung 4: Relationsgraph: eine Relation durch Ziehen anlegen*
+*Abbildung 7: Relationsgraph: eine Relation durch Ziehen anlegen*
 
 ![Trace-Matrix: Anforderungen gegen Testfälle, Lücken rot markiert](images/features/matrix.gif)
 
-*Abbildung 5: Trace-Matrix: Anforderungen gegen Testfälle, Lücken rot markiert*
+*Abbildung 8: Trace-Matrix: Anforderungen gegen Testfälle, Lücken rot markiert*
 
 ![Traceability-Diff gegenüber Version 1.0](images/features/diff.gif)
 
-*Abbildung 6: Traceability-Diff gegenüber Version 1.0*
+*Abbildung 9: Traceability-Diff gegenüber Version 1.0*
 
 ## Installation
 
@@ -140,7 +155,7 @@ Beim Scrollen bleibt die Werkzeugleiste sichtbar; lange Zeilen in Code und Tabel
 | + ▾ | Menü *Einfügen*: Abschnitt/Text danach oder darin, Bild, Diagramm, Tabelle, Platzhalter, Annotation | Alt+I |
 | 💬 ▾ | Menü *Kommentare*: nächster, vorheriger, Liste in der Navigationsleiste | Alt+C (F8 / Umschalt+F8) |
 | ⋯ ▾ | Menü *Fragment* (wie ⋯ am Rand): Einfügen, Anordnen, Umwandeln, Meta und Relationen, Annotationen, Quelltext, Traceability, Git, Löschen | Alt+E |
-| Dokument ▾ | Menü *Dokument*: Meta des Dokuments, Listenansicht, View-Filter, Namen vereinheitlichen, Als Vorlage speichern, Vorschau (Alt+P), DocDir-HTML-Ansicht, Build, Info-Panel (Alt+R), Layout anpassen (Alt+L), Tastenkürzel | Alt+D |
+| Dokument ▾ | Menü *Dokument*: Meta des Dokuments, Listenansicht, View-Filter, Namen vereinheitlichen, Als Vorlage speichern, Vorschau (Alt+P), DocDir-HTML-Ansicht, Änderungen vergleichen (Alt+G), Build, Info-Panel (Alt+R), Layout anpassen (Alt+L), Tastenkürzel | Alt+D |
 | ⇄ ▾ | Menü *Traceability*: Relationsgraph, Auswirkungsanalyse, Trace-Matrix, Abdeckung | Alt+T |
 | ▶ Build | Mit DocDir bauen (HTML, PDF, Volltext-XML, Listen) | Alt+B |
 
@@ -183,6 +198,8 @@ Tasten werden als `Strg+Umschalt+Enter` oder `Mod-Shift-Enter` angegeben (Strg b
 | Dokument-Menü | Alt+D | `document.menu` |
 | Menü Traceability | Alt+T | `trace.menu` |
 | Vorschau | Alt+P | `preview` |
+| Änderungen vergleichen | Alt+G | `compare` |
+| Vergleich: nächste / vorherige Änderung | F7 / Umschalt+F7 | `compare.next`, `compare.prev` |
 | DocDir-Build | Alt+B | `build.menu` |
 | DocDir-HTML-Ansicht an dieser Stelle | Alt+H | `docdir.view` |
 | Tastenkürzel | Alt+K | `keys.help` |
@@ -334,13 +351,43 @@ Der Rand zeigt die Views eines Elements. **◐** filtert das Dokument nach einer
 ### Git-Status, Verlauf und Änderungen
 
 Neue und geänderte Elemente sind am Rand und in der Gliederung farbig markiert (Stand gegenüber dem letzten Commit).
-**⋯ → Verlauf…** zeigt die Commits und die Abstammung eines Elements; „vergleichen“ stellt einen Commit dem Arbeitsstand gegenüber. **⋯ → Änderungen seit letztem Commit…** zeigt die geänderten Zeilen.
+
+**⋯ → Git → Verlauf…** zeigt die Commits und die Abstammung eines Elements; „vergleichen“ stellt einen Commit dem Arbeitsstand gegenüber. **⋯ → Git → Änderungen seit letztem Commit…** vergleicht das Element mit seinen Unterelementen.
+
+**Änderungen vergleichen (Alt+G):** **Dokument ▾ → Änderungen vergleichen…** zeigt, was sich zwischen zwei Git-Ständen geändert hat.
+
+- **Von** und **Bis** wählen die Stände: Arbeitsstand (auch noch nicht Committetes), letzter Commit, Tag, Branch, Commit oder Datum, auch direkt eingegeben, etwa `v26.1.1`, `a1b2c3d` oder `01.12.2026`. Darunter steht der ermittelte Commit. Daneben lässt sich der Umfang wählen: das Element, das Dokument oder alle Dokumente. Sind zwei Branches auseinandergelaufen, blendet „nur seit der gemeinsamen Basis“ aus, was sich nur im älteren Stand geändert hat.
+- Links stehen die geänderten Elemente: neu (`+`), gelöscht (`−`), geändert (`±`) oder nur verschoben oder umbenannt (`↷`). Ein Klick springt zum Element, F7 und Umschalt+F7 zur nächsten und vorherigen Änderung. Die Schaltflächen über der Liste blenden Arten von Änderungen aus, z. B. Kommentare.
+- **Fortlaufend** zeigt einen Text mit markierten Einfügungen und Löschungen, **Nebeneinander** den alten Stand links und den neuen rechts. **Formatiert** und **Quelltext** wechseln die Darstellung des Textes. Die Wahl bleibt gespeichert; in schmalen Fenstern gilt immer „Fortlaufend“.
+- Ist „Bis“ der Arbeitsstand, lässt er sich hier bearbeiten: mit „Bearbeiten“ oder nebeneinander mit einem Klick in den rechten Text. Strg+Enter speichert, Esc bricht ab. „← Alten Stand übernehmen“ ersetzt den Inhalt eines Elements durch den alten. Strg+Z nimmt beides zurück. Ist „Bis“ ein Commit, ist der Vergleich schreibgeschützt.
+- Der Vergleich ist eine Momentaufnahme; über der Liste steht, von wann. Neu verglichen wird nach einer Auswahl anderer Stände, nach einer Änderung im Vergleich und mit „⟳“, nicht von selbst.
+- „Im Editor öffnen“ springt zum Element im Dokument. „Bericht speichern…“ schreibt das Angezeigte als eigenständige HTML-Datei.
+
+Importierte und vom Build generierte Inhalte liegen nicht in Git; der Vergleich nennt sie als nicht verglichen.
+
+**Zwei Stände vergleichen (Kommandozeile):** `vdd diff` listet, welche Elemente zwischen zwei Git-Ständen neu (`+`), gelöscht (`−`), geändert (`±`) oder nur verschoben oder umbenannt (`↷`) sind, z. B. für ein Review oder die Änderungsübersicht einer Lieferung:
+
+| Aufruf | verglichen wird |
+| --- | --- |
+| `vdd diff v26.1.1 doc` | Tag, Branch oder Commit bis Arbeitsstand, auch noch nicht Committetes |
+| `vdd diff a1b2c3d..e4f5a6b doc` | Commit bis Commit |
+| `vdd diff main...HEAD doc` | nur die Änderungen seit der gemeinsamen Basis |
+| `vdd diff --since 01.12.2026 doc` | seit Beginn des Tages bis Arbeitsstand |
+| `vdd diff --since 01.12.2026 --until 15.12.2026 doc` | von Beginn des ersten bis Ende des letzten Tages |
+
+Statt `doc` geht auch der Ordner eines Dokuments oder eines Abschnitts. Elemente werden über ihre URN zugeordnet: Umbenannte und verschobene Elemente erscheinen nicht als gelöscht und neu, ein neues Sortierpräfix allein ist keine Änderung. Zwischen Dokumenten verschobene Elemente erkennt der Vergleich, wenn beide Dokumente angegeben sind. Ein Datum bedeutet den letzten Commit des aktuellen Branches vor Beginn bzw. bis Ende des Tages; die erste Zeile der Ausgabe nennt ihn.
+
+- `--summary` zeigt nur die Liste, `--no-comments` lässt Kommentare weg.
+- `--format md` schreibt einen Bericht in Markdown, `--format json` Daten für andere Programme, `-o` in eine Datei. `VDD_LANG=de` stellt auf Deutsch um.
+- `--merge-base` vergleicht den Arbeitsstand mit der gemeinsamen Basis, etwa `vdd diff --merge-base main doc`.
+- `--context doc` löst die Namen von Relationszielen in anderen Dokumenten auf.
+- `--exit-code` endet mit 1, wenn es Änderungen gibt, geeignet für die CI; Fehler enden immer mit 2.
 
 ### Vorschau
 
 **👁** (Alt+P) zeigt das Dokument ohne DocDir-Build als Leseansicht: Nummerierung, Inhalts-, Abbildungs- und Tabellenverzeichnis, beschriftete Links und der erwartete Inhalt der Platzhalter. Ein View-Filter gilt auch hier. „Als HTML speichern…“ schreibt die Vorschau als eigenständige HTML-Datei. Links sind hervorgehoben: Ziele im Dokument werden angesprungen, Elemente anderer Dokumente und Weblinks geöffnet (Weblinks nicht im Offline-Modus). Verbindlich bleibt der DocDir-Export.
 
-Das Aussehen entspricht dem HTML-Export von DocDir: Die Vorschau verwendet dessen Stylesheet, mit Überschriften nach Gliederungstiefe sowie IDs und Aliasen am Rand. Vorlagen der Collection (Farben, Kopf von Anforderungen, Titelseite) wendet nur DocDir selbst an.
+Das Aussehen entspricht dem HTML-Export von DocDir: Die Vorschau verwendet dessen Stylesheet, mit Überschriften nach Gliederungstiefe sowie IDs und Aliasen am Rand. Listen, Tabellen und Absätze gliedert sie so, wie DocDir das Markdown liest: Eine Aufzählung direkt unter einer Textzeile ist auch in DocDir Fließtext und braucht davor eine Leerzeile. Vorlagen der Collection (Farben, Kopf von Anforderungen, Titelseite) wendet nur DocDir selbst an.
 
 **Diagramme** zeigt die Vorschau mit der Grafik aus dem letzten HTML-Build, also so, wie DocDir sie in HTML und PDF verwendet; ein neuer Build aktualisiert die geöffnete Vorschau. Wurde der Quelltext seitdem geändert, trägt die Grafik die Beschriftung „veraltet“. Ohne Build steht dort ein Platzhalter, in dem sich der Quelltext aufklappen lässt. Beim Speichern als HTML werden die Grafiken eingebettet.
 
@@ -360,7 +407,7 @@ Dokumentvorlagen und Fragmenttypen liegen in **Konfigurationsordnern**. Jeder ha
 
 ```
 .vdd/
-  config.json        (optional) weitere Ordner einbinden
+  config.json        (optional) weitere Ordner einbinden, Vorschläge abschalten
   templates/         Dokumentvorlagen (ganze Dokumente, „Neues Dokument aus Vorlage…“)
   types/             Fragmenttypen (einzelne Fragmente, Anlege-Dialog)
     Anforderung/
@@ -435,6 +482,32 @@ Relationen verbinden Elemente über Dokumente hinweg, etwa ein Testfall, der ein
 VisualDocDir führt die Prüfungen von DocDir beim Tippen aus und zeigt sie im Fenster **Probleme**: fehlende oder doppelte Namen, Alias-Konflikte (auch `!`-Aliase im Dokument), fehlende Inhalte, nicht auflösbare Links, veraltete Revisionen, ungültige Metadaten sowie Merge-Konfliktmarker und doppelte Sortierpräfixe nach einem Merge. Zusätzlich meldet VisualDocDir Verzeichnisnamen, die vom Namensstil des Dokuments abweichen, und warnt vor Referenzdefinitionen (`[Label]: dd:…`) direkt nach einem Absatz oder Listenpunkt: Markdown liest sie dort als Text, die Links würden in DocDir nicht aufgelöst.
 
 Bei Tabellen weist VisualDocDir auf bekannte Probleme hin: CSV-Zeilen mit falscher Zellenzahl oder offenem Anführungszeichen (der DocDir-Build bricht ab), Semikolon statt Komma, wie es das deutsche Excel schreibt, eine Beschriftung, die DocDir nicht als solche erkennt, sowie in Markdown `\|` außerhalb von Code und überzählige Zellen. Der visuelle Editor zeigt den Hinweis direkt am Element; wo die Lösung eindeutig ist, behebt ihn „Reparieren“ (im Quelltext die Schnellkorrektur „Tabellen in dieser Datei reparieren“). Von selbst wird nichts geändert.
+
+Auch bei Markdown sagt VisualDocDir, was DocDir anders liest als gedacht:
+
+- **Fehler:** `<name>` im Text. DocDir hält es für ein HTML-Element, das es nicht gibt, und der Build bricht ab. Für Text schreibt man `&lt;name>` oder setzt es als Code.
+- **Warnung:** eine Aufzählung oder Tabelle direkt unter einer Textzeile; ohne Leerzeile davor wird sie Teil des Absatzes. Ebenso Unterpunkte, die nicht weit genug eingerückt sind: unter `1.` braucht es drei Leerzeichen, unter `-` zwei.
+- **Hinweis:** Text direkt unter einer Liste gehört für DocDir zum letzten Punkt, und jede nummerierte Liste beginnt mit 1.
+
+„Reparieren“ im visuellen Editor behebt alles Eindeutige im Element, die Schnellkorrektur im Quelltext eine Stelle oder alle gleichen der Datei.
+
+**Vorschläge** zeigen, was gültig ist, aber besser ginge:
+
+- Abbildung, Bild, Diagramm oder Tabelle (als eigenes Element) ohne Beschriftung
+- ID wie `REQ-001`, die nur als Text dasteht; „Verlinken“ macht daraus einen Link, der Text bleibt gleich
+- Anforderung ohne Kurztext oder ohne Status
+- Tabelle, Bild oder Diagramm im Fließtext; „In eigenes Fragment…“ wandelt das erste um
+- Text mit mehr als 600 Wörtern; „Teilen…“ schlägt eine Stelle in der Mitte vor, die sich ändern lässt
+
+Sie sind Hinweise und lassen `vdd check` nicht fehlschlagen. Was nicht passt, schaltet man am Hinweis oder über die Schnellkorrektur ab: „Hier ausblenden“ für dieses Element, „Regel abschalten“ für das Projekt. Das steht unter `checks` in `.vdd/config.json` und gilt für alle, die im Repository arbeiten. Zum Wiedereinschalten den Eintrag dort löschen:
+
+```
+{"checks": {"off": ["caption-missing"], "ignore": {"id-unlinked": ["urn:uuid:…"]}, "maxWords": 600}}
+```
+
+Die Regeln heißen `caption-missing`, `id-unlinked`, `requirement-incomplete`, `object-inline`, `text-long` (Grenze: `maxWords`), `list-continues` (Text direkt unter einer Liste) und `list-number` (Liste beginnt nicht mit 1). Fehler und Warnungen lassen sich nicht abschalten.
+
+**Dokument prüfen.** *Dokument → Dokument prüfen…* listet alle Probleme des Dokuments oder aller Dokumente auf, nach Schweregrad filterbar; ein Klick springt zum Element. Auf der Kommandozeile macht das `vdd check <Pfad>`.
 
 **DocDir-Version.** Manche Diagrammformate zeichnet erst ein neueres DocDir, Mermaid zum Beispiel ab 1.2.0. VisualDocDir ermittelt, mit welchem DocDir das Dokument gebaut würde, und meldet vor dem Build, was damit nicht geht:
 

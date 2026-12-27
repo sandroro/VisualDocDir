@@ -33,6 +33,9 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Output, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Instant;
+
+use crate::proc_log::{self, Access, End};
 
 static OFFLINE: AtomicBool = AtomicBool::new(false);
 
@@ -165,7 +168,15 @@ impl Cmd {
         self
     }
 
-    /// No console window on Windows (child processes of the GUI app).
+    /// Whether the program shows nothing in a console: then Windows must not
+    /// open one. The GUI app has none, so each program would get a new window,
+    /// which also takes the focus from the app.
+    #[cfg(any(windows, test))]
+    fn windowless(&self) -> bool {
+        self.hidden || self.stdout.is_some()
+    }
+
+    /// No console window on Windows, although the output is not redirected.
     pub fn hidden(&mut self) -> &mut Cmd {
         self.hidden = true;
         self
@@ -179,6 +190,8 @@ impl Cmd {
     /// The `std` command after the offline rules; an error if they refuse it.
     fn build(&mut self) -> io::Result<Command> {
         let args = check(&self.program, &self.args, self.net, offline()).map_err(refused)?;
+        #[cfg(windows)]
+        let windowless = self.windowless();
         #[cfg(target_os = "linux")]
         let relay = self.net == Net::Import && linux::relay_ready();
         #[cfg(not(target_os = "linux"))]
@@ -222,7 +235,7 @@ impl Cmd {
             c.stderr(s);
         }
         #[cfg(windows)]
-        if self.hidden {
+        if windowless {
             use std::os::windows::process::CommandExt;
             const CREATE_NO_WINDOW: u32 = 0x0800_0000;
             c.creation_flags(CREATE_NO_WINDOW);
@@ -231,15 +244,44 @@ impl Cmd {
     }
 
     pub fn spawn(&mut self) -> io::Result<Child> {
-        self.build()?.spawn()
+        let seq = self.log();
+        self.build().and_then(|mut c| c.spawn()).inspect_err(|e| proc_log::ended(seq, failed(e)))
+    }
+
+    fn log(&self) -> u64 {
+        proc_log::started(&self.program, &self.args, self.cwd.clone(), access(&self.program, &self.args, self.net, offline()))
     }
 
     pub fn output(&mut self) -> io::Result<Output> {
-        self.build()?.output()
+        // The output is read here, never shown.
+        self.hidden = true;
+        let (seq, start) = (self.log(), Instant::now());
+        let r = self.build().and_then(|mut c| c.output());
+        proc_log::ended(
+            seq,
+            match &r {
+                Ok(o) => {
+                    let error = String::from_utf8_lossy(&o.stderr);
+                    let message = if o.status.success() { "" } else { error.lines().find(|l| !l.trim().is_empty()).unwrap_or("") };
+                    End::Exited { code: o.status.code(), took: start.elapsed(), message: proc_log::mask(message) }
+                }
+                Err(e) => failed(e),
+            },
+        );
+        r
     }
 
     pub fn status(&mut self) -> io::Result<ExitStatus> {
-        self.build()?.status()
+        let (seq, start) = (self.log(), Instant::now());
+        let r = self.build().and_then(|mut c| c.status());
+        proc_log::ended(
+            seq,
+            match &r {
+                Ok(s) => End::Exited { code: s.code(), took: start.elapsed(), message: String::new() },
+                Err(e) => failed(e),
+            },
+        );
+        r
     }
 
     /// Replaces the current process with the program (Unix; launcher of
@@ -254,8 +296,40 @@ impl Cmd {
     }
 }
 
+const REFUSED: &str = "offline mode: ";
+
 fn refused(reason: String) -> io::Error {
-    io::Error::new(io::ErrorKind::PermissionDenied, format!("offline mode: {reason}"))
+    io::Error::new(io::ErrorKind::PermissionDenied, format!("{REFUSED}{reason}"))
+}
+
+fn failed(e: &io::Error) -> End {
+    match e.to_string().strip_prefix(REFUSED) {
+        Some(reason) => End::Refused(reason.to_string()),
+        None => End::Failed(e.to_string()),
+    }
+}
+
+/// Whether the command can leave the machine (for the program log): by its
+/// marking and the offline rules. If in doubt it is not called local.
+pub fn access(program: &OsStr, args: &[OsString], net: Net, offline: bool) -> Access {
+    let web = |a: &OsString| {
+        let a = text(a);
+        let url = a.strip_prefix("--app=").unwrap_or(&a);
+        is_url(url) && url.contains("://") && !["http://127.0.0.1", "http://localhost", "http://[::1]"].iter().any(|l| url.strip_prefix(l).is_some_and(|r| r.is_empty() || r.starts_with([':', '/'])))
+    };
+    if net != Net::Local || check(program, args, net, true).is_err() || args.iter().any(web) {
+        return Access::Network;
+    }
+    if !offline && ["nix", "docker", "podman", "nerdctl"].contains(&program_name(program).as_str()) && !harmless(args) {
+        return Access::Possible;
+    }
+    Access::Local
+}
+
+/// Questions to Nix and Docker that load nothing.
+fn harmless(args: &[OsString]) -> bool {
+    let a: Vec<String> = args.iter().map(|a| text(a)).collect();
+    a.iter().any(|x| x == "--version") || a.first().is_some_and(|x| ["info", "kill"].contains(&x.as_str())) || (a.len() > 1 && a[0] == "image" && a[1] == "inspect")
 }
 
 /// Name of a program without directory and `.exe`, lower case.
@@ -392,7 +466,10 @@ pub fn is_url(target: &str) -> bool {
 /// only files are opened.
 pub fn open(target: &str) -> io::Result<()> {
     if offline() && is_url(target) {
-        return Err(refused(format!("{target} is not opened")));
+        let seq = proc_log::started(&"open".into(), &[target.into()], None, Access::Network);
+        let e = refused(format!("{target} is not opened"));
+        proc_log::ended(seq, failed(&e));
+        return Err(e);
     }
     let program = if cfg!(windows) {
         // explorer.exe opens files with their application and URLs in the browser.
@@ -802,6 +879,34 @@ mod tests {
     fn run(program: &str, args: &[&str]) -> Result<Vec<String>, String> {
         let a: Vec<OsString> = args.iter().map(OsString::from).collect();
         check(OsStr::new(program), &a, Net::Local, true).map(|v| v.iter().map(|x| x.to_string_lossy().to_string()).collect())
+    }
+
+    /// Without a console of its own (Windows app) every other program would
+    /// open a window.
+    #[test]
+    fn programs_with_redirected_output_open_no_console() {
+        assert!(!local("git").windowless(), "the console of `vdd` stays usable");
+        assert!(local("git").stdout(Stdio::null()).windowless());
+        let mut c = local("git");
+        c.arg("--version").output().unwrap();
+        assert!(c.windowless());
+    }
+
+    #[test]
+    fn access_is_judged_by_the_command() {
+        let of = |p: &str, args: &[&str], net, offline| access(OsStr::new(p), &args.iter().map(OsString::from).collect::<Vec<_>>(), net, offline);
+        for offline in [true, false] {
+            assert_eq!(of("git", &["status"], Net::Local, offline), Access::Local);
+            assert_eq!(of("C:\\Git\\git.exe", &["fetch"], Net::Local, offline), Access::Network);
+            assert_eq!(of("nix", &["build"], Net::Import, offline), Access::Network);
+            assert_eq!(of("explorer.exe", &["https://example.org"], Net::Local, offline), Access::Network);
+            assert_eq!(of("msedge", &["--app=http://127.0.0.1:80/?token=x"], Net::Local, offline), Access::Local);
+            assert_eq!(of("msedge", &["--app=http://127.0.0.1.example.org/"], Net::Local, offline), Access::Network);
+            assert_eq!(of("docker", &["info"], Net::Local, offline), Access::Local);
+        }
+        assert_eq!(of("docker", &["run", "x"], Net::Local, true), Access::Local);
+        assert_eq!(of("docker", &["run", "x"], Net::Local, false), Access::Possible);
+        assert_eq!(of("nix", &["build"], Net::Local, false), Access::Possible);
     }
 
     #[test]

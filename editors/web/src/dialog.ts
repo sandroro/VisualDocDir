@@ -14,12 +14,34 @@ export function h<K extends keyof HTMLElementTagNameMap>(
   return e;
 }
 
+/** Lists, tables and graphs that scroll themselves, below fixed filters. */
+const SCROLLERS = '.vdd-graph-area, .vdd-matrix-area, .vdd-grid-wrap, .vdd-results, .vdd-compare-refs';
+
+/**
+ * Exactly one part of a dialog scrolls, title and buttons stay visible
+ * (EDT-020): its list, table or graph, otherwise all between title and buttons.
+ */
+function fixFrame(card: HTMLElement): void {
+  const parts = Array.from(card.children);
+  const buttons = parts.find((e) => e.classList.contains('vdd-buttons'));
+  if (!buttons) return; // own frame, e.g. the meta data dialog
+  const own = parts.find((e) => e.matches(SCROLLERS));
+  if (own) {
+    own.classList.add('vdd-dialog-scroll');
+    return;
+  }
+  const body = h('div', { class: 'vdd-dialog-scroll vdd-dialog-body' });
+  body.append(...parts.slice(0, parts.indexOf(buttons)).filter((e) => e.tagName !== 'H2'));
+  buttons.before(body);
+}
+
 /** Shows a modal; `build` receives a close function. */
 export function modal(build: (close: () => void) => HTMLElement): () => void {
   const overlay = h('div', { class: 'vdd-overlay' });
   const close = () => overlay.remove();
   const card = build(close);
   card.classList.add('vdd-dialog');
+  fixFrame(card);
   overlay.append(card);
   overlay.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') close();

@@ -81,23 +81,31 @@ fn completion_offers_fragments_by_name() {
     assert!(list.items.iter().all(|i| i.label != "Automatische Fragmentstruktur"));
 }
 
+/// The published diagnostics without mere suggestions (CHK-007), which the
+/// specification may have.
+fn problems(state: &mut State) -> Vec<lsp::PublishDiagnosticsParams> {
+    let mut out = state.diagnostics();
+    out.iter_mut().for_each(|p| p.diagnostics.retain(|d| d.severity < Some(lsp::DiagnosticSeverity::INFORMATION)));
+    out
+}
+
 #[test]
 fn diagnostics_follow_unsaved_edits() {
     let mut state = State::new(vec![spec()], "en");
-    assert!(state.diagnostics().iter().all(|p| p.diagnostics.is_empty()));
+    assert!(problems(&mut state).iter().all(|p| p.diagnostics.is_empty()));
 
     // Typing a broken link produces a warning at its position …
     let file = frag_dir(&state, "STR-002").join("text.md");
     let text = std::fs::read_to_string(&file).unwrap();
     state.open_document(file.clone(), format!("{text}\n[x]: dd:urn:uuid:does-not-exist\n"));
-    let diags = state.diagnostics();
+    let diags = problems(&mut state);
     let d = diags.iter().find(|p| !p.diagnostics.is_empty()).expect("warning");
     assert_eq!(d.uri, Url::from_file_path(&file).unwrap());
     assert_eq!(d.diagnostics[0].range.start.character, 5);
 
     // … and closing the unsaved buffer clears it again.
     state.close_document(&file);
-    let diags = state.diagnostics();
+    let diags = problems(&mut state);
     assert!(diags.iter().all(|p| p.diagnostics.is_empty()), "{diags:?}");
     assert!(diags.iter().any(|p| p.uri == d.uri), "cleared diagnostics are republished empty");
 }

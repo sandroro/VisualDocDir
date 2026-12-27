@@ -4,10 +4,12 @@
 // copy and move across documents (EDT-012, DEL-003), history and changes
 // (LIN-005, COL-002, COL-004), preview (PRV-001) and templates (SCH-006).
 
+import { openCheck } from './checkview';
+import { openCompare } from './compare';
 import { confirm, h, MenuItem, modal, prompt, toast } from './dialog';
 import { exportHtml, renderPreview, previewPage } from './preview';
 import { diagramTypes } from './objects';
-import { promoteObject } from './promote';
+import { isObject, promoteObject } from './promote';
 import { commentInfo } from './nav';
 import * as rpc from './rpc';
 import { FragmentRef, fragmentSearch } from './search';
@@ -345,12 +347,71 @@ export async function splitHere(ctx: Ctx, index: number): Promise<void> {
     toast(t('Place the cursor in the paragraph where the new part begins.', 'Den Cursor in den Absatz setzen, mit dem der neue Teil beginnt.'), true);
     return;
   }
+  splitDialog(ctx, f, () => parts, h('p', {}, t('The text from the cursor on becomes a new fragment; the first part keeps the URN and all links.', 'Der Text ab dem Cursor wird ein neues Element; der erste Teil behält URN und alle Links.')));
+}
+
+/** Splits a long text where the user chooses; suggested: near the middle (CHK-007). */
+export function splitLong(ctx: Ctx, index: number): void {
+  const { t } = ctx;
+  const f = ctx.model().fragments[index];
+  const texts = ctx.blockTexts(index);
+  const at = splitPoint(texts);
+  if (!at) {
+    toast(t('The text has only one paragraph or is shown as source.', 'Der Text hat nur einen Absatz oder wird als Quelltext angezeigt.'), true);
+    return;
+  }
+  const label = (s: string) => {
+    const line = s.replace(/^#+\s+/, '').replace(/\s+/g, ' ');
+    return line.length > 70 ? line.slice(0, 69) + '…' : line;
+  };
+  const from = h('select', { class: 'vdd-split-from' }, ...texts.slice(1).map((s, i) => h('option', { value: String(i + 1) }, label(s))));
+  from.value = String(at);
+  splitDialog(
+    ctx,
+    f,
+    () => ctx.splitParts(index, Number(from.value)),
+    h('p', {}, t('The first part keeps the URN and all links.', 'Der erste Teil behält URN und alle Links.')),
+    h('p', {}, h('label', {}, t('The new fragment begins with ', 'Das neue Element beginnt mit '), from)),
+  );
+}
+
+/** Block nearest to the middle of a text, preferably a heading; 0 if there is none. */
+export function splitPoint(texts: string[]): number {
+  const words = texts.map((s) => s.split(/\s+/).length);
+  const total = words.reduce((a, b) => a + b, 0);
+  let before = 0;
+  let best = 0;
+  let distance = Infinity;
+  texts.forEach((s, i) => {
+    const heading = /^#+\s/.test(s);
+    // A part should not end with a heading.
+    if (i > 0 && !(/^#+\s/.test(texts[i - 1]) && !heading)) {
+      const d = Math.abs(before - total / 2) - (heading ? total / 4 : 0);
+      if (d < distance) [best, distance] = [i, d];
+    }
+    before += words[i];
+  });
+  return best;
+}
+
+/** Converts the first table, image or diagram of a text (CHK-007, STR-018). */
+export async function promoteFirst(ctx: Ctx, index: number): Promise<void> {
+  const { t } = ctx;
+  const block = ctx.blockTexts(index).findIndex(isObject);
+  const parts = ctx.objectParts(index, block < 0 ? undefined : block);
+  if (parts) await promoteObject(ctx, index, parts);
+  else toast(t('Please switch off the source view of the element first.', 'Bitte zuerst die Quelltextansicht des Elements ausschalten.'), true);
+}
+
+function splitDialog(ctx: Ctx, f: DocFragment, choice: () => [string, string] | null, ...content: HTMLElement[]): void {
+  const { t } = ctx;
   modal((close) => {
     const relate = h('input', { type: 'checkbox' });
     const ok = h('button', { class: 'vdd-primary' }, t('Split', 'Teilen'));
     ok.addEventListener('click', () => {
+      const parts = choice();
       close();
-      void run(ctx, rpc.call<Plan>('vdd/planSplit', { dir: f.dir, first: parts[0], second: parts[1], relate: relate.checked }));
+      if (parts) void run(ctx, rpc.call<Plan>('vdd/planSplit', { dir: f.dir, first: parts[0], second: parts[1], relate: relate.checked }));
     });
     const cancel = h('button', {}, t('Cancel', 'Abbrechen'));
     cancel.addEventListener('click', close);
@@ -358,7 +419,7 @@ export async function splitHere(ctx: Ctx, index: number): Promise<void> {
       'div',
       {},
       h('h2', {}, t('Split text', 'Text teilen')),
-      h('p', {}, t('The text from the cursor on becomes a new fragment; the first part keeps the URN and all links.', 'Der Text ab dem Cursor wird ein neues Element; der erste Teil behält URN und alle Links.')),
+      ...content,
       h('label', {}, relate, t(' Add relation "split-from" to the new part', ' Relation „split-from“ am neuen Teil anlegen')),
       h('div', { class: 'vdd-buttons' }, cancel, ok),
     );
@@ -427,10 +488,16 @@ export async function editTableOf(ctx: Ctx, f: DocFragment): Promise<void> {
   }
 }
 
-/** Repairs the known problems of the tables of a fragment (CHK-004). */
-export async function repairTables(ctx: Ctx, f: DocFragment): Promise<void> {
+/** Repairs the known problems in the content of a fragment (CHK-004, CHK-006). */
+export async function repairText(ctx: Ctx, f: DocFragment): Promise<void> {
   ctx.flush();
-  await run(ctx, rpc.call<Plan>('vdd/planRepairTables', { dir: f.dir }));
+  await run(ctx, rpc.call<Plan>('vdd/planRepairText', { dir: f.dir }));
+}
+
+/** Links the plain IDs of a fragment, or switches a hint off (CHK-007). */
+export async function suggestion(ctx: Ctx, f: DocFragment, code: string, action: 'link' | 'ignore' | 'off'): Promise<void> {
+  ctx.flush();
+  await run(ctx, rpc.call<Plan>('vdd/planSuggestion', { dir: f.dir, code, action }));
 }
 
 /** HTML table of an HTML fragment (`text.txt`), with merged cells (EDT-006). */
@@ -531,51 +598,6 @@ export function duplicate(ctx: Ctx, f: DocFragment): Promise<void> {
 
 // -------------------------------------------- history and changes
 
-/** Line diff (longest common subsequence), for short texts. */
-export function lineDiff(a: string, b: string): { op: ' ' | '-' | '+'; line: string }[] {
-  const x = a.replace(/\n$/, '').split('\n');
-  const y = b.replace(/\n$/, '').split('\n');
-  const n = x.length;
-  const m = y.length;
-  const lcs: number[][] = Array.from({ length: n + 1 }, () => Array(m + 1).fill(0));
-  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) lcs[i][j] = x[i] === y[j] ? lcs[i + 1][j + 1] + 1 : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
-  const out: { op: ' ' | '-' | '+'; line: string }[] = [];
-  let i = 0;
-  let j = 0;
-  while (i < n || j < m) {
-    if (i < n && j < m && x[i] === y[j]) {
-      out.push({ op: ' ', line: x[i++] });
-      j++;
-    } else if (j < m && (i >= n || lcs[i][j + 1] >= lcs[i + 1][j])) out.push({ op: '+', line: y[j++] });
-    else out.push({ op: '-', line: x[i++] });
-  }
-  return out;
-}
-
-/** Changes of a fragment against a commit (COL-004). */
-export async function showChanges(ctx: Ctx, f: DocFragment, ref = 'HEAD'): Promise<void> {
-  const { t } = ctx;
-  ctx.flush();
-  const file = f.contentFile ?? 'text.md';
-  let old: string | null;
-  try {
-    old = await rpc.headVersion(join(f.dir, file), ref);
-  } catch (e) {
-    toast((e as Error).message, true);
-    return;
-  }
-  const current = f.content.kind === 'object' ? f.objectSource ?? '' : f.source ?? '';
-  modal((close) => {
-    const pre = h('div', { class: 'vdd-diff' });
-    if (old === null) pre.append(h('div', { class: 'vdd-hint' }, t(`${file} is new (not in ${ref}).`, `${file} ist neu (nicht in ${ref}).`)));
-    else if (old === current) pre.append(h('div', { class: 'vdd-hint' }, t('No changes.', 'Keine Änderungen.')));
-    else for (const d of lineDiff(old, current)) pre.append(h('div', { class: `vdd-diff-line vdd-diff-${d.op === '+' ? 'add' : d.op === '-' ? 'del' : 'same'}` }, `${d.op} ${d.line}`));
-    const cancel = h('button', {}, t('Close', 'Schließen'));
-    cancel.addEventListener('click', close);
-    return h('div', { class: 'vdd-changes' }, h('h2', {}, `${t('Changes', 'Änderungen')}: ${f.name}`), h('p', { class: 'vdd-hint' }, `${ref} → ${t('working copy', 'Arbeitsstand')} · ${file}`), pre, h('div', { class: 'vdd-buttons' }, cancel));
-  });
-}
-
 /** Git history and lineage of a fragment (LIN-005). */
 export async function showHistory(ctx: Ctx, f: DocFragment): Promise<void> {
   const { t } = ctx;
@@ -605,7 +627,7 @@ export async function showHistory(ctx: Ctx, f: DocFragment): Promise<void> {
       const cmp = h('button', { class: 'vdd-linkbutton' }, t('compare', 'vergleichen'));
       cmp.addEventListener('click', () => {
         close();
-        void showChanges(ctx, f, c.hash);
+        openCompare(ctx, { from: { rev: c.hash }, to: 'worktree', element: f });
       });
       list.append(h('div', { class: 'vdd-history-row' }, h('span', { class: 'vdd-hint' }, `${c.date} `), h('code', {}, c.hash), ` ${c.subject} `, h('span', { class: 'vdd-hint' }, c.author), cmp));
     }
@@ -903,7 +925,7 @@ export function fragmentMenuItems(ctx: Ctx, index: number): (MenuItem | null)[] 
       run: () => {},
       submenu: () => [
         { label: t('History…', 'Verlauf…'), run: () => void showHistory(ctx, f) },
-        { label: t('Changes since last commit…', 'Änderungen seit letztem Commit…'), run: () => void showChanges(ctx, f) },
+        { label: t('Changes since last commit…', 'Änderungen seit letztem Commit…'), run: () => openCompare(ctx, { from: { rev: 'HEAD' }, to: 'worktree', element: f }) },
       ],
     },
     null,
@@ -925,6 +947,8 @@ export function documentMenuItems(ctx: Ctx, extras: { views: MenuItem[]; build: 
     null,
     { label: t('Preview', 'Vorschau'), hint: key(ctx, 'preview'), run: () => showPreview(ctx) },
     { label: t('DocDir HTML view', 'DocDir-HTML-Ansicht'), hint: key(ctx, 'docdir.view'), run: () => ctx.showDocDir(null) },
+    { label: t('Compare changes…', 'Änderungen vergleichen…'), hint: key(ctx, 'compare'), tip: t('between two Git states', 'zwischen zwei Git-Ständen'), run: () => openCompare(ctx) },
+    { label: t('Check document…', 'Dokument prüfen…'), tip: t('problems of this or all documents', 'Probleme in diesem oder allen Dokumenten'), run: () => openCheck(ctx) },
     { label: t('DocDir build', 'DocDir-Build'), hint: key(ctx, 'build.menu'), run: () => {}, submenu: () => extras.build },
     null,
     ...extras.layout,

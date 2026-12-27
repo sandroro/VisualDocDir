@@ -92,10 +92,30 @@ pub struct UrnParams {
     pub urn: String,
 }
 
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SuggestionParams {
+    pub dir: PathBuf,
+    /// Code of the rule.
+    pub code: String,
+    pub action: SuggestionAction,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum SuggestionAction {
+    /// Links the plain IDs of the fragment.
+    Link,
+    /// No longer shows the hint at this fragment.
+    Ignore,
+    /// Switches the rule off for the project.
+    Off,
+}
+
 /// Conversions between tables/lists and split tables/lists.
 #[derive(Debug, Clone, Copy)]
 pub enum Convert {
-    RepairTables,
+    RepairText,
     SplitTable,
     JoinTable,
     SplitList,
@@ -202,11 +222,22 @@ impl State {
         ops::plan_annotation(&self.ws, self.fragment_at(&p.dir)?, &p.text, p.item_level, author.as_deref()).map_err(|e| self.localize_ops(e))
     }
 
+    /// Solves or switches off a suggestion (CHK-007).
+    pub fn plan_suggestion(&self, p: &SuggestionParams) -> Result<Plan, String> {
+        let id = self.fragment_at(&p.dir)?;
+        match p.action {
+            SuggestionAction::Link => vdd_core::inspect::plan_link_ids(&self.ws, id, None),
+            SuggestionAction::Ignore => vdd_core::inspect::plan_switch_off(&self.ws, id, &p.code, false),
+            SuggestionAction::Off => vdd_core::inspect::plan_switch_off(&self.ws, id, &p.code, true),
+        }
+        .map_err(|e| self.localize_ops(e))
+    }
+
     pub fn plan_table_list(&self, p: &DirParams, c: Convert) -> Result<Plan, String> {
         let id = self.fragment_at(&p.dir)?;
         let lineage = Some(self.lineage_file(&p.dir));
         match c {
-            Convert::RepairTables => ops::plan_repair_tables(&self.ws, id),
+            Convert::RepairText => ops::plan_repair_text(&self.ws, id),
             Convert::SplitTable => ops::plan_split_table(&self.ws, id),
             Convert::JoinTable => ops::plan_join_table(&self.ws, id, lineage),
             Convert::SplitList => ops::plan_split_list(&self.ws, id),
@@ -448,6 +479,10 @@ impl State {
             ("already exists: ", "Existiert bereits: "),
             ("a directory is in the way: ", "Ein Verzeichnis steht im Weg: "),
             ("cannot read ", "Nicht lesbar: "),
+            ("not valid JSON: ", "Kein gültiges JSON: "),
+            ("this rule cannot be switched off: ", "Diese Regel lässt sich nicht abschalten: "),
+            ("the document is not in a Git repository", "Das Dokument liegt in keinem Git-Repository"),
+            ("the fragment has no name.txt", "Das Element hat keine name.txt"),
         ] {
             if let Some(rest) = e.strip_prefix(en) {
                 return format!("{de}{rest}");

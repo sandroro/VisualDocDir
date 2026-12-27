@@ -2,6 +2,27 @@
 
 Alle Komponenten (Rust-Crates, VS-Code-Extension, Web-Editor) tragen dieselbe Version.
 
+## 26.3.2 – 2026-12-27
+
+Vergleich zwischen Git-Ständen, Prüfung von Markdown mit Vorschlägen und Reparatur, übersichtlichere Dialoge.
+
+- Dokumentation zwischen zwei Git-Ständen vergleichen (COL-004, #37): „Dokument → Änderungen vergleichen…“ (Alt+G) zeigt je Element, was zwischen zwei Commits, Tags, Branches, Tagen oder dem Arbeitsstand neu, gelöscht, geändert, umbenannt oder verschoben ist. Die Darstellung ist umschaltbar: fortlaufend mit markierten Wörtern oder alt und neu nebeneinander, formatiert oder als Quelltext; die Wahl bleibt gespeichert. Der Arbeitsstand lässt sich im Vergleich bearbeiten, der alte Inhalt eines Elements übernehmen, beides mit Strg+Z rückgängig machen. Der Vergleich ist eine Momentaufnahme, die sich nur auf Wunsch erneuert, und lässt sich als HTML-Bericht speichern. „Änderungen seit letztem Commit…“ und „vergleichen“ im Verlauf öffnen dieselbe Ansicht statt der bisherigen Zeilenliste. Was formatiert nicht zu sehen ist (Link-Definitionen, Platzhalter), erscheint als Quelltext.
+- Vergleich auf der Kommandozeile (COL-004): `vdd diff <von>[..<bis>] <Pfad>…` und `vdd diff --since <Datum> [--until <Datum>] <Pfad>…` geben dasselbe als Text, Markdown oder JSON aus.
+- Windows (PLT-011): Git öffnete beim Vergleich zweier Stände, beim Traceability-Diff und beim Umbenennen in der Standalone-Anwendung Konsolenfenster. Externe Programme laufen jetzt ohne Fenster.
+- Standalone-Anwendung (PLT-011): Die Leiste des Editors zeigt, welches externe Programm VisualDocDir zuletzt ausgeführt hat und ob seit dem Start etwas das Netz nutzen konnte. Ein Klick öffnet das „Programm-Protokoll“ in einem eigenen Fenster, mit Netzzugriff, Dauer und Fehlermeldung je Aufruf. Zugangsdaten sind ausgeblendet.
+- Vorschau und Änderungsvergleich (PRV-001): Verschachtelte Listen, Listen oder Text direkt nach einer Überschrift, Definitionslisten, Tabellen mit Beschriftung und Trennlinien erscheinen wie in DocDir statt als Rohtext; Leerzeilen zwischen Listenpunkten teilen die Liste nicht mehr.
+- Prüfung von Markdown (CHK-006, #17): VisualDocDir meldet, was DocDir ablehnt oder anders liest als gedacht: `<name>` im Text (der Build bricht ab), Aufzählungen und Tabellen direkt unter Text, zu wenig eingerückte Unterpunkte, Text direkt unter einer Liste und Listen, die nicht mit 1 beginnen. Der Hinweis erscheint am Element, als Diagnose und in `vdd check`; „Reparieren“ und die Schnellkorrektur beheben, was eindeutig ist.
+- „Dokument → Dokument prüfen…“ (CHK-006): alle Probleme des Dokuments oder aller Dokumente in einer Liste mit Sprung zum Element.
+- Vorschläge (CHK-007, #17): Hinweise auf Abbildungen und Tabellen ohne Beschriftung, IDs wie `REQ-001` ohne Link (mit „Verlinken“) und Anforderungen ohne Kurztext oder Status, außerdem auf Tabellen, Bilder und Diagramme im Fließtext (mit „In eigenes Fragment…“) und Texte mit mehr als 600 Wörtern (mit „Teilen…“, Grenze einstellbar). Jede Regel, die nur Hinweise gibt, lässt sich für das Projekt oder ein einzelnes Element abschalten (`.vdd/config.json`).
+- Visueller Editor: Eingetipptes `<name>` wurde als `\<name>` gespeichert und ließ den DocDir-Build abbrechen; jetzt steht dort `&lt;name>`.
+- `vdd check` zählt Hinweise getrennt von Warnungen.
+- Handbuch (DOC-004): Der Rundgang zeigt in neuen Animationen „Dokument prüfen…“ mit Reparatur und Vorschlägen, das Umwandeln einer Tabelle in ein eigenes Element und den Änderungsvergleich; die Funktionsübersicht nennt sie.
+- Visueller Editor: Kurze Einträge in „Dokument prüfen…“ und in der Auswahl der Stände beim Änderungsvergleich stehen untereinander statt nebeneinander.
+- Dialoge (EDT-020): Der Relationsgraph, die Trace-Matrix und die Listenansicht zeigten zwei Bildlaufleisten, und in vielen Dialogen war „Schließen“ erst nach dem Scrollen erreichbar. Jetzt scrollt nur noch der Inhalt; Überschrift und Schaltflächen bleiben sichtbar. Der Tabelleneditor nutzt die Breite des Fensters.
+- VS Code (CHK-007): Wird der Ordner `.vdd` mit einer `config.json` von außen neu angelegt, etwa durch Git, übernimmt der offene Editor sie sofort.
+- VS Code: Anfragen warten, bis gerade getippter Text gespeichert ist. Bisher konnte eine Operation direkt nach dem Tippen noch den alten Text verwenden.
+- Abhängigkeiten (NFR-008): serde 1.0.230, Tauri 2.13.1, prosemirror-history 1.5.3, prosemirror-view 1.44.4 und TypeScript 7. Dependabot schlägt Updates nicht mehr vor, die eine neuere Version von VS Code oder Node.js verlangen oder einen Umbau des Language Servers brauchen (`lsp-types`, `lsp-server`).
+
 ## 26.3.1 – 2026-12-26
 
 Behebt die Veröffentlichung für Linux und Alpine in den Stores; das Programm ist unverändert gegenüber 26.3.0.

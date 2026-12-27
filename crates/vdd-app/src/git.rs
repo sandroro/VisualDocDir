@@ -100,23 +100,3 @@ pub fn history(dir: &Path) -> Vec<Commit> {
         })
         .collect()
 }
-
-/// Content of `file` in commit `rev`; None if it does not exist there.
-pub fn file_at(file: &Path, rev: &str) -> Option<String> {
-    if rev.is_empty() || rev.starts_with('-') || !rev.chars().all(|c| c.is_alphanumeric() || "^~./-_".contains(c)) {
-        return None;
-    }
-    let root = repo_root(file.parent()?)?;
-    let rel = pathdiff(file, &root)?;
-    git(&root, &["show", &format!("{rev}:{rel}")])
-}
-
-/// `file` relative to `root`, `/`-separated (case-insensitive on Windows).
-fn pathdiff(file: &Path, root: &Path) -> Option<String> {
-    let f = path_key(file);
-    let r = path_key(root);
-    let rest = f.strip_prefix(&format!("{r}/"))?;
-    // path_key lower-cases on Windows: take the original spelling of the tail.
-    let orig = file.to_string_lossy().replace('\\', "/");
-    Some(orig[orig.len() - rest.len()..].to_string())
-}

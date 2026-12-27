@@ -698,14 +698,14 @@ fn html_unescape(s: &str) -> String {
     s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&amp;", "&")
 }
 
-/// Repairs the known problems of the tables of a fragment (CHK-004).
-pub fn plan_repair_tables(ws: &Workspace, id: FragmentId) -> PlanResult<Plan> {
+/// Repairs the known problems in the content of a fragment (CHK-004, CHK-006).
+pub fn plan_repair_text(ws: &Workspace, id: FragmentId) -> PlanResult<Plan> {
     let f = ws.get(id);
     if f.generated || f.yaml_source.is_some() || ws.is_external(id) {
         return Err("the text is generated or comes from fragment.yaml".into());
     }
     let path = f.dir.join(f.content_file.as_ref().ok_or("the fragment has no content")?);
-    let text = crate::table_check::repair(&f.content, &read(&path)?).ok_or("nothing to repair")?;
+    let text = crate::text_check::repair(&f.content, &read(&path)?).ok_or("nothing to repair")?;
     let mut plan = Plan::default();
     plan.creates.push(text_file(path, text));
     plan.focus = Some(f.dir.clone());

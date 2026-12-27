@@ -26,6 +26,8 @@ function model(): any | null {
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** Objects of the page's realm compare by their content. */
+const plain = (v: any) => JSON.parse(JSON.stringify(v));
 
 test('editor renders the specification and saves edited fragments only', async (t) => {
   const m = model();
@@ -963,6 +965,11 @@ test('phase 4: relation chips, graph with suspect relation, matrix, coverage, im
   assert.deepEqual([...rpcs('vdd/traceGraph')[0].params.filter.rels], ['verify']);
   const svg = doc.querySelector('.vdd-graph');
   assert.equal(svg.querySelectorAll('.vdd-node').length, 3);
+  // Only the graph scrolls; title, filters and buttons stay visible (EDT-020).
+  const scrolling = Array.from(doc.querySelectorAll('.vdd-dialog .vdd-dialog-scroll')) as any[];
+  assert.equal(scrolling.length, 1);
+  assert.ok(scrolling[0].classList.contains('vdd-graph-area'));
+  assert.ok(!scrolling[0].querySelector('.vdd-buttons'));
   // Incoming left of the start, outgoing right (layered layout).
   const x = (k: number) => Number(svg.querySelector(`.vdd-node[data-index="${k}"]`).getAttribute('transform').match(/translate\((\d+)/)[1]);
   assert.ok(x(1) < x(0) && x(0) < x(2));
@@ -2016,4 +2023,316 @@ test('info panel follows the cursor, edits with plans; layout mode (EDT-023, EDT
   w.dispatchEvent(new w.Event('resize'));
   assert.equal(doc.querySelectorAll('.vdd-dock-strip').length, 2);
   assert.equal(count('layout'), stored);
+});
+
+// COL-004: comparison of two Git states.
+function compareEditor(display: any = null, width = 1400) {
+  const dom = new JSDOM('<!DOCTYPE html><div id="header"></div><div id="editor"></div>', { runScripts: 'outside-only', pretendToBeVisual: true });
+  const w = dom.window as any;
+  w.innerWidth = width;
+  w.document.getSelection = w.document.getSelection ?? (() => null);
+  w.Element.prototype.scrollIntoView = () => {};
+  w.Range.prototype.getClientRects = () => [];
+  w.Range.prototype.getBoundingClientRect = () => ({ left: 0, right: 0, top: 0, bottom: 0 });
+  const sent: any[] = [];
+  let receive: (msg: any) => void = () => {};
+  const fragment = (i: number, name: string, source: string) => ({
+    urn: `urn:uuid:${i}`, dir: `/d/${i}`, relPath: i ? `${i}` : '', aliasPath: `D/${i}`, alias: `${i}`, name, kind: i ? 'text' : 'document', depth: i ? 1 : 0,
+    content: { kind: 'markdown' }, contentFile: 'text.md', source, links: [], incomingLinks: [], incoming: 0, codeRefs: [], annotations: [], views: [], classes: [], relations: [], placeholders: [], meta: {}, number: null,
+  });
+  const model = { urn: null, alias: 'D', name: 'Doku', dir: '/d', fragments: [fragment(0, 'Doku', ''), fragment(1, 'Eins', 'Der neue Text bleibt.\n')] };
+  const place = (i: number, name: string, dir: string | null) => ({ path: `doc/D/${i}`, aliasPath: `D/${i}`, name, parent: 'Doku', dir });
+  const element = (o: any) => ({ urn: null, id: null, changes: [], old: null, new: null, oldBody: null, newBody: null, meta: [], relations: [], comments: [], files: [], predecessors: [], successors: [], ...o });
+  const diff: any = {
+    from: { spec: 'HEAD', worktree: false, commit: 'a1b2c3d4', short: 'a1b2c3d', date: '2026-12-01T10:00:00+01:00', subject: 'Anfang' },
+    to: { spec: '', worktree: true, commit: null, short: null, date: null, subject: null },
+    diverged: false,
+    counts: { text: 1, deleted: 1, meta: 1 },
+    documents: [{ alias: 'D', name: 'Doku', elements: [
+      element({ urn: 'urn:uuid:1', name: 'Eins', changes: ['text', 'meta'], old: place(1, 'Eins', null), new: place(1, 'Eins', '/d/1'), oldBody: { file: 'text.md', text: 'Der alte Text bleibt.\n' }, newBody: { file: 'text.md', text: 'Der neue Text bleibt.\n' }, meta: [{ key: 'status', old: 'draft', new: 'approved' }] }),
+      element({ urn: 'urn:uuid:2', name: 'Weg', changes: ['deleted'], old: place(2, 'Weg', null), oldBody: { file: 'text.md', text: 'Entfallen\n' } }),
+    ] }],
+    notCompared: { imported: ['Jira'], generated: [] },
+  };
+  w.vddHost = {
+    post: (msg: any) => {
+      sent.push(msg);
+      const results: any = { 'vdd/docDiff': diff, 'vdd/gitRefs': { tags: [{ name: 'v26.1.1', date: '2026-11-01T10:00:00+01:00', subject: 'Release' }], branches: [], commits: [] } };
+      if (msg.type === 'rpc') setTimeout(() => receive({ type: 'response', id: msg.id, result: results[msg.method] ?? null }), 0);
+      if (['execute', 'undo', 'saveHtml'].includes(msg.type)) setTimeout(() => receive({ type: 'response', id: msg.id, result: true }), 0);
+    },
+    onMessage: (cb: any) => (receive = cb),
+  };
+  w.eval(fs.readFileSync(bundle, 'utf8'));
+  receive({ type: 'load', model, lang: 'de', compare: display });
+  const press = (key: string, o: any = {}, target?: any) => (target ?? w.document.querySelector('.vdd-compare') ?? w.document.body).dispatchEvent(new w.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...o }));
+  return { w, doc: w.document, sent, press, diff, receive, model, rpcs: (m: string) => sent.filter((s) => s.method === m) };
+}
+
+test('comparison: one text, side by side, filter, states and report (COL-004)', async () => {
+  const { w, doc, sent, press, diff, rpcs } = compareEditor();
+  press('g', { altKey: true });
+  await sleep(20);
+  assert.deepEqual(plain(rpcs('vdd/docDiff')[0].params), { dir: '/d', scope: 'dir', range: { from: { rev: 'HEAD' }, to: 'worktree', mergeBase: false } });
+  const view = doc.querySelector('.vdd-compare');
+  // Words, not lines; the deleted element stays in the list.
+  assert.equal(view.querySelector('.vdd-compare-text del').textContent, 'alte');
+  assert.equal(view.querySelector('.vdd-compare-text ins').textContent, 'neue');
+  assert.deepEqual(Array.from(view.querySelectorAll('.vdd-compare-entry')).map((e: any) => e.textContent), ['±Eins', '−Weg']);
+  assert.ok(view.textContent.includes('a1b2c3d · 01.12.2026 · Anfang') && view.textContent.includes('1 importierte Dokumente nicht verglichen'));
+  // Next change.
+  press('F7');
+  assert.ok(view.querySelectorAll('.vdd-compare-entry')[1].classList.contains('vdd-current'));
+
+  // Side by side: each side only its own words; the choice is stored.
+  view.querySelector('.vdd-compare-split').click();
+  await sleep(5);
+  const [left, right] = Array.from(view.querySelectorAll('.vdd-compare-card .vdd-compare-columns')[0].children) as any[];
+  assert.equal(left.textContent.trim(), 'Der alte Text bleibt.');
+  assert.equal(right.textContent.trim(), 'Der neue Text bleibt.');
+  assert.deepEqual(plain(sent.filter((s) => s.type === 'compareView').pop().view), { split: true, source: false });
+
+  // Filter.
+  view.querySelector('[data-change=deleted]').click();
+  await sleep(5);
+  assert.equal(view.querySelectorAll('.vdd-compare-entry').length, 1);
+
+  // Report of what is shown.
+  view.querySelector('.vdd-compare-report').click();
+  await sleep(20);
+  const report = sent.find((s) => s.type === 'saveHtml');
+  assert.equal(report.name, 'D-Aenderungen.html');
+  assert.ok(report.html.includes('Gelöscht: 1 (ausgeblendet)') && !report.html.includes('Bearbeiten') && !report.html.includes('Entfallen'));
+
+  // Another state by typing; a commit as newer state is read only.
+  view.querySelector('.vdd-compare-from').click();
+  await sleep(20);
+  const input = doc.querySelector('.vdd-compare-search');
+  assert.ok(doc.querySelector('.vdd-compare-refs').textContent.includes('v26.1.1'));
+  input.value = '01.12.2026';
+  diff.to = { ...diff.from };
+  press('Enter', {}, input);
+  await sleep(20);
+  assert.deepEqual(plain(rpcs('vdd/docDiff').pop().params.range.from), { day: '01.12.2026' });
+  assert.equal(view.querySelector('.vdd-compare-do-edit'), null);
+  assert.ok(view.querySelector('.vdd-compare-worktree'));
+  press('Escape');
+  await sleep(5);
+  assert.equal(doc.querySelector('.vdd-compare'), null);
+  w.close();
+});
+
+test('comparison: edit, restore and undo (COL-004)', async () => {
+  // Side by side is stored, but the window is too narrow for it.
+  const { w, doc, sent, press } = compareEditor({ split: true, source: true }, 700);
+  press('g', { altKey: true });
+  await sleep(20);
+  const view = doc.querySelector('.vdd-compare');
+  assert.equal(view.querySelector('.vdd-compare-two'), null);
+  assert.ok(view.querySelector('.vdd-compare-split').disabled);
+  const executed = () => sent.filter((s) => s.type === 'execute');
+
+  // Escape cancels the edit, not the comparison.
+  view.querySelector('.vdd-compare-do-edit').click();
+  await sleep(5);
+  press('Escape', {}, view.querySelector('textarea'));
+  assert.equal(view.querySelector('textarea'), null);
+  assert.equal(executed().length, 0);
+
+  view.querySelector('.vdd-compare-do-edit').click();
+  await sleep(5);
+  view.querySelector('textarea').value = 'Dritter Text.';
+  press('Enter', { ctrlKey: true }, view.querySelector('textarea'));
+  await sleep(30);
+  assert.equal(executed().length, 1);
+  assert.deepEqual(plain(executed()[0].plan.creates), [{ path: '/d/1/text.md', text: 'Dritter Text.\n', data: null }]);
+
+  view.querySelector('.vdd-compare-restore').click();
+  await sleep(30);
+  assert.equal(executed()[1].plan.creates[0].text, 'Der alte Text bleibt.\n');
+  press('z', { ctrlKey: true });
+  await sleep(20);
+  assert.equal(sent.filter((s) => s.type === 'undo').length, 1);
+
+  // Formatted: the editor of the document, unchanged text is not written.
+  view.querySelector('.vdd-compare-formatted').click();
+  await sleep(5);
+  view.querySelector('.vdd-compare-do-edit').click();
+  await sleep(5);
+  assert.equal(view.querySelector('.vdd-compare-edit .ProseMirror').textContent, 'Der neue Text bleibt.');
+  view.querySelector('.vdd-compare-save').click();
+  await sleep(20);
+  assert.equal(executed().length, 2);
+  w.close();
+});
+
+test('comparison: an element changed meanwhile is not overwritten (COL-004)', async () => {
+  const { w, doc, sent, press, receive, model } = compareEditor({ source: true });
+  press('g', { altKey: true });
+  await sleep(20);
+  doc.querySelector('.vdd-compare-do-edit').click();
+  await sleep(5);
+  const area = doc.querySelector('.vdd-compare textarea');
+  area.value = 'Meins';
+  const other = { ...model, fragments: model.fragments.map((f: any) => (f.alias === '1' ? { ...f, source: 'Von außen\n' } : f)) };
+  receive({ type: 'update', model: other });
+  await sleep(20);
+  assert.equal(doc.querySelector('.vdd-compare textarea'), area, 'still editing');
+  doc.querySelector('.vdd-compare-save').click();
+  await sleep(20);
+  assert.equal(sent.filter((s) => s.type === 'execute').length, 0);
+  assert.equal(doc.querySelector('.vdd-compare textarea').value, 'Meins');
+  w.close();
+});
+
+test('comparison: formatted text with insertions and without visible content (COL-004)', async () => {
+  const { doc, press, diff } = compareEditor();
+  const [one, gone] = diff.documents[0].elements;
+  // Only inserted words: they have no place in the old text.
+  one.oldBody.text = 'Der Text bleibt.\n';
+  one.newBody.text = 'Der neue Text bleibt hier.\n';
+  gone.oldBody = { file: 'text.txt', text: '<div data-dd-placeholder="glossary"></div>\n' };
+  press('g', { altKey: true });
+  await sleep(20);
+  const [first, second] = Array.from(doc.querySelectorAll('.vdd-compare-card')) as any[];
+  assert.deepEqual(Array.from(first.querySelectorAll('.vdd-compare-text ins')).map((e: any) => e.textContent.trim()), ['neue', 'hier']);
+  assert.equal(first.querySelector('.vdd-compare-text del'), null);
+  // Nothing to see formatted: the source is shown.
+  assert.ok(second.querySelector('.vdd-compare-lines').textContent.includes('data-dd-placeholder="glossary"'));
+});
+
+test('comparison: a snapshot, compared again only on request (COL-004)', async () => {
+  const { w, doc, sent, press, receive, model, rpcs } = compareEditor();
+  press('g', { altKey: true });
+  await sleep(20);
+  const count = () => rpcs('vdd/docDiff').length;
+  const card = doc.querySelector('.vdd-compare-card');
+  assert.match(doc.querySelector('.vdd-compare-made').textContent, /verglichen um \d/);
+  // The window gets the focus, files and Git state change elsewhere.
+  receive({ type: 'gitStatus', status: { fragments: { '/d/1': 'modified' }, deleted: [] } });
+  receive({ type: 'update', model: { ...model, fragments: model.fragments.map((f: any) => (f.alias === '1' ? { ...f, source: 'Von außen\n' } : f)) } });
+  await sleep(50);
+  assert.equal(count(), 1);
+  assert.equal(doc.querySelector('.vdd-compare-card'), card, 'not drawn again');
+  // Changing an outdated element would lose the other change: compared again instead.
+  doc.querySelector('.vdd-compare-restore').click();
+  await sleep(50);
+  assert.equal(sent.filter((s) => s.type === 'execute').length, 0);
+  assert.equal(count(), 2);
+  doc.querySelector('.vdd-compare-reload').click();
+  await sleep(50);
+  assert.equal(count(), 3);
+  // Several requests while one runs: one more, not one each.
+  for (let i = 0; i < 10; i++) doc.querySelector('.vdd-compare-reload').click();
+  await sleep(50);
+  assert.equal(count(), 5);
+  w.close();
+});
+
+test('comparison: lists as DocDir reads them, not as source (PRV-001)', async () => {
+  const { doc, press, diff } = compareEditor();
+  const [one] = diff.documents[0].elements;
+  one.oldBody.text = '# Titel\n- **Art**: alt\n    - tief\n';
+  one.newBody.text = '# Titel\n- **Art**: neu\n    - tief\n';
+  press('g', { altKey: true });
+  await sleep(20);
+  const text = doc.querySelector('.vdd-compare-text');
+  assert.equal(text.querySelector('pre'), null);
+  assert.equal(text.querySelector('ul > li > ul > li').textContent, 'tief');
+  assert.equal(text.querySelector('li strong').textContent, 'Art');
+  assert.equal(text.querySelector('del').textContent, 'alt');
+  assert.equal(text.querySelector('ins').textContent, 'neu');
+});
+
+// CHK-006: overview of the problems, hint and repair at the element.
+test('check: problems of the document and of all documents', async () => {
+  const { w, doc, sent, receive, model } = compareEditor();
+  const problem = (o: any) => ({ severity: 'warning', code: 'list-joined', message: 'Aufzählung direkt unter Text', urn: 'urn:uuid:1', name: 'Eins', aliasPath: 'D/1', document: 'Doku', dir: '/d/1', file: 'text.md', line: 3, ...o });
+  const post = w.vddHost.post;
+  w.vddHost.post = (msg: any) => {
+    if (msg.method !== 'vdd/problems') return post(msg);
+    sent.push(msg);
+    const own = [problem({ severity: 'error', code: 'html-unknown', message: '<name> gilt als HTML' }), problem({})];
+    setTimeout(() => receive({ type: 'response', id: msg.id, result: msg.params.scope === 'all' ? [...own, problem({ dir: '/x/2', urn: 'urn:uuid:9', name: 'Fern', document: 'Andere' })] : own }), 0);
+  };
+  const click = (e: any) => e.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  const open = async () => {
+    doc.body.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'd', altKey: true, bubbles: true, cancelable: true }));
+    const item = Array.from(doc.querySelectorAll('button, [role="menuitem"]') as any[]).find((e) => e.textContent.startsWith('Dokument prüfen…'));
+    click(item);
+    await sleep(20);
+  };
+  await open();
+  const entries = () => Array.from(doc.querySelectorAll('.vdd-check-entry')) as any[];
+  assert.deepEqual(entries().map((e) => e.className.match(/vdd-check-(error|warning)/)[1]), ['error', 'warning']);
+  assert.ok(entries()[1].textContent.includes('text.md:3'));
+  assert.equal(doc.querySelectorAll('.vdd-check-element').length, 1, 'one element');
+  const box = doc.querySelector('[data-severity="error"]');
+  box.checked = false;
+  box.dispatchEvent(new w.Event('change'));
+  assert.equal(entries().length, 1);
+  const all = doc.querySelector('.vdd-check-all');
+  all.checked = true;
+  all.dispatchEvent(new w.Event('change'));
+  await sleep(20);
+  assert.deepEqual(Array.from(doc.querySelectorAll('.vdd-check h3')).map((e: any) => e.textContent), ['Doku', 'Andere']);
+  click(entries()[1]);
+  assert.equal(doc.querySelector('.vdd-check'), null);
+  assert.equal(sent.find((s) => s.type === 'openFragment').dir, '/x/2');
+
+  // The hint at the element: only tables are called so.
+  const m = JSON.parse(JSON.stringify(model));
+  m.fragments[1].textProblems = [{ code: 'list-joined', severity: 'warning', message: 'Aufzählung' }, { code: 'table-pipe', severity: 'warning', message: 'Zeile' }];
+  m.fragments[1].textRepair = true;
+  receive({ type: 'update', model: m });
+  const banner = doc.querySelector('.vdd-text-banner');
+  assert.deepEqual(Array.from(banner.querySelectorAll('div')).map((e: any) => e.textContent), ['Aufzählung', 'Tabelle: Zeile']);
+  click(banner.querySelector('button'));
+  await sleep(20);
+  assert.equal(sent.filter((s) => s.method === 'vdd/planRepairText').length, 1);
+
+  // Suggestions: one box per rule, each can be switched off (CHK-007).
+  const n = JSON.parse(JSON.stringify(model));
+  n.fragments[1].suggestions = [{ code: 'id-unlinked', message: 'A-1', fix: true }, { code: 'id-unlinked', message: 'A-2', fix: true }, { code: 'caption-missing', message: 'Tabelle', fix: false }];
+  receive({ type: 'update', model: n });
+  const boxes = Array.from(doc.querySelectorAll('.vdd-suggestion')) as any[];
+  assert.deepEqual(boxes.map((b) => Array.from(b.querySelectorAll('button')).map((x: any) => x.textContent)), [['Verlinken', 'Hier ausblenden', 'Regel abschalten'], ['Hier ausblenden', 'Regel abschalten']]);
+  click(boxes[0].querySelector('button'));
+  await sleep(20);
+  const { dir, code, action } = sent.find((s) => s.method === 'vdd/planSuggestion').params;
+  assert.deepEqual([dir, code, action], [n.fragments[1].dir, 'id-unlinked', 'link']);
+});
+
+// CHK-007: the suggestions lead to splitting and converting.
+test('suggestions: split a long text and convert an object in the text', async () => {
+  const { w, doc, sent, receive, model } = compareEditor();
+  const click = (e: any) => e.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  const m = JSON.parse(JSON.stringify(model));
+  const f = m.fragments[1];
+  f.source = 'Eins a b c d e\n\nZwei a b c d e\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\nDrei a b c d e\n';
+  f.suggestions = [{ code: 'object-inline', message: 'Tabelle', fix: true }, { code: 'text-long', message: 'Lang', fix: true }];
+  receive({ type: 'update', model: m });
+  await sleep(20);
+  const button = (text: string) => (Array.from(doc.querySelectorAll('.vdd-suggestion button')) as any[]).find((b) => b.textContent === text);
+  click(button('Teilen…'));
+  const from = doc.querySelector('.vdd-split-from');
+  assert.equal(from.options.length, 3);
+  assert.equal(from.value, '2', 'the middle is suggested');
+  from.value = '1';
+  click((Array.from(doc.querySelectorAll('.vdd-dialog button')) as any[]).find((b) => b.textContent === 'Teilen'));
+  await sleep(20);
+  const split = sent.find((s) => s.method === 'vdd/planSplit').params;
+  assert.equal(split.first, 'Eins a b c d e');
+  assert.ok(split.second.startsWith('Zwei') && split.second.endsWith('Drei a b c d e'));
+
+  const post = w.vddHost.post;
+  w.vddHost.post = (msg: any) => {
+    if (msg.method !== 'vdd/promoteInfo') return post(msg);
+    sent.push(msg);
+    setTimeout(() => receive({ type: 'response', id: msg.id, error: 'Test' }), 0);
+  };
+  click(button('In eigenes Fragment…'));
+  await sleep(20);
+  const p = sent.find((s) => s.method === 'vdd/promoteInfo').params;
+  assert.ok(p.before.endsWith('Zwei a b c d e') && p.object.startsWith('| a | b |') && p.after === 'Drei a b c d e');
 });

@@ -20,10 +20,12 @@ export interface Context {
   toggleSource(index: number): void;
   /** Inserts a link at the cursor (REF-003). */
   insertLink(): void;
-  /** Markdown before and from the cursor block of fragment `index` (STR-007). */
-  splitParts(index: number): [string, string] | null;
+  /** Markdown before and from block `at` of fragment `index`, by default the one at the cursor (STR-007). */
+  splitParts(index: number, at?: number): [string, string] | null;
+  /** Markdown of every block of fragment `index`; empty in the source view. */
+  blockTexts(index: number): string[];
   /** Table, image or diagram at the cursor of fragment `index` with the text around it (STR-018). */
-  objectParts(index: number): Parts | null;
+  objectParts(index: number, block?: number): Parts | null;
 }
 
 export type Placement = 'before' | 'after' | 'first-child' | 'last-child';

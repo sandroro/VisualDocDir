@@ -12,7 +12,7 @@ import { schema } from './schema';
 /** Original Markdown of block nodes, keyed by the node's JSON. */
 export type Originals = Map<string, string>;
 
-function inlineToPM(content: Inline[]): PMNode[] {
+export function inlineToPM(content: Inline[]): PMNode[] {
   const out: PMNode[] = [];
   for (const n of content) {
     switch (n.type) {
@@ -49,7 +49,7 @@ function markToPM(m: Mark): PMMark {
   }
 }
 
-function blockToPM(b: Block): PMNode {
+export function blockToPM(b: Block): PMNode {
   const after = b.after;
   switch (b.type) {
     case 'heading':
