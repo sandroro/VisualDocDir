@@ -43,6 +43,8 @@ fn rules_match_pandoc() {
     }
     assert!(html(from, "- Eins.\nB\n").contains("<li>Eins. B</li>"), "list-continues");
     assert!(!html(from, "3. a\n").contains("start"), "list-number");
+    // Links as `inspect::plan_link_ids` writes them (CHK-007).
+    assert!(html(from, "x [A-1][A-1], y\n\n[A-1]: dd:urn:x\n").contains(">A-1</a>, y"));
     // Read as meant and therefore not reported.
     for (text, meant) in [("# H\n- a\n", "<ul>"), ("- a\n  - b\n", "<li>a<ul>"), ("- T:\n  - a\n", "<li>T:<ul>"), ("a <x, y> <2 u>\n", "&lt;x, y&gt; &lt;2 u&gt;")] {
         assert!(problems(&Content::Markdown, text, false).is_empty(), "{text}");

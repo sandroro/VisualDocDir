@@ -1011,6 +1011,9 @@ html.vdd-preview-open, html.vdd-preview-open body { overflow: hidden; }
 }
 .vdd-build-banner.vdd-build-error { border-left-color: var(--vdd-error); color: var(--vdd-error); }
 
+.vdd-build-banner.vdd-suggestion { border-left-color: var(--vdd-border); color: var(--vdd-muted, #6e7781); }
+.vdd-suggestion button { margin-right: 0.4rem; }
+
 /* Relations in the meta data form (REF-004) */
 .vdd-relation { display: flex; gap: 0.5rem; align-items: center; font-size: 0.85rem; }
 .vdd-relation.vdd-removed { text-decoration: line-through; opacity: 0.6; }

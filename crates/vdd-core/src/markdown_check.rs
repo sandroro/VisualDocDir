@@ -72,6 +72,87 @@ enum Block {
 
 /// Known problems of a Markdown text.
 pub fn problems(text: &str, de: bool) -> Vec<TextProblem> {
+    let (mut out, prose) = blocks(text, de);
+    tags(text, &prose, de, &mut out);
+    out
+}
+
+/// `text` with everything blanked out that is no running text: code,
+/// headings, links with their texts, definitions, HTML tags. Bytes keep
+/// their positions.
+pub(crate) fn plain(text: &str) -> String {
+    let (_, prose) = blocks(text, false);
+    let Ok(s) = String::from_utf8(prose) else { return String::new() };
+    let mut out = s.clone().into_bytes();
+    let mut hide = |from: usize, to: usize| out[from..to].iter_mut().filter(|b| **b != b'\n').for_each(|b| *b = b' ');
+    let mut at = 0;
+    for l in s.split('\n') {
+        if l.starts_with('#') || is_refdef(l) {
+            hide(at, at + l.len());
+        }
+        at += l.len() + 1;
+    }
+    let mut i = 0;
+    while let Some(n) = s[i..].find(['`', '<', '[']) {
+        i += n;
+        let r = &s[i..];
+        let end = match r.as_bytes()[0] {
+            b'`' => i + code_span(r),
+            b'<' if r.starts_with("<!--") => i + r.find("-->").map_or(r.len(), |k| k + 3),
+            b'<' => r.find(['>', '\n']).map_or(i + 1, |k| i + k + 1),
+            _ => i + link(r),
+        };
+        if end > i + 1 {
+            hide(i, end);
+        }
+        i = end;
+    }
+    String::from_utf8(out).unwrap_or_default()
+}
+
+/// Length of `[text]` with its `(target)` or `[label]`; 1 without an end.
+fn link(r: &str) -> usize {
+    let close = |r: &str, open: char, shut: char| {
+        let mut depth = 0;
+        for (i, c) in r.char_indices() {
+            match c {
+                c if c == open => depth += 1,
+                c if c == shut => depth -= 1,
+                '\n' if r[i + 1..].starts_with('\n') => return None,
+                _ => {}
+            }
+            if depth == 0 {
+                return Some(i + 1);
+            }
+        }
+        None
+    };
+    let Some(text) = close(r, '[', ']') else { return 1 };
+    let rest = &r[text..];
+    text + match rest.chars().next() {
+        Some('(') => close(rest, '(', ')').unwrap_or(0),
+        Some('[') => close(rest, '[', ']').unwrap_or(0),
+        _ => 0,
+    }
+}
+
+/// Length of the code span `r` starts with, or of its backticks if none ends it.
+fn code_span(r: &str) -> usize {
+    let ticks = r.len() - r.trim_start_matches('`').len();
+    let limit = r.find("\n\n").unwrap_or(r.len());
+    let mut from = ticks;
+    while let Some(k) = r[from..limit.max(from)].find('`').map(|k| k + from) {
+        let run = r[k..].len() - r[k..].trim_start_matches('`').len();
+        from = k + run;
+        if run == ticks {
+            return from;
+        }
+    }
+    ticks
+}
+
+/// Problems of the blocks, and the text with its code lines blanked out.
+fn blocks(text: &str, de: bool) -> (Vec<TextProblem>, Vec<u8>) {
     let mut out: Vec<TextProblem> = Vec::new();
     // The text without its code, for the search for tags.
     let mut prose = text.as_bytes().to_vec();
@@ -244,8 +325,7 @@ pub fn problems(text: &str, de: bool) -> Vec<TextProblem> {
         }
         previous = l;
     }
-    tags(text, &prose, de, &mut out);
-    out
+    (out, prose)
 }
 
 /// End of the tag that starts at `i` (`<`) and its name, as Pandoc reads it.
@@ -297,19 +377,7 @@ fn tags(text: &str, prose: &[u8], de: bool, out: &mut Vec<TextProblem>) {
         i += n;
         let r = &s[i..];
         if r.starts_with('`') {
-            let ticks = &r[..r.len() - r.trim_start_matches('`').len()];
-            let limit = r.find("\n\n").unwrap_or(r.len());
-            // A code span ends with as many backticks.
-            let mut from = ticks.len();
-            i += ticks.len();
-            while let Some(k) = r[from..limit].find('`').map(|k| k + from) {
-                let run = r[k..].len() - r[k..].trim_start_matches('`').len();
-                from = k + run;
-                if run == ticks.len() {
-                    i += from - ticks.len();
-                    break;
-                }
-            }
+            i += code_span(r);
             continue;
         }
         if r.starts_with("<!--") {

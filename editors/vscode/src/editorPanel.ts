@@ -44,6 +44,7 @@ const RPC_METHODS = new Set([
   'vdd/planAnnotation',
   'vdd/planRelations',
   'vdd/planRepairText',
+  'vdd/planSuggestion',
   'vdd/problems',
   'vdd/planSplitTable',
   'vdd/planJoinTable',
@@ -226,8 +227,9 @@ export class EditorPanel {
     watcher.onDidCreate(changed, null, this.disposables);
     watcher.onDidDelete(changed, null, this.disposables);
     this.disposables.push(watcher);
-    // The DocDir of the collection decides which diagrams are possible (CHK-005).
-    const lock = vscode.workspace.createFileSystemWatcher('**/{flake.lock,docdir.toml}');
+    // The DocDir of the collection decides which diagrams are possible (CHK-005),
+    // the configuration which suggestions are shown (CHK-007).
+    const lock = vscode.workspace.createFileSystemWatcher('**/{flake.lock,docdir.toml,.vdd/config.json}');
     lock.onDidChange(() => this.scheduleRefresh(), null, this.disposables);
     lock.onDidCreate(() => this.scheduleRefresh(), null, this.disposables);
     lock.onDidDelete(() => this.scheduleRefresh(), null, this.disposables);

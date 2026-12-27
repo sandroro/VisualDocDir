@@ -11,6 +11,7 @@ Alle Komponenten (Rust-Crates, VS-Code-Extension, Web-Editor) tragen dieselbe Ve
 - Vorschau und Änderungsvergleich (PRV-001): Verschachtelte Listen, Listen oder Text direkt nach einer Überschrift, Definitionslisten, Tabellen mit Beschriftung und Trennlinien erscheinen wie in DocDir statt als Rohtext; Leerzeilen zwischen Listenpunkten teilen die Liste nicht mehr.
 - Prüfung von Markdown (CHK-006, #17): VisualDocDir meldet, was DocDir ablehnt oder anders liest als gedacht: `<name>` im Text (der Build bricht ab), Aufzählungen und Tabellen direkt unter Text, zu wenig eingerückte Unterpunkte, Text direkt unter einer Liste und Listen, die nicht mit 1 beginnen. Der Hinweis erscheint am Element, als Diagnose und in `vdd check`; „Reparieren“ und die Schnellkorrektur beheben, was eindeutig ist.
 - „Dokument → Dokument prüfen…“ (CHK-006): alle Probleme des Dokuments oder aller Dokumente in einer Liste mit Sprung zum Element.
+- Vorschläge (CHK-007, #17): Hinweise auf Abbildungen und Tabellen ohne Beschriftung, IDs wie `REQ-001` ohne Link (mit „Verlinken“) und Anforderungen ohne Kurztext oder Status. Jede Regel, die nur Hinweise gibt, lässt sich für das Projekt oder ein einzelnes Element abschalten (`.vdd/config.json`).
 - Visueller Editor: Eingetipptes `<name>` wurde als `\<name>` gespeichert und ließ den DocDir-Build abbrechen; jetzt steht dort `&lt;name>`.
 - `vdd check` zählt Hinweise getrennt von Warnungen.
 - VS Code: Anfragen warten, bis gerade getippter Text gespeichert ist. Bisher konnte eine Operation direkt nach dem Tippen noch den alten Text verwenden.

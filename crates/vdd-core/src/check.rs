@@ -174,6 +174,7 @@ pub fn check(ws: &Workspace, opts: &CheckOptions) -> Vec<Diagnostic> {
     check_merge(ws, de, &mut out);
     check_refdefs(ws, de, &mut out);
     check_texts(ws, de, &mut out);
+    check_suggestions(ws, de, &mut out);
     check_alias_style(ws, de, &mut out);
     check_registration(ws, de, &mut out);
     check_docdir(ws, &opts.docdir, de, &mut out);
@@ -337,6 +338,23 @@ fn check_texts(ws: &Workspace, de: bool, out: &mut Vec<Diagnostic>) {
                 None => (f.dir.join(file), Some((position(text, p.start), position(text, p.end)))),
             };
             out.push(Diagnostic { severity: p.severity, code: p.code, message: p.message, fragment: Some(f.id), path, range });
+        }
+    }
+}
+
+/// Suggestions, and the hints of all checks without those switched off (CHK-007).
+fn check_suggestions(ws: &Workspace, de: bool, out: &mut Vec<Diagnostic>) {
+    let mut inspector = crate::inspect::Inspector::new(ws, de);
+    out.retain(|d| d.severity != Severity::Info || d.fragment.is_none_or(|f| inspector.allows(f, d.code)));
+    for f in &ws.fragments {
+        for s in inspector.suggestions(f.id) {
+            let file = if s.code == "requirement-incomplete" { f.meta_file.as_ref() } else { f.content_file.as_ref() };
+            let (path, range) = match (&f.yaml_source, file) {
+                (Some(y), _) => (y.clone(), None),
+                (None, Some(n)) => (f.dir.join(n), s.range.zip(f.text.as_deref()).map(|((a, b), t)| (position(t, a), position(t, b)))),
+                (None, None) => (f.dir.clone(), None),
+            };
+            out.push(Diagnostic { severity: Severity::Info, code: s.code, message: s.message, fragment: Some(f.id), path, range });
         }
     }
 }

@@ -435,6 +435,12 @@ export async function repairText(ctx: Ctx, f: DocFragment): Promise<void> {
   await run(ctx, rpc.call<Plan>('vdd/planRepairText', { dir: f.dir }));
 }
 
+/** Links the plain IDs of a fragment, or switches a hint off (CHK-007). */
+export async function suggestion(ctx: Ctx, f: DocFragment, code: string, action: 'link' | 'ignore' | 'off'): Promise<void> {
+  ctx.flush();
+  await run(ctx, rpc.call<Plan>('vdd/planSuggestion', { dir: f.dir, code, action }));
+}
+
 /** HTML table of an HTML fragment (`text.txt`), with merged cells (EDT-006). */
 export async function editHtmlTableOf(ctx: Ctx, f: DocFragment): Promise<void> {
   const src = f.source ?? '';

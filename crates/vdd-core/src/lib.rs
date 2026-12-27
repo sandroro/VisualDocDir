@@ -12,6 +12,7 @@ pub mod docdir;
 pub mod document;
 pub mod export_md;
 pub mod implicit;
+pub mod inspect;
 pub mod import;
 pub mod links;
 pub mod markdown_check;

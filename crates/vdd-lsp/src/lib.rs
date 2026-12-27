@@ -421,6 +421,7 @@ pub fn dispatch(state: &State, method: &str, raw: serde_json::Value) -> Option<s
             "vdd/planAddRelation" => ok(state.plan_add_relation(&p(raw)?))?,
             "vdd/planEditRelation" => ok(state.plan_edit_relation(&p(raw)?))?,
             "vdd/traceDiff" => ok(state.trace_diff(&p(raw)?))?,
+            "vdd/planSuggestion" => ok(state.plan_suggestion(&p(raw)?))?,
             "vdd/problems" => ok(state.problems(&p(raw)?))?,
             "vdd/docDiff" => ok(state.doc_diff(&p(raw)?))?,
             "vdd/gitRefs" => ok(state.git_refs(&p(raw)?))?,
