@@ -858,6 +858,9 @@ textarea.vdd-diagram-source {
 .vdd-list-table { border-collapse: collapse; font-size: 0.85rem; }
 .vdd-list-table th { cursor: pointer; text-align: left; border-bottom: 1px solid var(--vdd-border); padding: 0.2rem 0.5rem; }
 .vdd-list-table td { padding: 0.15rem 0.5rem; border-bottom: 1px solid var(--vdd-border); }
+/* One entry per line, however short. */
+.vdd-check-list .vdd-result,
+.vdd-compare-refs .vdd-result { display: block; width: 100%; }
 .vdd-check-filters label { margin-right: 1rem; }
 .vdd-check-element { font-weight: 600; margin: 0.6rem 0 0.1rem; }
 .vdd-check .vdd-check-entry { border-left: 3px solid var(--vdd-border); }

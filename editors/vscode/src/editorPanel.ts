@@ -228,8 +228,9 @@ export class EditorPanel {
     watcher.onDidDelete(changed, null, this.disposables);
     this.disposables.push(watcher);
     // The DocDir of the collection decides which diagrams are possible (CHK-005),
-    // the configuration which suggestions are shown (CHK-007).
-    const lock = vscode.workspace.createFileSystemWatcher('**/{flake.lock,docdir.toml,.vdd/config.json}');
+    // the configuration which suggestions are shown (CHK-007). For a folder
+    // that appears together with its files, only the folder is reported.
+    const lock = vscode.workspace.createFileSystemWatcher('**/{flake.lock,docdir.toml,.vdd,.vdd/config.json}');
     lock.onDidChange(() => this.scheduleRefresh(), null, this.disposables);
     lock.onDidCreate(() => this.scheduleRefresh(), null, this.disposables);
     lock.onDidDelete(() => this.scheduleRefresh(), null, this.disposables);

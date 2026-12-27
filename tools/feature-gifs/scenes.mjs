@@ -73,6 +73,67 @@ export const SCENES = [
     },
   },
   {
+    // CHK-006, CHK-007: what DocDir reads differently, and suggestions.
+    id: 'check',
+    async run(r, s) {
+      await r.open(edit(s.req));
+      await r.caption('Dokument ▸ Dokument prüfen…: alle Probleme auf einen Blick');
+      await r.frame(300);
+      await r.click('[data-tool="document"]');
+      await r.click('.vdd-menu button', 'Dokument prüfen', { wait: 900 });
+      await r.hold(1600);
+      await r.caption('Ein Klick springt zum Element');
+      await r.click('.vdd-check-entry', 'Aufzählung', { wait: 1500 });
+      await r.overlay();
+      await r.caption('DocDir läse die Liste als Fließtext, und <Sensor> ließe den Build abbrechen');
+      await r.hold(1600);
+      await r.click('.vdd-text-banner button', 'Reparieren', { wait: 1800 });
+      await r.overlay();
+      await r.caption('Repariert – der Text sagt dasselbe, DocDir versteht ihn jetzt');
+      await r.hold(1200);
+      await r.caption('Vorschläge zeigen, was besser ginge: aus der ID wird ein Link');
+      await r.click('.vdd-suggestion button', 'Verlinken', { wait: 1800 });
+      await r.hold(1600);
+    },
+  },
+  {
+    // STR-018 from the suggestion (CHK-007).
+    id: 'promote',
+    async run(r, s) {
+      await r.open(`${edit(s.req)}&focus=${enc(`${s.req}/40_Btrb/10_Txt`)}`);
+      await r.wait(1000);
+      await r.caption('Tabelle im Fließtext: Als eigenes Element bekommt sie Beschriftung, Nummer und Links');
+      await r.hold(900);
+      await r.click('.vdd-suggestion button', 'In eigenes Fragment', { wait: 900 });
+      await r.caption('Der Dialog zeigt, welche Elemente entstehen');
+      await r.type('Reaktion nach Abstand');
+      await sleep(700);
+      await r.frame(900);
+      await r.click('.vdd-dialog button', 'Umwandeln', { wait: 2500 });
+      await r.overlay();
+      await r.caption('Text davor, Tabelle, Text danach – drei Elemente in derselben Reihenfolge');
+      await r.hold(1600);
+    },
+  },
+  {
+    // COL-004: comparison of two Git states.
+    id: 'compare',
+    async run(r, s) {
+      await r.open(edit(s.req));
+      await r.caption('Alt+G: Änderungen vergleichen – hier der Arbeitsstand mit dem letzten Commit');
+      await r.frame(300);
+      await r.key('Alt+g', 1500);
+      await r.hold(1600);
+      await r.caption('Jeder Commit, Tag oder Branch lässt sich wählen');
+      await r.click('.vdd-compare-from', null, { wait: 900 });
+      await r.click('.vdd-compare-pick .vdd-result', 'v1.0', { wait: 1500 });
+      await r.hold(1400);
+      await r.caption('Nebeneinander: links der alte, rechts der neue Stand');
+      await r.click('.vdd-compare-bar button', 'Nebeneinander', { wait: 700 });
+      await r.hold(2000);
+    },
+  },
+  {
     id: 'graph',
     async run(r, s) {
       await r.open(`${edit(s.tst)}&focus=${enc(`${s.tst}/10_Fhrtsts/TC-002!`)}`);

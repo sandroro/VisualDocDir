@@ -22,8 +22,11 @@ Die Dateien bleiben DocDir-konform und Git-freundlich: Unveränderte Inhalte wer
 - **Anlege-Dialog und Fragmenttypen**: Name, ID und Metadaten beim Anlegen eingeben; Standard wie das Nachbarelement, wahlweise ein frei konfigurierbarer Fragmenttyp aus `.vdd/types`, eingebundenen oder persönlichen Konfigurationsordnern.
 - **IDs tauschen mit Vorschau**: fortlaufende IDs zweier Nachbarn tauschen; vorher Links und Erwähnungen im Klartext zeigen, Erwähnungen einzeln mitändern.
 - **Objekte in eigene Fragmente umwandeln**: aus Tabellen, Bildern und Diagrammen im Text werden Elemente mit Namen und Beschriftung; Links bleiben oder werden vorher umgehängt.
+- **Änderungen vergleichen**: was zwischen zwei Commits, Tags, Branches oder Tagen neu, gelöscht, geändert oder verschoben ist – je Element, fortlaufend oder nebeneinander, als Bericht speicherbar; auch auf der Kommandozeile (`vdd diff`).
 - **Löschen mit Linkbehandlung**: verweisende Links werden aktualisiert, entfernt oder bewusst gebrochen.
 - **DocDir-Prüfungen beim Tippen**: eindeutige Namen und Aliase, Inhalte, Links, Revisionen, Metadaten gegen die Schemata.
+- **Dokument prüfen und reparieren**: findet Markdown, das DocDir ablehnt oder anders liest als gedacht, und behebt mit „Reparieren“, was eindeutig ist; alle Probleme eines Dokuments oder aller Dokumente in einer Liste.
+- **Vorschläge**: Hinweise auf fehlende Beschriftungen, IDs ohne Link, unvollständige Anforderungen, Tabellen im Fließtext und sehr lange Texte, meist mit passender Aktion; jede Regel lässt sich abschalten.
 - **Metadaten-Unterstützung**: Vervollständigung und Prüfung in `meta.yaml`, mitgelieferte Schemata für Anforderungen und Testfälle.
 - **Jira- und DOORS-Import**: Vorgänge selbst betriebener Jira-Instanzen und DOORS-Module über DocDir in die Collection holen; Zugangsdaten im Secret-Store, Ablage im Daten-Branch oder lokal, schreibgeschützte Anzeige mit Link zur Quelle.
 - **Offline-fähig**: keine Netzwerkzugriffe, Installation als VSIX-Datei.
@@ -40,21 +43,33 @@ Die folgenden Animationen zeigen die wichtigsten Funktionen an einem kleinen Bei
 
 *Abbildung 2: Struktur bearbeiten: Fragment einfügen (Strg+Eingabe) und verschieben (Alt+↑)*
 
+![Eine Tabelle aus dem Text in ein eigenes Element umwandeln](images/features/promote.gif)
+
+*Abbildung 3: Eine Tabelle aus dem Text in ein eigenes Element umwandeln*
+
 ![Link auf ein Element einfügen (Strg+K) – angezeigt mit sprechendem Namen](images/features/link.gif)
 
-*Abbildung 3: Link auf ein Element einfügen (Strg+K) – angezeigt mit sprechendem Namen*
+*Abbildung 4: Link auf ein Element einfügen (Strg+K) – angezeigt mit sprechendem Namen*
+
+![Dokument prüfen, reparieren und Vorschläge übernehmen](images/features/check.gif)
+
+*Abbildung 5: Dokument prüfen, reparieren und Vorschläge übernehmen*
+
+![Änderungen zwischen zwei Git-Ständen vergleichen (Alt+G)](images/features/compare.gif)
+
+*Abbildung 6: Änderungen zwischen zwei Git-Ständen vergleichen (Alt+G)*
 
 ![Relationsgraph: eine Relation durch Ziehen anlegen](images/features/graph.gif)
 
-*Abbildung 4: Relationsgraph: eine Relation durch Ziehen anlegen*
+*Abbildung 7: Relationsgraph: eine Relation durch Ziehen anlegen*
 
 ![Trace-Matrix: Anforderungen gegen Testfälle, Lücken rot markiert](images/features/matrix.gif)
 
-*Abbildung 5: Trace-Matrix: Anforderungen gegen Testfälle, Lücken rot markiert*
+*Abbildung 8: Trace-Matrix: Anforderungen gegen Testfälle, Lücken rot markiert*
 
 ![Traceability-Diff gegenüber Version 1.0](images/features/diff.gif)
 
-*Abbildung 6: Traceability-Diff gegenüber Version 1.0*
+*Abbildung 9: Traceability-Diff gegenüber Version 1.0*
 
 ## Installation
 
