@@ -2297,3 +2297,37 @@ test('check: problems of the document and of all documents', async () => {
   const { dir, code, action } = sent.find((s) => s.method === 'vdd/planSuggestion').params;
   assert.deepEqual([dir, code, action], [n.fragments[1].dir, 'id-unlinked', 'link']);
 });
+
+// CHK-007: the suggestions lead to splitting and converting.
+test('suggestions: split a long text and convert an object in the text', async () => {
+  const { w, doc, sent, receive, model } = compareEditor();
+  const click = (e: any) => e.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  const m = JSON.parse(JSON.stringify(model));
+  const f = m.fragments[1];
+  f.source = 'Eins a b c d e\n\nZwei a b c d e\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\nDrei a b c d e\n';
+  f.suggestions = [{ code: 'object-inline', message: 'Tabelle', fix: true }, { code: 'text-long', message: 'Lang', fix: true }];
+  receive({ type: 'update', model: m });
+  await sleep(20);
+  const button = (text: string) => (Array.from(doc.querySelectorAll('.vdd-suggestion button')) as any[]).find((b) => b.textContent === text);
+  click(button('Teilen…'));
+  const from = doc.querySelector('.vdd-split-from');
+  assert.equal(from.options.length, 3);
+  assert.equal(from.value, '2', 'the middle is suggested');
+  from.value = '1';
+  click((Array.from(doc.querySelectorAll('.vdd-dialog button')) as any[]).find((b) => b.textContent === 'Teilen'));
+  await sleep(20);
+  const split = sent.find((s) => s.method === 'vdd/planSplit').params;
+  assert.equal(split.first, 'Eins a b c d e');
+  assert.ok(split.second.startsWith('Zwei') && split.second.endsWith('Drei a b c d e'));
+
+  const post = w.vddHost.post;
+  w.vddHost.post = (msg: any) => {
+    if (msg.method !== 'vdd/promoteInfo') return post(msg);
+    sent.push(msg);
+    setTimeout(() => receive({ type: 'response', id: msg.id, error: 'Test' }), 0);
+  };
+  click(button('In eigenes Fragment…'));
+  await sleep(20);
+  const p = sent.find((s) => s.method === 'vdd/promoteInfo').params;
+  assert.ok(p.before.endsWith('Zwei a b c d e') && p.object.startsWith('| a | b |') && p.after === 'Drei a b c d e');
+});

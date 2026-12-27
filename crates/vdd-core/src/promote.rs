@@ -167,7 +167,7 @@ fn analyse(dir: &Path, old: &str, p: &Parts) -> PlanResult<Analysis> {
     let object = object.trim_matches('\n').to_string();
     let found = if let Some(d) = diagram(dir, &object)? {
         d
-    } else if let Some(i) = image(dir, &object, &defs)? {
+    } else if let Some(i) = image(dir, &object, &defs, true)? {
         i
     } else if is_table(&object) {
         table(&object, &mut before, &mut after, &defs)
@@ -269,7 +269,8 @@ fn has_scheme(target: &str) -> bool {
     re(&SCHEME, r"^(?:[A-Za-z][A-Za-z0-9+.-]+:|//|dd/)").is_match(target)
 }
 
-fn image(dir: &Path, block: &str, defs: &[(String, String)]) -> PlanResult<Option<Object>> {
+/// Without `load`, only checks that the picture exists.
+fn image(dir: &Path, block: &str, defs: &[(String, String)], load: bool) -> PlanResult<Option<Object>> {
     static IMAGE: OnceLock<Regex> = OnceLock::new();
     static INLINE: OnceLock<Regex> = OnceLock::new();
     let pattern = r"(?s)^!\[((?:[^\]\\]|\\.|\[[^\]]*\](?:\([^)]*\)|\[[^\]]*\])?)*)\](?:\((.*?)\)|\[([^\]]*)\])?\s*(\{[^}]*\})?$";
@@ -296,7 +297,10 @@ fn image(dir: &Path, block: &str, defs: &[(String, String)]) -> PlanResult<Optio
     } else {
         let path = dir.join(target);
         let path = if path.is_file() { path } else { dir.join(percent_decode(target)) };
-        let data = fs::read(&path).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
+        if !load && !path.is_file() {
+            return Err(format!("cannot read {}", path.display()));
+        }
+        let data = if load { fs::read(&path).map_err(|e| format!("cannot read {}: {e}", path.display()))? } else { Vec::new() };
         (path.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default(), data, Some(path))
     };
     // DocDir draws diagram sources; as image only finished pictures count.
@@ -442,6 +446,73 @@ fn csv_cell(s: &str) -> String {
         return format!("\\{s}");
     }
     re(&NUMBER, r"^(\d+|[A-Za-z])([.)])(\s|$)").replace(s, r"$1\$2$3").into_owned()
+}
+
+// -------------------------------------------------------------- suggestion
+
+/// The first table, image or diagram within the text of `id` that can become
+/// a fragment of its own, as bytes and kind (CHK-007). A table alone in its
+/// text is one already; texts that place their subfragments cannot change.
+pub(crate) fn first_inline(ws: &Workspace, id: FragmentId) -> Option<(usize, usize, ObjectKind)> {
+    let f = ws.get(id);
+    let text = f.text.as_deref()?;
+    if !matches!(f.content, crate::model::Content::Markdown) || text.contains("data-dd-placeholder=\"subfragments\"") {
+        return None;
+    }
+    let blocks = top_blocks(text);
+    let defs = split_defs(text).1;
+    let kind = |b: &str| {
+        if matches!(diagram(&f.dir, b), Ok(Some(_))) {
+            Some(ObjectKind::Diagram)
+        } else if b.starts_with("```") || b.starts_with("~~~") {
+            None // other code
+        } else if matches!(image(&f.dir, b, &defs, false), Ok(Some(_))) {
+            Some(ObjectKind::Image)
+        } else {
+            is_table(b).then_some(ObjectKind::Table)
+        }
+    };
+    let (start, end, found) = blocks.iter().find_map(|&(a, b)| Some((a, b, kind(&text[a..b])?)))?;
+    let other = |&(a, b): &(usize, usize)| a != start && table_caption(&text[a..b]).is_none() && !split_defs(&text[a..b]).0.trim().is_empty();
+    (found != ObjectKind::Table || blocks.iter().any(other)).then_some((start, end, found))
+}
+
+/// Blocks of a Markdown text that start at the margin, as bytes. Fenced code
+/// is one block; what belongs to a list or is indented code is left out.
+fn top_blocks(text: &str) -> Vec<(usize, usize)> {
+    let mut out: Vec<(usize, usize)> = Vec::new();
+    let mut fence: Option<String> = None;
+    let mut open = false;
+    let mut at = 0;
+    for line in text.split('\n') {
+        let start = at;
+        at += line.len() + 1;
+        let end = start + line.trim_end().len();
+        let marks: String = line.trim_start().chars().take_while(|c| matches!(c, '`' | '~')).collect();
+        if let Some(f) = &fence {
+            if open {
+                out.last_mut().expect("an open block").1 = end;
+            }
+            if marks.starts_with(f.as_str()) {
+                fence = None;
+                open = false;
+            }
+            continue;
+        }
+        let fenced = marks.len() >= 3 && !line.trim_start()[marks.len()..].contains('`');
+        if line.trim().is_empty() {
+            open = false;
+        } else if (!open || fenced) && !line.starts_with([' ', '\t']) {
+            out.push((start, end));
+            open = true;
+        } else if open {
+            out.last_mut().expect("an open block").1 = end;
+        }
+        if fenced {
+            fence = Some(marks);
+        }
+    }
+    out
 }
 
 // ------------------------------------------------------------------ planning

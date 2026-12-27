@@ -15,14 +15,16 @@ Auch bei Markdown sagt VisualDocDir, was DocDir anders liest als gedacht:
 - Abbildung, Bild, Diagramm oder Tabelle (als eigenes Element) ohne Beschriftung
 - ID wie `REQ-001`, die nur als Text dasteht; „Verlinken“ macht daraus einen Link, der Text bleibt gleich
 - Anforderung ohne Kurztext oder ohne Status
+- Tabelle, Bild oder Diagramm im Fließtext; „In eigenes Fragment…“ wandelt das erste um
+- Text mit mehr als 600 Wörtern; „Teilen…“ schlägt eine Stelle in der Mitte vor, die sich ändern lässt
 
 Sie sind Hinweise und lassen `vdd check` nicht fehlschlagen. Was nicht passt, schaltet man am Hinweis oder über die Schnellkorrektur ab: „Hier ausblenden“ für dieses Element, „Regel abschalten“ für das Projekt. Das steht unter `checks` in `.vdd/config.json` und gilt für alle, die im Repository arbeiten. Zum Wiedereinschalten den Eintrag dort löschen:
 
 ```
-{"checks": {"off": ["caption-missing"], "ignore": {"id-unlinked": ["urn:uuid:…"]}}}
+{"checks": {"off": ["caption-missing"], "ignore": {"id-unlinked": ["urn:uuid:…"]}, "maxWords": 600}}
 ```
 
-Die Regeln heißen `caption-missing`, `id-unlinked`, `requirement-incomplete`, `list-continues` (Text direkt unter einer Liste) und `list-number` (Liste beginnt nicht mit 1). Fehler und Warnungen lassen sich nicht abschalten.
+Die Regeln heißen `caption-missing`, `id-unlinked`, `requirement-incomplete`, `object-inline`, `text-long` (Grenze: `maxWords`), `list-continues` (Text direkt unter einer Liste) und `list-number` (Liste beginnt nicht mit 1). Fehler und Warnungen lassen sich nicht abschalten.
 
 **Dokument prüfen.** *Dokument → Dokument prüfen…* listet alle Probleme des Dokuments oder aller Dokumente auf, nach Schweregrad filterbar; ein Klick springt zum Element. Auf der Kommandozeile macht das `vdd check <Pfad>`.
 

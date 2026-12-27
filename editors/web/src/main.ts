@@ -489,7 +489,14 @@ function applyMarkers(dom: HTMLElement, index: number) {
     const banner = el('div', 'vdd-build-banner vdd-suggestion');
     banner.contentEditable = 'false';
     for (const m of new Set(list.map((s) => s.message))) banner.append(el('div', '', m));
-    if (list.some((s) => s.fix)) banner.append(actionButton(t('Link', 'Verlinken'), () => void features.suggestion(ctx, f, code, 'link')));
+    // The index may have changed since the box was drawn.
+    const at = () => model!.fragments.findIndex((x) => x.dir === f.dir);
+    const solve: Record<string, [string, () => void]> = {
+      'id-unlinked': [t('Link', 'Verlinken'), () => void features.suggestion(ctx, f, code, 'link')],
+      'object-inline': [t('Into its own fragment…', 'In eigenes Fragment…'), () => void features.promoteFirst(ctx, at())],
+      'text-long': [t('Split…', 'Teilen…'), () => features.splitLong(ctx, at())],
+    };
+    if (solve[code] && list.some((s) => s.fix)) banner.append(actionButton(...solve[code]));
     banner.append(
       actionButton(t('Hide here', 'Hier ausblenden'), () => void features.suggestion(ctx, f, code, 'ignore')),
       actionButton(t('Switch rule off', 'Regel abschalten'), () => void features.suggestion(ctx, f, code, 'off')),
@@ -865,12 +872,13 @@ async function insertLink() {
 }
 
 /** Markdown of fragment `index` before and from the block with the cursor (STR-007). */
-function splitParts(index: number): [string, string] | null {
+function splitParts(index: number, block?: number): [string, string] | null {
   if (!view) return null;
   const node = view.state.doc.child(index);
   const $from = view.state.selection.$from;
-  if (!node.attrs.md || isSource(index) || $from.index(0) !== index || $from.depth < 1) return null;
-  const at = $from.index(1);
+  if (!node.attrs.md || isSource(index)) return null;
+  if (block === undefined && ($from.index(0) !== index || $from.depth < 1)) return null;
+  const at = block ?? $from.index(1);
   if (at <= 0 || at >= node.childCount) return null;
   const blocks: PMNode[] = [];
   node.forEach((b) => blocks.push(b));
@@ -879,6 +887,13 @@ function splitParts(index: number): [string, string] | null {
   const a = blocksToMarkdown(first, originals).trim();
   const b = blocksToMarkdown(second, originals).trim();
   return a && b ? [a, b] : null;
+}
+
+function blockTexts(index: number): string[] {
+  const node = view?.state.doc.child(index);
+  const out: string[] = [];
+  if (node?.attrs.md && !isSource(index)) node.forEach((b) => out.push(blocksToMarkdown(node.copy(PMFragment.from(b)), originals).trim()));
+  return out;
 }
 
 /**
@@ -927,6 +942,7 @@ const ctx: features.Ctx = {
   toggleSource,
   insertLink: () => void insertLink(),
   splitParts,
+  blockTexts,
   objectParts,
   jump: (index) => jump(index),
   openFragment: (dir) => host.post({ type: 'openFragment', dir }),
