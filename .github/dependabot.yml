@@ -49,7 +49,8 @@ updates:
       default-days: 7
     # @types/vscode must not be newer than engines.vscode (vsce refuses the
     # package), newer language clients need a newer VS Code; @types/node
-    # follows the Node.js version of the project (22).
+    # stays at 22: the extension runs on the Node.js of VS Code, which is
+    # older than the one that builds the project (24).
     ignore:
       - dependency-name: '@types/vscode'
         update-types: ['version-update:semver-major', 'version-update:semver-minor']

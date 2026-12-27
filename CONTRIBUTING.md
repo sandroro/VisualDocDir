@@ -27,8 +27,8 @@ cd VisualDocDir
 ```
 
 - **Nix (Linux, macOS):** `direnv allow` or `nix develop` gives Rust,
-  clippy, rust-analyzer and Node.js 22.
-- **Without Nix:** Rust stable and Node.js 22. Windows uses the GNU
+  clippy, rust-analyzer and Node.js 24.
+- **Without Nix:** Rust stable and Node.js 24. Windows uses the GNU
   toolchain (`x86_64-pc-windows-gnu`).
 - Building DocDir outputs (PDF/HTML) needs Nix or Docker; most work does not.
 

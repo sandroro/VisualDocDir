@@ -83,7 +83,7 @@ external/DocDir   DocDir (fork sandroro/DocDir) as git submodule (same commit as
 ## Commands
 
 Linux/macOS with Nix: `direnv allow` (or `nix develop`) gives Rust, clippy,
-rust-analyzer and Node.js 22; `nix build` builds all packages (PLT-010),
+rust-analyzer and Node.js 24; `nix build` builds all packages (PLT-010),
 `nix build .#visualdocdir` the Linux app (PLT-008), `nix build .#docs` the documents. One flake for all
 (modules in `tools/nix/modules`); new collections get
 `crates/vdd-core/src/collection.flake.lock`, not the root lock – after
