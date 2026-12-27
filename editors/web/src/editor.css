@@ -406,10 +406,26 @@ body {
 }
 
 .vdd-dialog {
-  width: min(40rem, 90vw);
-  max-height: 75vh;
-  overflow: auto;
+  box-sizing: border-box;
+  width: min(42.4rem, 90vw);
+  max-height: 82vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   padding: 1rem 1.2rem;
+}
+
+/* One part scrolls, title and buttons stay (dialog.ts, fixFrame). */
+.vdd-dialog > * { flex: none; }
+.vdd-dialog > .vdd-dialog-scroll { flex: 0 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+/* Room for focus rings, which the scrolling part would cut off. */
+.vdd-dialog > .vdd-dialog-body { margin: 0 -0.3rem; padding: 0.15rem 0.3rem; }
+.vdd-dialog-body > p:first-child { margin-top: 0; }
+/* Too low for a fixed frame: the whole dialog scrolls, the buttons stay. */
+@media (max-height: 30rem) {
+  .vdd-dialog { overflow: auto; }
+  .vdd-dialog > .vdd-dialog-scroll { flex: none; overflow: visible; }
+  .vdd-dialog > .vdd-buttons { position: sticky; bottom: -1rem; margin-bottom: -1rem; padding: 0.5rem 0 1rem; background: inherit; }
 }
 
 .vdd-dialog h2 {
@@ -847,7 +863,7 @@ textarea.vdd-diagram-source {
 .vdd-expected, tr.vdd-expected td { color: var(--vdd-muted); font-style: italic; }
 
 /* Table editor (EDT-006) and list view (SCH-004) */
-.vdd-grid-wrap { max-height: 60vh; overflow: auto; margin: 0.5rem 0; }
+.vdd-grid-wrap { margin: 0.5rem 0; }
 .vdd-grid { border-collapse: collapse; }
 .vdd-grid td, .vdd-grid th { border: 1px solid var(--vdd-border); padding: 0; }
 .vdd-grid input { border: none; padding: 0.25rem 0.4rem; min-width: 6rem; background: transparent; color: var(--vdd-fg); font: inherit; }
@@ -1038,7 +1054,7 @@ html.vdd-preview-open, html.vdd-preview-open body { overflow: hidden; }
 .vdd-trace-filter label.vdd-check { flex-direction: row; align-items: center; gap: 0.3rem; }
 .vdd-scope { border: 1px solid var(--vdd-border); padding: 0.2rem 0.5rem 0.4rem; display: flex; gap: 0.6rem; }
 .vdd-scope legend { font-size: 0.75rem; }
-.vdd-graph-area, .vdd-matrix-area { overflow: auto; max-height: 68vh; border: 1px solid var(--vdd-border); }
+.vdd-graph-area, .vdd-matrix-area { border: 1px solid var(--vdd-border); }
 .vdd-graph { font-family: var(--vscode-font-family, sans-serif); }
 .vdd-node rect { fill: var(--vscode-editor-background, #fff); stroke: var(--vdd-muted, #888); }
 .vdd-node-start rect { stroke: var(--vdd-accent); stroke-width: 2; }
@@ -1067,7 +1083,7 @@ html.vdd-preview-open, html.vdd-preview-open body { overflow: hidden; }
 .vdd-rel-chip { font-size: 0.62rem; border: 1px solid var(--vdd-border); background: transparent; color: var(--vdd-muted); border-radius: 8px; padding: 0 0.35rem; cursor: pointer; }
 .vdd-rel-chip:hover { color: var(--vdd-accent); border-color: var(--vdd-accent); }
 
-.vdd-confirm-text { white-space: pre-line; max-height: 50vh; overflow: auto; }
+.vdd-confirm-text { white-space: pre-line; }
 
 /* Link tooltip outside the editable DOM (no mutations inside ProseMirror). */
 .vdd-link-tip { position: fixed; z-index: 50; max-width: 32rem; white-space: pre-line; pointer-events: none; font-size: 0.75rem; padding: 0.25rem 0.45rem; border: 1px solid var(--vdd-border); background: var(--vscode-editorHoverWidget-background, var(--vscode-editor-background)); color: var(--vscode-editorHoverWidget-foreground, inherit); border-radius: 3px; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
@@ -1077,7 +1093,6 @@ html.vdd-preview-open, html.vdd-preview-open body { overflow: hidden; }
 .vdd-keys td { padding: 0.15rem 0.6rem 0.15rem 0; }
 .vdd-keys kbd { font-family: inherit; border: 1px solid var(--vdd-border); border-radius: 3px; padding: 0 0.3rem; }
 .vdd-key-conflict td { color: var(--vscode-errorForeground, #d33); }
-.vdd-keys-dialog { max-height: 80vh; overflow: auto; }
 
 /* Code locations referencing the fragment (TRC-006). */
 .vdd-code-refs { font-size: 0.65rem; border: 1px solid var(--vdd-border); background: transparent; color: var(--vdd-muted); border-radius: 3px; cursor: pointer; padding: 0 0.3rem; font-family: var(--vscode-editor-font-family, monospace); }
@@ -1129,7 +1144,7 @@ html.vdd-preview-open, html.vdd-preview-open body { overflow: hidden; }
 .vdd-warning { color: var(--vscode-editorWarning-foreground, #b58900); }
 
 /* ID swap preview (STR-016) */
-.vdd-swap { max-height: 60vh; overflow: auto; min-width: 32em; }
+.vdd-swap { min-width: 32em; }
 .vdd-swap h3 { margin: 0.8em 0 0.3em; font-size: 1em; }
 .vdd-swap-mentions { display: flex; flex-direction: column; gap: 0.25rem; }
 .vdd-swap-row { display: grid; grid-template-columns: auto minmax(8em, 14em) minmax(0, 1fr); gap: 0.5rem; align-items: baseline; }
@@ -1451,7 +1466,7 @@ button.vdd-info-target:hover { text-decoration: underline; }
 .vdd-compare-editor .vdd-buttons { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.6rem; }
 .vdd-compare-pick .vdd-row { display: flex; gap: 0.5rem; }
 .vdd-compare-pick .vdd-compare-search { flex: 1; }
-.vdd-compare-refs { max-height: 50vh; overflow: auto; margin-top: 0.5rem; }
+.vdd-compare-refs { margin-top: 0.5rem; }
 @media (max-width: 899px) {
   .vdd-compare-list { flex-basis: 11rem; }
 }

@@ -16,6 +16,7 @@ Alle Komponenten (Rust-Crates, VS-Code-Extension, Web-Editor) tragen dieselbe Ve
 - `vdd check` zählt Hinweise getrennt von Warnungen.
 - Handbuch (DOC-004): Der Rundgang zeigt in neuen Animationen „Dokument prüfen…“ mit Reparatur und Vorschlägen, das Umwandeln einer Tabelle in ein eigenes Element und den Änderungsvergleich; die Funktionsübersicht nennt sie.
 - Visueller Editor: Kurze Einträge in „Dokument prüfen…“ und in der Auswahl der Stände beim Änderungsvergleich stehen untereinander statt nebeneinander.
+- Dialoge (EDT-020): Der Relationsgraph, die Trace-Matrix und die Listenansicht zeigten zwei Bildlaufleisten, und in vielen Dialogen war „Schließen“ erst nach dem Scrollen erreichbar. Jetzt scrollt nur noch der Inhalt; Überschrift und Schaltflächen bleiben sichtbar.
 - VS Code (CHK-007): Wird der Ordner `.vdd` mit einer `config.json` von außen neu angelegt, etwa durch Git, übernimmt der offene Editor sie sofort.
 - VS Code: Anfragen warten, bis gerade getippter Text gespeichert ist. Bisher konnte eine Operation direkt nach dem Tippen noch den alten Text verwenden.
 - Abhängigkeiten (NFR-008): serde 1.0.230, Tauri 2.13.1, prosemirror-history 1.5.3, prosemirror-view 1.44.4 und TypeScript 7. Dependabot schlägt Updates nicht mehr vor, die eine neuere Version von VS Code oder Node.js verlangen oder einen Umbau des Language Servers brauchen (`lsp-types`, `lsp-server`).

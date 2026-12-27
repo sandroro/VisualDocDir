@@ -965,6 +965,11 @@ test('phase 4: relation chips, graph with suspect relation, matrix, coverage, im
   assert.deepEqual([...rpcs('vdd/traceGraph')[0].params.filter.rels], ['verify']);
   const svg = doc.querySelector('.vdd-graph');
   assert.equal(svg.querySelectorAll('.vdd-node').length, 3);
+  // Only the graph scrolls; title, filters and buttons stay visible (EDT-020).
+  const scrolling = Array.from(doc.querySelectorAll('.vdd-dialog .vdd-dialog-scroll')) as any[];
+  assert.equal(scrolling.length, 1);
+  assert.ok(scrolling[0].classList.contains('vdd-graph-area'));
+  assert.ok(!scrolling[0].querySelector('.vdd-buttons'));
   // Incoming left of the start, outgoing right (layered layout).
   const x = (k: number) => Number(svg.querySelector(`.vdd-node[data-index="${k}"]`).getAttribute('transform').match(/translate\((\d+)/)[1]);
   assert.ok(x(1) < x(0) && x(0) < x(2));
