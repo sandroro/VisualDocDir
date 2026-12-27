@@ -864,13 +864,15 @@ textarea.vdd-diagram-source {
 
 /* Table editor (EDT-006) and list view (SCH-004) */
 .vdd-grid-wrap { margin: 0.5rem 0; }
-.vdd-grid { border-collapse: collapse; }
+.vdd-grid { border-collapse: collapse; width: 100%; }
 .vdd-grid td, .vdd-grid th { border: 1px solid var(--vdd-border); padding: 0; }
-.vdd-grid input { border: none; padding: 0.25rem 0.4rem; min-width: 6rem; background: transparent; color: var(--vdd-fg); font: inherit; }
+.vdd-grid input { border: none; padding: 0.25rem 0.4rem; min-width: 10rem; width: 100%; box-sizing: border-box; background: transparent; color: var(--vdd-fg); font: inherit; }
 .vdd-grid input.vdd-grid-head { font-weight: bold; }
 .vdd-grid-btn { border: none; background: transparent; cursor: pointer; color: var(--vdd-accent); padding: 0.2rem 0.4rem; }
-.vdd-grid-actions { white-space: nowrap; }
-.vdd-dialog.vdd-table-editor, .vdd-dialog.vdd-list-view, .vdd-dialog.vdd-meta-form, .vdd-dialog.vdd-changes { max-width: min(90vw, 70rem); }
+.vdd-grid-actions { white-space: nowrap; width: 1%; }
+.vdd-dialog.vdd-table-editor { width: 90vw; }
+.vdd-table-editor .vdd-row input { flex: 1; }
+.vdd-dialog.vdd-list-view, .vdd-dialog.vdd-meta-form, .vdd-dialog.vdd-changes { max-width: min(90vw, 70rem); }
 .vdd-list-table { border-collapse: collapse; font-size: 0.85rem; }
 .vdd-list-table th { cursor: pointer; text-align: left; border-bottom: 1px solid var(--vdd-border); padding: 0.2rem 0.5rem; }
 .vdd-list-table td { padding: 0.15rem 0.5rem; border-bottom: 1px solid var(--vdd-border); }
