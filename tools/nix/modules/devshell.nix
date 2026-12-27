@@ -11,7 +11,7 @@
         clippy
         rust-analyzer
         # Web editor and extension tests, license check, editor bundle.
-        nodejs_22
+        nodejs_24
       ];
       # Standard library sources for rust-analyzer (go to definition in std).
       RUST_SRC_PATH = "${pkgs.rustPlatform.rustLibSrc}";

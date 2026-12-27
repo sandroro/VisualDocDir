@@ -107,7 +107,7 @@ cd VisualDocDir
 
 With Nix, `direnv allow` (or `nix develop`) gives Rust and Node.js;
 `nix build` builds all packages, also those for Windows. Otherwise install Rust (stable) and
-Node.js 22.
+Node.js 24.
 
 ```sh
 cargo test --workspace && cargo clippy --workspace --all-targets

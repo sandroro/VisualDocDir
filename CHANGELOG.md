@@ -2,6 +2,10 @@
 
 Alle Komponenten (Rust-Crates, VS-Code-Extension, Web-Editor) tragen dieselbe Version.
 
+## Unveröffentlicht
+
+- Entwicklung (NFR-007): Gebaut und getestet wird mit Node.js 24 statt 22, dessen Unterstützung im April 2027 endet. `npm` warnt im Web-Editor, wenn das installierte Node.js zu alt ist. An der Erweiterung und der Standalone-Anwendung ändert sich nichts.
+
 ## 26.3.2 – 2026-12-27
 
 Vergleich zwischen Git-Ständen, Prüfung von Markdown mit Vorschlägen und Reparatur, übersichtlichere Dialoge.

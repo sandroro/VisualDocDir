@@ -3,7 +3,7 @@
 # but its own server on 127.0.0.1 while a user opens documents, the source
 # editor and the import page. Runs vdd-app under strace (all threads and
 # child processes) and fails on any connect/sendto to another address.
-# Needs strace, Node.js 22, a Chromium-based browser (BROWSER overrides) and
+# Needs strace, Node.js 24, a Chromium-based browser (BROWSER overrides) and
 # the editor bundle (editors/web: npm run build).
 #   tools/net-test/run.sh [path/to/vdd-app]
 #

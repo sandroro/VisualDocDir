@@ -26,7 +26,7 @@ in
           inherit pname version;
           src = extensionSrc;
           sourceRoot = "source/editors/vscode";
-          nodejs = pkgs.nodejs_22;
+          nodejs = pkgs.nodejs_24;
           npmDeps = pkgs.importNpmLock { npmRoot = "${extensionSrc}/editors/vscode"; };
           npmConfigHook = pkgs.importNpmLock.npmConfigHook;
           # ../web (below) lies outside sourceRoot, which alone is made writable.

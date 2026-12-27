@@ -11,7 +11,7 @@ in
       pname = "visualdocdir-editor";
       inherit version;
       src = "${src}/editors/web";
-      nodejs = pkgs.nodejs_22;
+      nodejs = pkgs.nodejs_24;
       npmDeps = pkgs.importNpmLock { npmRoot = "${src}/editors/web"; };
       npmConfigHook = pkgs.importNpmLock.npmConfigHook;
       preBuild = "mkdir -p ../vscode/media";
