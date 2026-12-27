@@ -1,0 +1,1 @@
+<figcaption>Eine Tabelle aus dem Text in ein eigenes Element umwandeln</figcaption>

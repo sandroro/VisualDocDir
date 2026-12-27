@@ -27,7 +27,7 @@ function git(root, ...args) {
 export function makeSample(dir) {
   const root = path.join(dir, 'Bremsassistent');
   const req = path.join(root, 'Anfrdrngn');
-  frag(req, 1, { 'type.txt': 'article\n', 'text.md': '# Bremsassistent – Anforderungen\n', 'meta.yaml': 'language: de_DE\n' });
+  frag(req, 1, { 'type.txt': 'article\n', 'text.md': '# Bremsassistent – Anforderungen\n', 'meta.yaml': 'language: de_DE\n', 'default.xml.attrs.do': `echo 'xmlns:req="urn:visualdocdir:schema:requirement"'\n` });
   frag(path.join(req, '10_Einl'), 2, { 'text.md': '# Einleitung\n' });
   frag(path.join(req, '10_Einl/10_Txt'), 3, { 'text.md': 'Der Bremsassistent unterstützt den Fahrer in kritischen Situationen. Dieses Dokument beschreibt seine Anforderungen.\n' });
   frag(path.join(req, '20_Fnktnn'), 4, { 'text.md': '# Funktionen\n' });
@@ -81,5 +81,21 @@ export function makeSample(dir) {
   fs.writeFileSync(path.join(tst, '10_Fhrtsts/TC-002!/relations.list'), `dd:${u(12)}?rel=verify\n`);
   git(root, 'add', '-A');
   git(root, 'commit', '-q', '-m', 'Reaktionszeit, Test der Warnung');
-  return { root, req, tst, u };
+  /** Extra content of single scenes; removed again before the next one. */
+  const prepare = (scene) => {
+    const chapter = path.join(req, '40_Btrb');
+    if (scene === 'check') {
+      frag(chapter, 41, { 'text.md': '# Betrieb\n' });
+      frag(path.join(chapter, '10_Txt'), 42, { 'text.md': 'Vor der Fahrt:\n- <Sensor> reinigen\n- Anzeige prüfen, siehe REQ-002\n' });
+    }
+    if (scene === 'promote') {
+      frag(chapter, 41, { 'text.md': '# Betrieb\n' });
+      frag(path.join(chapter, '10_Txt'), 42, { 'text.md': 'Das System reagiert je nach Abstand:\n\n| Zeit bis zum Aufprall | Reaktion |\n|---|---|\n| unter 2,5 s | Warnung |\n| unter 1,0 s | Notbremsung |\n\nDie Zeiten gelten bei trockener Fahrbahn.\n' });
+    }
+    if (scene === 'compare') {
+      fs.writeFileSync(path.join(req, '20_Fnktnn/REQ-002!/text.md'), 'Das System muss den Fahrer mindestens 1,5 s vor der Notbremsung optisch und akustisch warnen.\n');
+      frag(path.join(req, '30_Rndbdngngn/20_Txt'), 43, { 'text.md': 'Bei Regen oder Schnee warnt das System früher.\n' });
+    }
+  };
+  return { root, req, tst, u, prepare };
 }

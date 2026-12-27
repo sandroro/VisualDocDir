@@ -247,6 +247,10 @@ async function main() {
       sample.prepare?.(scene.id);
       const r = new Recorder(page, base);
       r.tmp = tmp;
+      // The app reads files changed outside when its window gets the focus.
+      await r.open(`/edit?doc=${encodeURIComponent(sample.req)}`);
+      await page.eval(`window.dispatchEvent(new Event('blur')); window.dispatchEvent(new Event('focus'))`);
+      await sleep(800);
       process.stdout.write(`${scene.id}: `);
       await scene.run(r, sample);
       await r.hold(1800);

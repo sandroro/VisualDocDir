@@ -1,0 +1,1 @@
+<figcaption>Änderungen zwischen zwei Git-Ständen vergleichen (Alt+G)</figcaption>
