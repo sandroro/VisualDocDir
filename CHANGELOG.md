@@ -2,7 +2,9 @@
 
 Alle Komponenten (Rust-Crates, VS-Code-Extension, Web-Editor) tragen dieselbe Version.
 
-## Unveröffentlicht
+## 26.3.2 – 2026-12-27
+
+Vergleich zwischen Git-Ständen, Prüfung von Markdown mit Vorschlägen und Reparatur, übersichtlichere Dialoge.
 
 - Dokumentation zwischen zwei Git-Ständen vergleichen (COL-004, #37): „Dokument → Änderungen vergleichen…“ (Alt+G) zeigt je Element, was zwischen zwei Commits, Tags, Branches, Tagen oder dem Arbeitsstand neu, gelöscht, geändert, umbenannt oder verschoben ist. Die Darstellung ist umschaltbar: fortlaufend mit markierten Wörtern oder alt und neu nebeneinander, formatiert oder als Quelltext; die Wahl bleibt gespeichert. Der Arbeitsstand lässt sich im Vergleich bearbeiten, der alte Inhalt eines Elements übernehmen, beides mit Strg+Z rückgängig machen. Der Vergleich ist eine Momentaufnahme, die sich nur auf Wunsch erneuert, und lässt sich als HTML-Bericht speichern. „Änderungen seit letztem Commit…“ und „vergleichen“ im Verlauf öffnen dieselbe Ansicht statt der bisherigen Zeilenliste. Was formatiert nicht zu sehen ist (Link-Definitionen, Platzhalter), erscheint als Quelltext.
 - Vergleich auf der Kommandozeile (COL-004): `vdd diff <von>[..<bis>] <Pfad>…` und `vdd diff --since <Datum> [--until <Datum>] <Pfad>…` geben dasselbe als Text, Markdown oder JSON aus.
@@ -16,6 +18,7 @@ Alle Komponenten (Rust-Crates, VS-Code-Extension, Web-Editor) tragen dieselbe Ve
 - `vdd check` zählt Hinweise getrennt von Warnungen.
 - Handbuch (DOC-004): Der Rundgang zeigt in neuen Animationen „Dokument prüfen…“ mit Reparatur und Vorschlägen, das Umwandeln einer Tabelle in ein eigenes Element und den Änderungsvergleich; die Funktionsübersicht nennt sie.
 - Visueller Editor: Kurze Einträge in „Dokument prüfen…“ und in der Auswahl der Stände beim Änderungsvergleich stehen untereinander statt nebeneinander.
+- Dialoge (EDT-020): Der Relationsgraph, die Trace-Matrix und die Listenansicht zeigten zwei Bildlaufleisten, und in vielen Dialogen war „Schließen“ erst nach dem Scrollen erreichbar. Jetzt scrollt nur noch der Inhalt; Überschrift und Schaltflächen bleiben sichtbar.
 - VS Code (CHK-007): Wird der Ordner `.vdd` mit einer `config.json` von außen neu angelegt, etwa durch Git, übernimmt der offene Editor sie sofort.
 - VS Code: Anfragen warten, bis gerade getippter Text gespeichert ist. Bisher konnte eine Operation direkt nach dem Tippen noch den alten Text verwenden.
 - Abhängigkeiten (NFR-008): serde 1.0.230, Tauri 2.13.1, prosemirror-history 1.5.3, prosemirror-view 1.44.4 und TypeScript 7. Dependabot schlägt Updates nicht mehr vor, die eine neuere Version von VS Code oder Node.js verlangen oder einen Umbau des Language Servers brauchen (`lsp-types`, `lsp-server`).
