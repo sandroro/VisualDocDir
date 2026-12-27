@@ -2285,4 +2285,15 @@ test('check: problems of the document and of all documents', async () => {
   click(banner.querySelector('button'));
   await sleep(20);
   assert.equal(sent.filter((s) => s.method === 'vdd/planRepairText').length, 1);
+
+  // Suggestions: one box per rule, each can be switched off (CHK-007).
+  const n = JSON.parse(JSON.stringify(model));
+  n.fragments[1].suggestions = [{ code: 'id-unlinked', message: 'A-1', fix: true }, { code: 'id-unlinked', message: 'A-2', fix: true }, { code: 'caption-missing', message: 'Tabelle', fix: false }];
+  receive({ type: 'update', model: n });
+  const boxes = Array.from(doc.querySelectorAll('.vdd-suggestion')) as any[];
+  assert.deepEqual(boxes.map((b) => Array.from(b.querySelectorAll('button')).map((x: any) => x.textContent)), [['Verlinken', 'Hier ausblenden', 'Regel abschalten'], ['Hier ausblenden', 'Regel abschalten']]);
+  click(boxes[0].querySelector('button'));
+  await sleep(20);
+  const { dir, code, action } = sent.find((s) => s.method === 'vdd/planSuggestion').params;
+  assert.deepEqual([dir, code, action], [n.fragments[1].dir, 'id-unlinked', 'link']);
 });

@@ -463,7 +463,7 @@ function applyMarkers(dom: HTMLElement, index: number) {
   else dom.removeAttribute('data-git');
   dom.classList.toggle('vdd-view-hidden', features.hiddenByView(model!, index));
   // Messages of the last DocDir build (CHK-002).
-  dom.querySelector(':scope > .vdd-build-banner:not(.vdd-text-banner, .vdd-docdir-banner)')?.remove();
+  dom.querySelector(':scope > .vdd-build-banner:not(.vdd-text-banner, .vdd-docdir-banner, .vdd-suggestion)')?.remove();
   const msgs = f.urn ? buildMessages[f.urn] : undefined;
   if (msgs?.length) {
     const severe = msgs.some((m) => /^(err|error|crit|alert|emerg)$/.test(m.severity));
@@ -480,6 +480,20 @@ function applyMarkers(dom: HTMLElement, index: number) {
     const prefix = (code: string) => (/^(csv-|table-(pipe|columns))/.test(code) ? `${t('Table', 'Tabelle')}: ` : '');
     for (const m of new Set(f.textProblems.map((p) => prefix(p.code) + p.message))) banner.append(el('div', '', m));
     if (f.textRepair && !f.imported) banner.append(actionButton(t('Repair', 'Reparieren'), () => void features.repairText(ctx, f)));
+    dom.querySelector(':scope > .vdd-content')?.before(banner);
+  }
+  // Suggestions, one box per rule (CHK-007).
+  dom.querySelectorAll(':scope > .vdd-suggestion').forEach((e) => e.remove());
+  for (const code of f.imported ? [] : new Set(f.suggestions?.map((s) => s.code))) {
+    const list = f.suggestions!.filter((s) => s.code === code);
+    const banner = el('div', 'vdd-build-banner vdd-suggestion');
+    banner.contentEditable = 'false';
+    for (const m of new Set(list.map((s) => s.message))) banner.append(el('div', '', m));
+    if (list.some((s) => s.fix)) banner.append(actionButton(t('Link', 'Verlinken'), () => void features.suggestion(ctx, f, code, 'link')));
+    banner.append(
+      actionButton(t('Hide here', 'Hier ausblenden'), () => void features.suggestion(ctx, f, code, 'ignore')),
+      actionButton(t('Switch rule off', 'Regel abschalten'), () => void features.suggestion(ctx, f, code, 'off')),
+    );
     dom.querySelector(':scope > .vdd-content')?.before(banner);
   }
   // Diagrams the DocDir of the document does not draw (CHK-005).

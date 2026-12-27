@@ -22,7 +22,8 @@ fn requirements_spec_is_clean() {
         schema: Some(MetaSchema::with_project_schemas(&[repo().join("schemas")])),
         ..Default::default()
     };
-    let diags = check(&ws, &opts);
+    let mut diags = check(&ws, &opts);
+    diags.retain(|d| d.severity != Severity::Info); // suggestions (CHK-007) are allowed
     assert!(diags.is_empty(), "{diags:#?}");
 
     // Speaking names and backlinks.

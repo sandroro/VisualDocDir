@@ -155,7 +155,7 @@ fn tag_regex() -> &'static Regex {
 }
 
 /// The heading text if the Markdown item starts with an ATX heading.
-fn markdown_heading(t: &str) -> Option<String> {
+pub(crate) fn markdown_heading(t: &str) -> Option<String> {
     let first = t.lines().map(str::trim).find(|l| !l.is_empty())?;
     let rest = first.strip_prefix('#')?;
     let rest = rest.trim_start_matches('#').trim();
@@ -167,7 +167,7 @@ fn markdown_heading(t: &str) -> Option<String> {
     Some(rest.trim_end_matches('#').trim().to_string())
 }
 
-fn html_caption(t: &str) -> Option<String> {
+pub(crate) fn html_caption(t: &str) -> Option<String> {
     static RE: OnceLock<Regex> = OnceLock::new();
     let re = RE.get_or_init(|| {
         Regex::new(r"(?is)<(figcaption|caption|h[1-6])[^>]*>(.*?)</(?:figcaption|caption|h[1-6])>").expect("valid regex")
@@ -178,7 +178,7 @@ fn html_caption(t: &str) -> Option<String> {
 }
 
 /// DocDir CSV tables carry an optional caption after an empty row.
-fn csv_caption(t: &str) -> Option<String> {
+pub(crate) fn csv_caption(t: &str) -> Option<String> {
     let lines: Vec<&str> = t.lines().collect();
     let empty = lines
         .iter()

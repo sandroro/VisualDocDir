@@ -392,7 +392,7 @@ Dokumentvorlagen und Fragmenttypen liegen in **Konfigurationsordnern**. Jeder ha
 
 ```
 .vdd/
-  config.json        (optional) weitere Ordner einbinden
+  config.json        (optional) weitere Ordner einbinden, Vorschläge abschalten
   templates/         Dokumentvorlagen (ganze Dokumente, „Neues Dokument aus Vorlage…“)
   types/             Fragmenttypen (einzelne Fragmente, Anlege-Dialog)
     Anforderung/
@@ -475,6 +475,20 @@ Auch bei Markdown sagt VisualDocDir, was DocDir anders liest als gedacht:
 - **Hinweis:** Text direkt unter einer Liste gehört für DocDir zum letzten Punkt, und jede nummerierte Liste beginnt mit 1.
 
 „Reparieren“ im visuellen Editor behebt alles Eindeutige im Element, die Schnellkorrektur im Quelltext eine Stelle oder alle gleichen der Datei.
+
+**Vorschläge** zeigen, was gültig ist, aber besser ginge:
+
+- Abbildung, Bild, Diagramm oder Tabelle (als eigenes Element) ohne Beschriftung
+- ID wie `REQ-001`, die nur als Text dasteht; „Verlinken“ macht daraus einen Link, der Text bleibt gleich
+- Anforderung ohne Kurztext oder ohne Status
+
+Sie sind Hinweise und lassen `vdd check` nicht fehlschlagen. Was nicht passt, schaltet man am Hinweis oder über die Schnellkorrektur ab: „Hier ausblenden“ für dieses Element, „Regel abschalten“ für das Projekt. Das steht unter `checks` in `.vdd/config.json` und gilt für alle, die im Repository arbeiten. Zum Wiedereinschalten den Eintrag dort löschen:
+
+```
+{"checks": {"off": ["caption-missing"], "ignore": {"id-unlinked": ["urn:uuid:…"]}}}
+```
+
+Die Regeln heißen `caption-missing`, `id-unlinked`, `requirement-incomplete`, `list-continues` (Text direkt unter einer Liste) und `list-number` (Liste beginnt nicht mit 1). Fehler und Warnungen lassen sich nicht abschalten.
 
 **Dokument prüfen.** *Dokument → Dokument prüfen…* listet alle Probleme des Dokuments oder aller Dokumente auf, nach Schweregrad filterbar; ein Klick springt zum Element. Auf der Kommandozeile macht das `vdd check <Pfad>`.
 

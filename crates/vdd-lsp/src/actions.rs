@@ -8,7 +8,7 @@ use lsp_types::Url;
 use vdd_core::{new_urn, FragmentId};
 
 use crate::meta::meta_key_of_line;
-use crate::state::{pos, utf16_len, State};
+use crate::state::{pos, utf16_len, utf16_to_byte, State};
 
 impl State {
     /// Code actions for the diagnostics the client sends along.
@@ -30,9 +30,28 @@ impl State {
                 "alias-scope-container" => out.extend(self.fix_drop_alias_scope(id, d)),
                 "csv-columns" | "csv-caption" | "csv-separator" | "table-pipe" | "list-joined" | "table-joined" | "list-indent" | "html-unknown" => out.extend(self.fix_text(id, d, code)),
                 "document-unregistered" => out.extend(self.fix_register_document(id, d)),
+                c if vdd_core::inspect::RULES.contains(&c) => out.extend(self.fix_suggestion(id, d, c)),
                 _ => {}
             }
         }
+        out
+    }
+
+    /// Links a plain ID; hides the hint here or in the project (CHK-007).
+    fn fix_suggestion(&self, id: FragmentId, d: &lsp::Diagnostic, code: &str) -> Vec<lsp::CodeAction> {
+        use vdd_core::inspect::{plan_link_ids, plan_switch_off};
+        let mut out = Vec::new();
+        let mut add = |title: String, preferred: bool, plan: Result<vdd_core::structure::Plan, String>| {
+            let Some(edit) = plan.ok().and_then(|p| self.plan_to_edit(&p).ok()) else { return };
+            out.push(lsp::CodeAction { is_preferred: Some(preferred), ..quick_fix(title, d, edit) });
+        };
+        if let (true, Some(text)) = (code == "id-unlinked", self.ws.get(id).text.as_deref()) {
+            let line = text.split('\n').take(d.range.start.line as usize).map(|l| l.len() + 1).sum::<usize>();
+            let at = line + text.get(line..).map_or(0, |l| utf16_to_byte(l, d.range.start.character));
+            add(self.t("Turn the ID into a link", "ID verlinken"), true, plan_link_ids(&self.ws, id, Some(at)));
+        }
+        add(self.t("Hide this hint here", "Hinweis hier ausblenden"), false, plan_switch_off(&self.ws, id, code, false));
+        add(self.t("Switch the rule off for the project", "Regel im Projekt abschalten"), false, plan_switch_off(&self.ws, id, code, true));
         out
     }
 

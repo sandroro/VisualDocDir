@@ -2,7 +2,7 @@ Dokumentvorlagen und Fragmenttypen liegen in **Konfigurationsordnern**. Jeder ha
 
 ```
 .vdd/
-  config.json        (optional) weitere Ordner einbinden
+  config.json        (optional) weitere Ordner einbinden, Vorschläge abschalten
   templates/         Dokumentvorlagen (ganze Dokumente, „Neues Dokument aus Vorlage…“)
   types/             Fragmenttypen (einzelne Fragmente, Anlege-Dialog)
     Anforderung/
